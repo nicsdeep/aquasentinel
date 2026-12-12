@@ -222,6 +222,9 @@ summary first, full text one tap away, and **one button**.
   - **Motion:** water is shown inside pipes (an inner path with moving dashes on the same geometry) only while it
     flows. Reduced motion stops all movement; values still update.
   - **Orange:** one action at a time (Turn pump ON, Confirm start or Restore normal operation).
+  - **Monitoring unit's parts** (12 Dec 2026, Option A): a serif `h2` under the simulation, then white rounded cards
+    with an `lp-wave` border (4 per row on laptop, 2 on phone): photo shown whole on `lp-band`, name, one-line role,
+    small credit with the licence linked. One small note: "Not AquaSentinel hardware." No orange.
 - **Demo PPT** (owner's choice, Option B, 18 Nov 2026): a text link "Watch the Demo PPT" under the homepage
   buttons, and a phone-menu item under Contact. The `/demoppt` page uses PageHero plus a 16:9 card that loads
   Microsoft's viewer only on "View presentation".
