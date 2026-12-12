@@ -5,7 +5,7 @@ Rules for how to work are in [`AGENT_RULES.md`](AGENT_RULES.md) (portable) and [
 (project). Governing requirements remain [`PROJECT_RULES.md`](PROJECT_RULES.md); design in
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); method in [`PRODUCT_DOCTRINE.md`](PRODUCT_DOCTRINE.md).
 
-Last updated: 18 November 2026.
+Last updated: 12 December 2026.
 
 ## 1. Product
 AquaSentinel is a community water-system monitoring and maintenance platform for Ngomano, Makueni (KRCS/ICHA IFSL
@@ -28,6 +28,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 18 Nov 2026 | Signed-in app restarts from zero, one dashboard at a time; Operator Home is next. Sign-in is invite-only email one-time code; mobile-number codes later (needs an SMS provider). |
 | 26 Nov 2026 | Homepage hero = the owner's River Athi video, full width, minimal text on the left (owner's brief + mockups; the official logo unchanged). "The Problem" replaces "The Challenge" in public labels. Demo PPT moves from the hero to the footer + phone menu. The 3D deck is removed. |
 | 19 Nov 2026 | Simulation uses the owner's photos (photo chain, Option A), captioned with each real place, owner confirms permission. Logos/signage photos, screenshots and watermarked images excluded; faces blurred. Simulation shared live across pages and devices via a Realtime broadcast (no storage). |
+| 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
 | 18 Nov 2026 | Live water-flow simulation at `/demo/water-flow`, linked from the homepage. Frontend only; never touches equipment or production data. In automatic mode **AquaSentinel requests and the local controller acts** (operator confirms or auto-confirm), so "never controls pumps" stays true. Built directly without an options round (owner's explicit instruction). |
 | 18 Nov 2026 | Trust & legal pages simplified for judges: small centred page, summary rows with the full text on tap, one button (Email us) (Option A). Legal text unchanged. |
 | 18 Nov 2026 | Same light water theme on every device; the device's dark mode never changes colours (laptop = phone). |
@@ -76,6 +77,11 @@ early and helps local people respond and repair. It never replaces the system an
     - One screen leads and runs the engine (presence election); the others send actions and render snapshots
       (Supabase Realtime **broadcast** channel `sim-demo`). No tables, no writes.
     - The shared simulation is public: everyone who opens a demo page at the same time controls the same simulation.
+  - **Monitoring unit's parts** (Option A "Photo grid", 12 Dec): under the simulation on `/demo/water-flow`, 8 example
+    photos of the parts planned for the Gate C monitoring unit (ESP32, ultrasonic level sensor, float switch, smart
+    water meter, relay, ADS1115, GSM modem, LoRa), each with its role and credit. Wikimedia Commons, CC0 / CC BY-SA 4.0,
+    resized, in `public/sim/parts/` (`src/components/sim/unit-parts.tsx`). Note: "Not AquaSentinel hardware." From the
+    BenchTwin audit (9–10 Dec). No BenchTwin embed, link or recording yet: the owner has no BenchTwin project yet.
 
 **Trust & legal** (English + Kiswahili, `src/lib/legal/content.ts`): `/legal`, `/privacy`, `/terms`, `/cookies`,
 `/security`. Public for visitors; inside the app shell for signed-in users. A simplified, small centred page
@@ -160,7 +166,8 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 26 Nov 2026 | (this PR) | Full-width River Athi video hero; "The Problem" labels; Demo PPT in the footer; deck component and images removed. |
+| 12 Dec 2026 | (this PR) | "The monitoring unit's parts" photo grid under the simulation on `/demo/water-flow` (8 credited free-licence photos). |
+| 26 Nov 2026 | #45 | Full-width River Athi video hero; "The Problem" labels; Demo PPT in the footer; deck component and images removed. |
 | 19 Nov 2026 | #43 | Sync resilience: if the leading screen goes silent (closed abruptly but still listed), another screen takes over within about 3 s and replays unconfirmed presses; two leaders settle on the earlier one. |
 | 19 Nov 2026 | #42 | Fix: button presses made in the first second, before a screen has joined the shared simulation, are now queued and applied, not lost. |
 | 19 Nov 2026 | #41 | Photo digital twin; technician and community demo pages; live cross-device sync (Realtime broadcast, leader election), unit tests. |

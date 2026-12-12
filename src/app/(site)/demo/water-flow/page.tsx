@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { WaterSimulation } from "@/components/sim/water-simulation";
+import { UnitParts } from "@/components/sim/unit-parts";
 
 export const metadata: Metadata = {
   title: "Live simulation",
@@ -18,6 +19,7 @@ export default function WaterFlowPage() {
       <div className="mt-6">
         <WaterSimulation />
       </div>
+      <UnitParts />
     </>
   );
 }
