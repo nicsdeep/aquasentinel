@@ -171,6 +171,15 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   - RPCs `switch_my_role`, `admin_list_members`, `admin_set_member_role`, `admin_update_profile`, all audited.
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
   `maintenance_history`, `site_status`. New read needs are met with views first.
+- **Security hardening** (`20261214230806_security_hardening.sql`, 14 Dec 2026):
+  - the phone number and demo flag come only from server-side account data (`raw_app_meta_data`), never sign-up input;
+  - `sms_simulate_reply` acts only when the incident's own site is simulated and the caller is a member there;
+  - devices are rate-limited per call (30 per minute, columns `devices.rate_window_*`), duplicates included;
+  - `incident_verify_recovery` locks the incident row;
+  - `audit_log` is append-only by trigger (actor anonymisation and explicit retention runs excepted);
+  - new functions get no execute grant by default (`alter default privileges`); each migration grants explicitly.
+  - Kept on purpose: a lower `seq` is still accepted, because buffered offline readings arrive out of order and exact
+    replays are already ignored as duplicates.
 - **Edge Functions:** none (`supabase/functions` does not exist). Time-based checks use `pg_cron`.
 - **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`
   (`supabase/migrations/20261113100100_workflow.sql`) and `site_members` (platform admin migration). The client subscribes per site in
@@ -202,12 +211,9 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 - **Missing:** smart meters, customers, consumption, tariffs, billing, water balance, abnormal consumption, mapping,
   multi-organisation, AI, spare parts.
 - **Blocked:** M-Pesa (Daraja keys, paybill); mobile sign-in and real SMS (provider).
-- **Security to fix first:**
-  - signup phone trusted for SMS identity;
-  - `sms_simulate_reply` site check;
-  - ingestion replay and rate limit;
-  - default function privileges.
-  The exposed secrets still need rotating (owner).
+- **Security fixed (14 Dec, security hardening PR):** signup phone no longer trusted; `sms_simulate_reply` site check;
+  per-call ingestion rate limit; append-only audit log; default function privileges. The exposed secrets still need
+  rotating (owner). Still open (low): client-side route guard, unsalted owner-email hash.
 - **Proposed order:**
   1. security;
   2. dead-code elimination;
@@ -225,7 +231,8 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 14 Dec 2026 | (this PR) | `ALL_SYSTEMS.md` added and referenced from `CLAUDE.md`, `AGENTS.md` and `AGENT_RULES.md`; doctrine fit (§2a). Engineering doctrine added and referenced from `CLAUDE.md`; `PRODUCT_DOCTRINE.md` §5 now links to it; full-platform audit summary (§7a); stale pitch date fixed. |
+| 14 Dec 2026 | (this PR) | Security hardening migration + pgTAP 004 (13 assertions): server-set phone only, simulated-site check on demo SMS replies, per-call device rate limit, append-only audit log, recovery row lock, no default function grants. Data protection policy §4 updated. |
+| 14 Dec 2026 | #50 | `ALL_SYSTEMS.md` added and referenced from `CLAUDE.md`, `AGENTS.md` and `AGENT_RULES.md`; doctrine fit (§2a). Engineering doctrine added and referenced from `CLAUDE.md`; `PRODUCT_DOCTRINE.md` §5 now links to it; full-platform audit summary (§7a); stale pitch date fixed. |
 | 12 Dec 2026 | #49 | "The monitoring unit's parts" photo grid under the simulation on `/demo/water-flow` (8 credited free-licence photos). |
 | 26 Nov 2026 | #45 | Full-width River Athi video hero; "The Problem" labels; Demo PPT in the footer; deck component and images removed. |
 | 19 Nov 2026 | #43 | Sync resilience: if the leading screen goes silent (closed abruptly but still listed), another screen takes over within about 3 s and replays unconfirmed presses; two leaders settle on the earlier one. |
