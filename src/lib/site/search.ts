@@ -27,6 +27,7 @@ const section = (page: string, path: string, title: string, keywords?: string): 
 
 export const SITE_SEARCH_INDEX: SiteSearchEntry[] = [
   { label: "Home", page: "AquaSentinel", href: "/", keywords: "start river athi monitor respond maintain improve" },
+  { label: "One connected platform", page: "Home", href: "/#ecosystem", keywords: "ecosystem source consumer pumping storage distribution smart metering billing customers households farms" },
   { label: "The Problem", page: "Page", href: "/challenge", keywords: "challenge water access infrastructure maintenance governance scarcity ngomano" },
   { label: "Our Approach", page: "Page", href: "/approach", keywords: "how it works detect alert respond record solution" },
   section("Our Approach", "/approach", "How it would work", "detect alert respond record steps"),

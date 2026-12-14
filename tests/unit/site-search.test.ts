@@ -17,7 +17,7 @@ describe("public site search", () => {
   });
 
   it("links sections to a Block with that title", () => {
-    for (const e of SITE_SEARCH_INDEX.filter((x) => x.href.includes("#") && !x.href.includes("unit-parts"))) {
+    for (const e of SITE_SEARCH_INDEX.filter((x) => x.href.includes("#") && !x.href.includes("unit-parts") && !x.href.startsWith("/#"))) {
       const [path, id] = e.href.split("#");
       expect(readFileSync(pageFile(path), "utf8"), e.href).toContain(`<Block title="${e.label}"`);
       expect(sectionId(e.label)).toBe(id);
@@ -29,6 +29,7 @@ describe("public site search", () => {
     expect(searchSite("budget")[0].href).toBe("/pilot#budget");
     expect(searchSite("sms").map((e) => e.href)).toContain("/approach#built-for-ordinary-phones");
     expect(searchSite("esp32")[0].label).toBe("The monitoring unit's parts");
+    expect(searchSite("billing")[0].href).toBe("/#ecosystem");
     expect(searchSite("  ")).toEqual([]);
     expect(searchSite("zzzz")).toEqual([]);
   });

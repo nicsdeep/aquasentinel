@@ -210,7 +210,22 @@ summary first, full text one tap away, and **one button**.
   - **Overlay:** `lp-ink` 85 % → transparent from the left (laptop); from the bottom (phone).
   - **Text:** white Instrument Serif headline. Primary blue button and an outline-white secondary.
   - **Caption pill:** "River Athi · Recorded footage", bottom-right (laptop) or top-right (phone).
-  - The water wave leads into the `lp-band` principles band (laptop) or the navy pilot strip (phone).
+  - No decorative wave (14 Dec 2026): the hero ends cleanly and leads straight into "One connected platform".
+- **One connected platform** (owner's choice, Option D3 "Engineering section", 14 Dec 2026), directly under the hero
+  (`ecosystem.tsx`, content in `src/lib/site/ecosystem.ts`):
+  - Eyebrow "From source to consumer", serif `h2`, and a two-sentence lead: the problem, then what AquaSentinel does.
+  - **One fine-line hydraulic elevation drawing (SVG):** River Athi → Solar pumping → Water storage → Distribution →
+    Smart metering → Households and farms, on an `lp-band` terrain.
+    - Water is a solid `lp-blue` line with water moving inside it; reduced motion stops the movement.
+    - Cyan sensor points send dashed telemetry up to the AquaSentinel line. The households link is drawn faint and
+      hollow because it is planned.
+  - **Progressive disclosure:** each stage name is a button (`aria-pressed`, 44 px, keyboard), and so is the
+    AquaSentinel logo. Selecting one opens a single caption (`aria-live`) with the photo, one sentence, each capability
+    with its status, the photo caption and a "See it in the simulation" link.
+  - **Status badges (Live / Simulated / Planned) appear only in that caption** (owner decision: allowed on the public
+    site only). There are no cards, boxes or extra panels.
+  - Then one benefits line (Technicians · Owners · Customers) and the photo honesty note.
+  - Phone: the drawing keeps its proportions and scrolls sideways inside its frame, with a "Swipe sideways" hint.
 - **Live simulation** (`/demo/water-flow`, 18 Nov 2026; photo chain and technician/community pages 19 Nov 2026):
   - **Photo chain:** rounded photo cards (white border, dark caption bar) joined by the live pipeline. The tank's water
     level, threshold marks and percentage are drawn over the tank photo; the river level over the river photo. A
@@ -233,7 +248,7 @@ own pages (progressive disclosure).
 
 | Route | Purpose |
 |---|---|
-| `/` | Gateway: full-width River Athi video hero, principles band, problem summary (laptop) or pilot strip (phone). |
+| `/` | Gateway: full-width River Athi video hero, then "One connected platform" (the water journey, Option D3). |
 | `/challenge` | Water challenges in Ngomano, grouped facts from IFSL pack §3.2, source named |
 | `/approach` | Detect → Alert → Respond → Record, what it would not do, SMS, optional detail, prototype link |
 | `/pilot` | Proposed activities, evaluation, limitations, indicative KES 350,000 |
@@ -255,8 +270,12 @@ own pages (progressive disclosure).
   - **Drawer:** a native modal dialog (focus trapped and returned, Escape closes it, closes on navigation). It matches the
     approved reference: logo and close button; The Challenge, Our Approach, Pilot in Ngomano, About and Contact, each with
     a cyan icon, a divider and a chevron; a navy Sign In button; water waves at the bottom.
-  - **Footer:** logo, cyan wave edge, verified email, *Explore* and *Legal* (collapsible on phones), and a full-width
-    deep-navy copyright strip, "© 2026 AquaSentinel". No social icons until accounts exist.
+  - **Footer** (14 Dec 2026):
+    - logo, a description that matches the real system, the verified email and one *Explore* list (collapsible on
+      phones);
+    - a deep-navy bottom strip with "© 2026 AquaSentinel" and the policy links (Trust & legal · Privacy · Terms ·
+      Cookies · Security, each 44 px high);
+    - no wave edge and no separate Legal column. No social icons until accounts exist.
 - **Every content page:** eyebrow, serif title, one short lead, hairline-separated subsections, open icon rows (no boxed
   cards), `<details>` for optional depth, and a **Next** link so no page is a dead end.
 - **Honesty:** Ngomano facts come only from IFSL §3.2. Capabilities are written as "would", the pilot as "proposed", and

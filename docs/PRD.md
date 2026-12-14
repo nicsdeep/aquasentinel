@@ -33,6 +33,9 @@ early and helps local people respond and repair. It never replaces the system an
 | 14 Dec 2026 | **ALL_SYSTEMS.md adopted permanently** (Universal Design & Interaction Constitution v1.1, repository root), alongside the brand/design system and the engineering doctrine. Conflicts are reported, not silently resolved (§2a). Commerce sections do not apply. |
 | 14 Dec 2026 | **Engineering doctrine** (`AQUASENTINEL_ENGINEERING_DOCTRINE.md`): Question → Eliminate → Simplify → Accelerate → Automate, in order, with KEEP/ELIMINATE/CONSOLIDATE/SIMPLIFY/OPTIMIZE/AUTOMATE/DEFER verdicts on every resource. Deterministic logic for money, permissions and safety; AI only where it adds value. |
 | 14 Dec 2026 | Public header (owner's mockup): Home + Who We Are only, next to the logo, plus a working site search (pages and sections, built-in index, no outside service) and Sign In. Other pages are reached from the homepage, footer, phone menu and search. |
+| 14 Dec 2026 | Homepage elimination pass: "One connected platform" directly under the hero, owner's choice **Option D3 "Engineering section"** (Options A–C and D1/D2 rejected). The problem is stated in two sentences at most. Waves, the principles band, the problem section and the pilot strip are removed. |
+| 14 Dec 2026 | **Status labels (Live / Simulated / Planned) are allowed on the public website only**, to separate implemented, simulated and planned capabilities. The signed-in app stays production-realistic (14 Nov rule unchanged). |
+| 14 Dec 2026 | Footer keeps its Explore list. The Legal column moves into the bottom strip, and the description is updated to the real capabilities. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
 | 18 Nov 2026 | Live water-flow simulation at `/demo/water-flow`, linked from the homepage. Frontend only; never touches equipment or production data. In automatic mode **AquaSentinel requests and the local controller acts** (operator confirms or auto-confirm), so "never controls pumps" stays true. Built directly without an options round (owner's explicit instruction). |
 | 18 Nov 2026 | Trust & legal pages simplified for judges: small centred page, summary rows with the full text on tap, one button (Email us) (Option A). Legal text unchanged. |
@@ -81,8 +84,19 @@ early and helps local people respond and repair. It never replaces the system an
   - one line;
   - **See Our Approach** + **Explore Live Simulation**;
   - a discreet "River Athi · Recorded footage" label.
-  Then the Monitor · Respond · Maintain · Improve band and the problem summary (laptop), or the navy pilot strip
-  (phone). The 3D deck is removed.
+  Then **One connected platform** (14 Dec, Option D3 "Engineering section", `src/components/public/ecosystem.tsx`,
+  content `src/lib/site/ecosystem.ts`):
+  - a fine-line hydraulic drawing of River Athi → Solar pumping → Water storage → Distribution → Smart metering →
+    Households and farms;
+  - water as a solid line, data as dashed cyan telemetry to the AquaSentinel line;
+  - select a stage (or the logo) to see its photo, what AquaSentinel does there, and each capability's status:
+    **Live** (in the app today), **Simulated** (simulated readings or the interactive simulation) or **Planned**;
+  - a two-sentence problem and solution lead, a one-line benefits row and the photo honesty note.
+  The old principles band, "Water problems in Ngomano" section, phone pilot strip and decorative waves are removed
+  (the problem detail stays on `/challenge`). There is one hero video and one `h1`.
+- **Footer:** an honest description ("…Alerts and maintenance records work today on simulated readings; field sensors,
+  smart metering and billing are planned. AquaSentinel never controls pumps."), the email, one Explore list, and the
+  policy links in the bottom strip. No wave.
 - Public label **"The Problem"** replaces "The Challenge" (the route `/challenge` is unchanged; the official
   programme name "IFSL Digital Innovation Challenge" is kept).
 - `/challenge`, `/approach`, `/pilot`, `/about`, `/contact` (content in `src/lib/site/content.ts`, IFSL §3.2 facts).
@@ -235,7 +249,8 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 14 Dec 2026 | (this PR) | Search field keeps the site's standard 3 px focus outline (ALL_SYSTEMS §7 visible focus; found in the gap sweep). |
+| 14 Dec 2026 | (this PR) | Homepage: "One connected platform" (Option D3 engineering drawing with selectable stages and honest statuses) under the River Athi hero. Removed the problem section, principles band, pilot strip, hero and footer waves, and the duplicate hero video/`h1`. Footer: honest description, one Explore list, policies in the bottom strip. Search entry for the section. Unit tests for the content's honesty. |
+| 14 Dec 2026 | #53 | Search field keeps the site's standard 3 px focus outline (ALL_SYSTEMS §7 visible focus; found in the gap sweep). |
 | 14 Dec 2026 | #52 | Public header refinement (owner's mockup): Home + Who We Are, working site search (static pages/sections index with suggestions, unit-tested), 76 px white bar, phone = logo + search icon + menu. Section anchors derived from `Block` titles. Unused app `search-box.tsx` removed (replaced, not duplicated). Checked 12 public pages at 320/360/390/768/1024/1440 with no overflow. |
 | 14 Dec 2026 | #51 | Security hardening migration + pgTAP 004 (13 assertions): server-set phone only, simulated-site check on demo SMS replies, per-call device rate limit, append-only audit log, recovery row lock, no default function grants. Data protection policy §4 updated. |
 | 14 Dec 2026 | #50 | `ALL_SYSTEMS.md` added and referenced from `CLAUDE.md`, `AGENTS.md` and `AGENT_RULES.md`; doctrine fit (§2a). Engineering doctrine added and referenced from `CLAUDE.md`; `PRODUCT_DOCTRINE.md` §5 now links to it; full-platform audit summary (§7a); stale pitch date fixed. |
