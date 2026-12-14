@@ -53,7 +53,11 @@ analytics or advertising identifiers. No analytics or tracking scripts; fonts ar
   tested by pgTAP in CI (`supabase/tests/`) and checked by `npm run db:check-rls`.
 - All writes go through SECURITY DEFINER SQL functions that check membership and role.
 - HTTPS everywhere; provider-managed encryption at rest.
-- `audit_log` written by a trigger for every consequential action (actor, channel web/SMS/system, time).
+- `audit_log` written by a trigger for every consequential action (actor, channel web/SMS/system, time). It is
+  append-only: a database trigger refuses edits and deletions, except anonymising the actor when a person is removed
+  and deletions inside a deliberate retention run (`set local aquasentinel.retention_run = 'on'`).
+- A phone number is set only by an administrator (server-side account data), never taken from what someone types at
+  sign-up, so nobody can claim another person's number to send SMS replies as them.
 - Phone numbers masked in the SMS log and UI. SMS bodies contain no sensitive personal data; closing by SMS needs a YES confirmation; SMS never controls a pump.
 - Distinct, revocable device keys (hashed); replayed, duplicate, malformed or implausible readings rejected.
 - No secrets in client code or the repo; GitHub secret scanning and push protection on; production changes only through the release pipeline.
