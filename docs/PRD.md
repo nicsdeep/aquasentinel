@@ -1,18 +1,20 @@
 # AquaSentinel product requirements document (living)
 
 **Every agent reads this file before starting work and updates it in the same pull request as every change.**
-Rules for how to work are in [`AGENT_RULES.md`](AGENT_RULES.md) (portable) and [`../CLAUDE.md`](../CLAUDE.md)
-(project). Governing requirements remain [`PROJECT_RULES.md`](PROJECT_RULES.md); design in
+Rules for how to work are in [`AGENT_RULES.md`](AGENT_RULES.md) (portable), [`../CLAUDE.md`](../CLAUDE.md)
+(project) and [`../AQUASENTINEL_ENGINEERING_DOCTRINE.md`](../AQUASENTINEL_ENGINEERING_DOCTRINE.md) (method) and
+[`../ALL_SYSTEMS.md`](../ALL_SYSTEMS.md) (Universal Design & Interaction Constitution v1.1). Governing requirements remain [`PROJECT_RULES.md`](PROJECT_RULES.md); design in
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); method in [`PRODUCT_DOCTRINE.md`](PRODUCT_DOCTRINE.md).
 
-Last updated: 12 December 2026.
+Last updated: 14 December 2026.
 
 ## 1. Product
 AquaSentinel is a community water-system monitoring and maintenance platform for Ngomano, Makueni (KRCS/ICHA IFSL
 Digital Innovation Challenge). It **improves and maintains existing water systems**: it watches the system, warns
 early and helps local people respond and repair. It never replaces the system and never controls a pump.
 
-- Owner: Nicholas Kioko (GitHub `nicsdeep`), solo team. Final pitch: 26 November 2026.
+- Owner: Nicholas Kioko (GitHub `nicsdeep`), solo team. KRCS final pitch held 26 November 2026; now in the final
+  development and revamp phase (December 2026).
 - Production: https://ifsl.vercel.app. Repository: `nicsdeep/aquasentinel` (public: no secrets, no unrelated
   project names).
 - Stack: Next.js (App Router) + TypeScript, Tailwind, Supabase (Postgres, Auth, RLS, Realtime), Vercel, GitHub Actions.
@@ -28,6 +30,8 @@ early and helps local people respond and repair. It never replaces the system an
 | 18 Nov 2026 | Signed-in app restarts from zero, one dashboard at a time; Operator Home is next. Sign-in is invite-only email one-time code; mobile-number codes later (needs an SMS provider). |
 | 26 Nov 2026 | Homepage hero = the owner's River Athi video, full width, minimal text on the left (owner's brief + mockups; the official logo unchanged). "The Problem" replaces "The Challenge" in public labels. Demo PPT moves from the hero to the footer + phone menu. The 3D deck is removed. |
 | 19 Nov 2026 | Simulation uses the owner's photos (photo chain, Option A), captioned with each real place, owner confirms permission. Logos/signage photos, screenshots and watermarked images excluded; faces blurred. Simulation shared live across pages and devices via a Realtime broadcast (no storage). |
+| 14 Dec 2026 | **ALL_SYSTEMS.md adopted permanently** (Universal Design & Interaction Constitution v1.1, repository root), alongside the brand/design system and the engineering doctrine. Conflicts are reported, not silently resolved (§2a). Commerce sections do not apply. |
+| 14 Dec 2026 | **Engineering doctrine** (`AQUASENTINEL_ENGINEERING_DOCTRINE.md`): Question → Eliminate → Simplify → Accelerate → Automate, in order, with KEEP/ELIMINATE/CONSOLIDATE/SIMPLIFY/OPTIMIZE/AUTOMATE/DEFER verdicts on every resource. Deterministic logic for money, permissions and safety; AI only where it adds value. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
 | 18 Nov 2026 | Live water-flow simulation at `/demo/water-flow`, linked from the homepage. Frontend only; never touches equipment or production data. In automatic mode **AquaSentinel requests and the local controller acts** (operator confirms or auto-confirm), so "never controls pumps" stays true. Built directly without an options round (owner's explicit instruction). |
 | 18 Nov 2026 | Trust & legal pages simplified for judges: small centred page, summary rows with the full text on tap, one button (Email us) (Option A). Legal text unchanged. |
@@ -38,6 +42,30 @@ early and helps local people respond and repair. It never replaces the system an
 | 18 Nov 2026 | One journey, no duplication (see §4a). |
 | 18 Nov 2026 | Operator Home: owner chose Option A "Status first" from three screenshot options. |
 | 18 Nov 2026 | Permanent agent rules (`AGENT_RULES.md`): no hallucination, no regressions, design lock, ~3 screenshot options before any UI change, views over new tables, no Edge Functions, no legacy code, realtime UI with no page reload, PRD updated with every change. "Always make it live" applies **after** the owner picks an option. |
+
+## 2a. How the three doctrines fit together (14 Dec 2026)
+- **Order of authority:**
+  1. safety, security, law and accessibility;
+  2. owner decisions in §2;
+  3. brand and design system (the look);
+  4. `ALL_SYSTEMS.md` (interaction and release standards);
+  5. the engineering doctrine (what to build).
+- **Agree already:**
+  - light theme only (`ALL_SYSTEMS` §3 allows light/dark "only where required");
+  - one primary action per screen;
+  - realtime updates with no reload (§8);
+  - RLS and least privilege (§12);
+  - views over duplicated tables (§15);
+  - mockups before significant visual change: our ~3 screenshot options satisfy §16.
+- **Known conflicts and gaps, reported for owner decision (not changed silently):**
+  - **Long-stem arrows on calls to action:** `ArrowRight` on "See Our Approach" and the "Read more" links, versus
+    §4 "chevrons for sequential navigation".
+  - **Two token families:** `lp-*` and `as-*`, versus §3's single set of centralised semantic tokens.
+  - **Spacing:** some arbitrary pixel sizes, versus the 4px scale.
+  - **Sign-in redirect:** signed-in pages redirect in the browser only, versus §12 "authorization on the server";
+    RLS already enforces this on the server.
+  The full gap report goes to the owner before any broad remediation.
+- **Not applicable:** commerce (§13A/§13B); AI surfaces (§11) until AI is approved.
 
 ## 3. Current live state
 **Public website** (route group `(site)`, shared header with menu drawer and footer):
@@ -163,10 +191,42 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 - Create and monitor `info@aquasentinel.com`.
 - Retention is applied manually; an automated job is due before the pilot.
 
+## 7a. Full-platform audit (14 Dec 2026, read-only)
+Target vision: the whole water journey (source → pumping → storage → distribution → metering → consumption → billing →
+payment → maintenance), plus multi-organisation support. Audit findings:
+- **Verified:** public site; sign-in; roles and People console; site-level RLS; rules and offline detection; incident
+  acknowledge/assign/close; CI/CD.
+- **Simulated:** water-flow demo; SMS (rows only, "sent"); sensor readings (virtual unit).
+- **Partial:** IoT ingestion (replay gaps, no device docs); infrastructure register; record-work and verify-recovery
+  screens (parked); leak detection; workspaces; reports.
+- **Missing:** smart meters, customers, consumption, tariffs, billing, water balance, abnormal consumption, mapping,
+  multi-organisation, AI, spare parts.
+- **Blocked:** M-Pesa (Daraja keys, paybill); mobile sign-in and real SMS (provider).
+- **Security to fix first:**
+  - signup phone trusted for SMS identity;
+  - `sms_simulate_reply` site check;
+  - ingestion replay and rate limit;
+  - default function privileges.
+  The exposed secrets still need rotating (owner).
+- **Proposed order:**
+  1. security;
+  2. dead-code elimination;
+  3. incident detail;
+  4. metering core;
+  5. tariffs and billing;
+  6. payments (sandbox);
+  7. workspaces;
+  8. public site;
+  9. organisations (if needed);
+  10. credential go-live.
+- **Before billing/payments, owner decisions needed:** the scope extension to PROJECT_RULES §1/§5, tariff, customer
+  channel, organisations now or later, paybill owner and SMS provider.
+
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 12 Dec 2026 | (this PR) | "The monitoring unit's parts" photo grid under the simulation on `/demo/water-flow` (8 credited free-licence photos). |
+| 14 Dec 2026 | (this PR) | `ALL_SYSTEMS.md` added and referenced from `CLAUDE.md`, `AGENTS.md` and `AGENT_RULES.md`; doctrine fit (§2a). Engineering doctrine added and referenced from `CLAUDE.md`; `PRODUCT_DOCTRINE.md` §5 now links to it; full-platform audit summary (§7a); stale pitch date fixed. |
+| 12 Dec 2026 | #49 | "The monitoring unit's parts" photo grid under the simulation on `/demo/water-flow` (8 credited free-licence photos). |
 | 26 Nov 2026 | #45 | Full-width River Athi video hero; "The Problem" labels; Demo PPT in the footer; deck component and images removed. |
 | 19 Nov 2026 | #43 | Sync resilience: if the leading screen goes silent (closed abruptly but still listed), another screen takes over within about 3 s and replays unconfirmed presses; two leaders settle on the earlier one. |
 | 19 Nov 2026 | #42 | Fix: button presses made in the first second, before a screen has joined the shared simulation, are now queued and applied, not lost. |

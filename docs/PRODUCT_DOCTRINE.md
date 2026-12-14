@@ -18,7 +18,7 @@ These are inspiration, not things to copy:
 - clarity, feedback, accessibility and familiar behaviour (Apple Human Interface Guidelines);
 - reusable foundations and patterns (Atlassian);
 - Nielsen's usability heuristics: visible system status, recognition over recall, consistency, error prevention;
-- Elon Musk's five-step engineering method (§5), used as a heuristic and never a substitute for safety or compliance.
+- Elon Musk's five-step engineering method (§5, `AQUASENTINEL_ENGINEERING_DOCTRINE.md`), used as a heuristic and never a substitute for safety or compliance.
 
 ## 3. Hierarchy of authority
 1. Law, data protection (Kenya Data Protection Act), safety, security, accessibility.
@@ -51,14 +51,9 @@ When rules conflict, record the conflict and ask the owner. Never silently overr
 10. **Measure real outcomes.** Optimise water-service reliability, not screen appearance or feature count.
 
 ## 5. Five-step engineering method
-Apply in order to every significant workflow:
-1. **Question the requirement.** Who needs it? What evidence makes it necessary? Is it required for safety,
-   compliance or the brief?
-2. **Delete** unnecessary parts: duplicate data entry, redundant approvals, dead UI, extra tables (use views).
-   Check dependencies first.
-3. **Simplify** by reusing existing data, components and SQL functions. Make status and ownership clear.
-4. **Accelerate:** reduce waiting, navigation and repeated requests, while keeping state correct and observable.
-5. **Automate** stable processes, with permissions, retries, idempotency, monitoring and a human escalation path.
+The full method (Question → Eliminate → Simplify → Accelerate → Automate, the safeguards and the elimination audit
+format) lives in [`../AQUASENTINEL_ENGINEERING_DOCTRINE.md`](../AQUASENTINEL_ENGINEERING_DOCTRINE.md). Apply it in order
+to every significant workflow.
 
 **Never delete or automate away a required verification, security check or audit record.**
 
