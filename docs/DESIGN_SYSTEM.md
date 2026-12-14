@@ -242,8 +242,16 @@ own pages (progressive disclosure).
 | `/legal`… | Existing trust & legal pages (same site header and footer for visitors) |
 
 - **One shared shell** (`src/components/public/site-shell.tsx`) for every public page.
-  - **Header:** laptop shows four links with active underlines plus Sign In (Dashboard when signed in). Phone shows the
-    logo and a menu button.
+  - **Header** (owner's mockup, 14 Dec 2026): a full-width white bar, 76 px on laptop and 64 px on phone, aligned with
+    the page gutters, with no border radius or heavy shadow.
+    - Laptop (≥1024 px): logo; **Home** and **Who We Are** next to it (28 px apart, thin cyan underline on the active
+      link); then on the right a 240–260 px search field and Sign In (Dashboard when signed in), both 44 px high.
+    - Tablet (768–1023 px): the same, with a search icon instead of the field, plus the menu button.
+    - Phone: logo, search icon and menu button.
+    - **Search** (`site-search.tsx`, index in `src/lib/site/search.ts`): public pages and sections only, matched in the
+      browser. No outside service, no request and nothing stored. Suggestions appear on focus; arrow keys, Enter and
+      Escape work. Section results open the page at that section (`Block` derives its id from its title).
+    - The Problem, Our Approach, Pilot, Contact and Demo PPT stay in the footer, the phone menu and search.
   - **Drawer:** a native modal dialog (focus trapped and returned, Escape closes it, closes on navigation). It matches the
     approved reference: logo and close button; The Challenge, Our Approach, Pilot in Ngomano, About and Contact, each with
     a cyan icon, a divider and a chevron; a navy Sign In button; water waves at the bottom.

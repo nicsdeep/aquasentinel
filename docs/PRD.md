@@ -32,6 +32,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 19 Nov 2026 | Simulation uses the owner's photos (photo chain, Option A), captioned with each real place, owner confirms permission. Logos/signage photos, screenshots and watermarked images excluded; faces blurred. Simulation shared live across pages and devices via a Realtime broadcast (no storage). |
 | 14 Dec 2026 | **ALL_SYSTEMS.md adopted permanently** (Universal Design & Interaction Constitution v1.1, repository root), alongside the brand/design system and the engineering doctrine. Conflicts are reported, not silently resolved (§2a). Commerce sections do not apply. |
 | 14 Dec 2026 | **Engineering doctrine** (`AQUASENTINEL_ENGINEERING_DOCTRINE.md`): Question → Eliminate → Simplify → Accelerate → Automate, in order, with KEEP/ELIMINATE/CONSOLIDATE/SIMPLIFY/OPTIMIZE/AUTOMATE/DEFER verdicts on every resource. Deterministic logic for money, permissions and safety; AI only where it adds value. |
+| 14 Dec 2026 | Public header (owner's mockup): Home + Who We Are only, next to the logo, plus a working site search (pages and sections, built-in index, no outside service) and Sign In. Other pages are reached from the homepage, footer, phone menu and search. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
 | 18 Nov 2026 | Live water-flow simulation at `/demo/water-flow`, linked from the homepage. Frontend only; never touches equipment or production data. In automatic mode **AquaSentinel requests and the local controller acts** (operator confirms or auto-confirm), so "never controls pumps" stays true. Built directly without an options round (owner's explicit instruction). |
 | 18 Nov 2026 | Trust & legal pages simplified for judges: small centred page, summary rows with the full text on tap, one button (Email us) (Option A). Legal text unchanged. |
@@ -69,6 +70,9 @@ early and helps local people respond and repair. It never replaces the system an
 
 ## 3. Current live state
 **Public website** (route group `(site)`, shared header with menu drawer and footer):
+- **Header** (14 Dec): the logo, then **Home** and **Who We Are** (`/about`); a search field (laptop) or search icon
+  (tablet/phone) over a built-in index of public pages and sections (`src/lib/site/search.ts`), then Sign In; the menu
+  on tablet and phone.
 - `/` homepage (gateway): **full-width hero video of the River Athi** (the owner's recorded footage,
   `public/landing/river-athi.mp4` + first-frame poster). It is muted, looping and inline, with no controls; reduced
   motion and blocked autoplay show the poster. Over a left navy fade (bottom fade on phones):
@@ -231,7 +235,8 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 14 Dec 2026 | (this PR) | Security hardening migration + pgTAP 004 (13 assertions): server-set phone only, simulated-site check on demo SMS replies, per-call device rate limit, append-only audit log, recovery row lock, no default function grants. Data protection policy §4 updated. |
+| 14 Dec 2026 | (this PR) | Public header refinement (owner's mockup): Home + Who We Are, working site search (static pages/sections index with suggestions, unit-tested), 76 px white bar, phone = logo + search icon + menu. Section anchors derived from `Block` titles. Unused app `search-box.tsx` removed (replaced, not duplicated). Checked 12 public pages at 320/360/390/768/1024/1440 with no overflow. |
+| 14 Dec 2026 | #51 | Security hardening migration + pgTAP 004 (13 assertions): server-set phone only, simulated-site check on demo SMS replies, per-call device rate limit, append-only audit log, recovery row lock, no default function grants. Data protection policy §4 updated. |
 | 14 Dec 2026 | #50 | `ALL_SYSTEMS.md` added and referenced from `CLAUDE.md`, `AGENTS.md` and `AGENT_RULES.md`; doctrine fit (§2a). Engineering doctrine added and referenced from `CLAUDE.md`; `PRODUCT_DOCTRINE.md` §5 now links to it; full-platform audit summary (§7a); stale pitch date fixed. |
 | 12 Dec 2026 | #49 | "The monitoring unit's parts" photo grid under the simulation on `/demo/water-flow` (8 credited free-licence photos). |
 | 26 Nov 2026 | #45 | Full-width River Athi video hero; "The Problem" labels; Demo PPT in the footer; deck component and images removed. |

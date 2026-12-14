@@ -14,6 +14,12 @@ export const SITE_NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/about", label: "About", icon: Users },
 ];
 
+/** Header links (owner decision, 14 Dec 2026): Home and Who We Are; the other pages stay in the footer, menu and search. */
+export const HEADER_NAV: { href: string; label: string }[] = [
+  { href: "/", label: "Home" },
+  { href: "/about", label: "Who We Are" },
+];
+
 export const SITE_SECONDARY: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/contact", label: "Contact", icon: Mail },
   { href: "/demoppt", label: "Demo PPT", icon: Presentation },

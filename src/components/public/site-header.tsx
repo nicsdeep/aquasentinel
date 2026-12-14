@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, LayoutDashboard, Menu, UserRound, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { SITE_NAV, SITE_SECONDARY } from "@/lib/site/content";
+import { HEADER_NAV, SITE_NAV, SITE_SECONDARY } from "@/lib/site/content";
 import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { siteContainer } from "./layout";
+import { SiteSearchButton, SiteSearchField } from "./site-search";
 
 /** Signed-in visitors keep their role-based experience: offer their dashboard instead of Sign In. */
 function useSignedIn() {
@@ -23,7 +24,8 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 
 /**
  * Shared public header (homepage, content pages and policy pages for visitors).
- * Laptop: logo, four destinations, Sign In. Phone: logo and a menu button that opens a native modal drawer
+ * Laptop: logo, Home and Who We Are, a search field and Sign In. Tablet: search icon and menu added. Phone: logo,
+ * search icon and a menu button that opens a native modal drawer
  * (focus is trapped and returned, Escape closes it, it closes itself after navigation).
  */
 export function SiteHeader() {
@@ -52,24 +54,25 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="relative z-30 bg-white/95 backdrop-blur">
-      <div className={cn(siteContainer, "flex h-[72px] items-center gap-6 md:h-[82px]")}>
+    <header className="relative z-30 bg-white">
+      <div className={cn(siteContainer, "flex h-16 items-center gap-2 md:h-[76px]")}>
         <Link href="/" aria-label="AquaSentinel home" className="shrink-0">
-          <Logo height={70} className="hidden md:block" />
-          <Logo height={42} className="md:hidden" />
+          <Logo height={52} className="hidden md:block" />
+          <Logo height={40} className="md:hidden" />
         </Link>
-        <nav className="ml-auto hidden items-center gap-12 lg:flex" aria-label="Main">
-          {SITE_NAV.map((n) => {
-            const active = isActive(pathname, n.href);
+        <nav className="ml-8 hidden items-center gap-7 md:flex" aria-label="Main">
+          {HEADER_NAV.map((n) => {
+            const active = n.href === "/" ? pathname === "/" : isActive(pathname, n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative py-2 text-[18px] text-lp-ink transition-colors hover:text-lp-blue",
-                  (active || n.href === "/pilot") && "font-semibold",
-                  active && "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:rounded-full after:bg-lp-cyan",
+                  "relative py-2 text-[16px] transition-colors hover:text-lp-blue",
+                  active
+                    ? "font-semibold text-lp-ink after:absolute after:inset-x-0 after:-bottom-1 after:h-[2px] after:rounded-full after:bg-lp-cyan"
+                    : "text-lp-body",
                 )}
               >
                 {n.label}
@@ -77,19 +80,23 @@ export function SiteHeader() {
             );
           })}
         </nav>
-        <Link href={cta.href} className="ml-auto hidden h-12 items-center rounded-xl bg-lp-blue-deep px-6 text-[17px] font-medium text-white shadow-sm transition hover:brightness-110 md:inline-flex lg:ml-6">
-          {cta.label}
-        </Link>
-        <button
-          onClick={() => setOpen(true)}
-          className="-mr-2 ml-auto grid size-12 place-items-center rounded-xl text-lp-ink md:ml-0 lg:hidden"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls="site-menu"
-          aria-label="Open menu"
-        >
-          <Menu className="size-8" strokeWidth={2.2} aria-hidden />
-        </button>
+        <div className="ml-auto flex items-center gap-2 md:gap-3">
+          <SiteSearchField className="hidden w-[240px] lg:block xl:w-[260px]" />
+          <SiteSearchButton className="lg:hidden" />
+          <Link href={cta.href} className="hidden h-11 items-center rounded-lg bg-lp-blue-deep px-5 text-[15px] font-medium text-white transition hover:brightness-110 md:inline-flex">
+            {cta.label}
+          </Link>
+          <button
+            onClick={() => setOpen(true)}
+            className="-mr-1.5 grid size-11 place-items-center rounded-lg text-lp-ink lg:hidden"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls="site-menu"
+            aria-label="Open menu"
+          >
+            <Menu className="size-7" strokeWidth={2.2} aria-hidden />
+          </button>
+        </div>
       </div>
 
       <dialog
