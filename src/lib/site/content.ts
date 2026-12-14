@@ -1,4 +1,4 @@
-import { Presentation, BarChart3, Bell, ClipboardCheck, Droplet, Gauge, GraduationCap, Handshake, Layers, Mail, MapPin, Radio, Siren, Users, Wrench, type LucideIcon } from "lucide-react";
+import { Presentation, BarChart3, ClipboardCheck, Droplet, Gauge, GraduationCap, Handshake, Layers, Mail, MapPin, Radio, Siren, Users, Wrench, type LucideIcon } from "lucide-react";
 
 /*
  * Public website content, in one place so nothing is written twice.
@@ -70,15 +70,3 @@ export const PILOT_STEPS: { icon: LucideIcon; title: string; text: string }[] = 
   { icon: BarChart3, title: "Measure", text: "Response time, downtime and repairs completed, against a baseline taken before the pilot starts." },
   { icon: Handshake, title: "Hand over", text: "Records that belong to the community, with running costs planned for after the pilot." },
 ];
-
-export const PILLARS: { icon: LucideIcon; title: string; text: string; width: string }[] = [
-  { icon: Droplet, title: "Monitor", text: "Keep an eye on key water infrastructure", width: "max-w-[10.5rem]" },
-  { icon: Bell, title: "Respond", text: "Raise and track issues quickly", width: "max-w-none" },
-  { icon: Wrench, title: "Maintain", text: "Organise and follow up on repairs", width: "lg:whitespace-nowrap" },
-  { icon: BarChart3, title: "Improve", text: "Support more reliable water services", width: "max-w-[11.5rem]" },
-];
-
-export const PILOT_STRIP = {
-  place: "Ngomano, Makueni County",
-  text: "A pilot proposed under the IFSL Digital Innovation Challenge.",
-};
