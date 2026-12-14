@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { sectionId } from "@/lib/site/search";
 import { siteContainer } from "./layout";
 
 /** Building blocks for public content pages: the same type, colours and water details as the homepage. */
@@ -41,7 +42,7 @@ export function PageHero({ eyebrow, title, lead, children }: { eyebrow: string; 
 /** One subsection: a heading and short content, with a hairline above it. */
 export function Block({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
   return (
-    <section id={id} className="scroll-mt-24 border-t border-[#e3edf2] py-10 first:border-t-0 md:py-14">
+    <section id={id ?? sectionId(title)} className="scroll-mt-24 border-t border-[#e3edf2] py-10 first:border-t-0 md:py-14">
       <h2 className="lp-heading text-[clamp(30px,2.8vw,42px)] leading-[1.05] text-lp-ink">{title}</h2>
       <div className="mt-5 space-y-4 text-[17px] leading-relaxed text-lp-body">{children}</div>
     </section>
