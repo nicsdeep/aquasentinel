@@ -19,11 +19,27 @@ Before any work, read the living PRD and the portable agent rules, and update th
 
 @docs/AGENT_RULES.md
 @docs/PRD.md
+@AQUASENTINEL_ENGINEERING_DOCTRINE.md
+@ALL_SYSTEMS.md
 
 In short: no hallucination, do exactly what is asked; no regressions; never change the design system or the water
 colour theme unless asked; reference views over new tables; no Edge Functions; no legacy or dead code; before any UI
 change show the owner about **3 screenshot options** and wait for a choice ("Always make it live" applies after
 that choice); database changes must update the UI instantly via Realtime, never needing a page reload.
+
+**Engineering doctrine (owner decision, 14 Dec 2026):** apply Question → Eliminate → Simplify → Accelerate → Automate,
+in that order, to every task (`AQUASENTINEL_ENGINEERING_DOCTRINE.md`). Record KEEP/ELIMINATE/CONSOLIDATE/SIMPLIFY/OPTIMIZE/
+AUTOMATE/DEFER verdicts in the plan; use deterministic logic for money, permissions and safety.
+
+**Three permanent doctrines (owner decision, 14 Dec 2026)** work together:
+1. the AquaSentinel brand and design system (`docs/DESIGN_SYSTEM.md`, design lock) decides the look;
+2. `ALL_SYSTEMS.md` (Universal Design & Interaction Constitution v1.1) sets interaction, accessibility, security and
+   release standards; apply only the domain sections that fit AquaSentinel (no commerce features);
+3. the engineering doctrine decides what is worth building.
+
+Safety, security, law and accessibility come first; recorded owner decisions in `docs/PRD.md` come next. Where the
+doctrines disagree, report the conflict and ask (PRD §2a lists the known ones); never silently override an approved
+decision. Audit `ALL_SYSTEMS.md` §17 compliance in every PR.
 
 ## Workflow for every task
 1. Work on a branch named `claude/<short-task-name>` created from up-to-date `main`. Never commit to `main` directly.

@@ -12,6 +12,8 @@ owner and record the decision in the PRD changelog. Otherwise these rules win ov
 1. Read the project's **PRD** (`docs/PRD.md`) in full, including its changelog and open items. It is the single
    source of truth for what exists, what was decided and what must not change.
 2. Read the project's own agent instructions (e.g. `CLAUDE.md`) and any documents they point to.
+   If the repository root holds `ALL_SYSTEMS.md` (Universal Design & Interaction Constitution), read it in full and
+   audit each change against its §17 checklist.
 3. Check the PRD changelog for changes made since you last worked on the project. Treat them as current state;
    never undo them unless the owner asks.
 4. If the request is unclear or conflicts with the PRD, ask the owner before changing anything.
