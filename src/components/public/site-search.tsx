@@ -65,7 +65,7 @@ function SearchCombobox({ autoFocus, onDone, className }: { autoFocus?: boolean;
         aria-expanded={showList}
         aria-controls={listId}
         aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
-        className="h-11 w-full rounded-lg border border-[#d5e2e8] bg-white pl-10 pr-3 text-[15px] text-lp-ink outline-none transition-colors placeholder:text-lp-body/80 hover:border-lp-blue/40 focus:border-lp-blue focus:ring-2 focus:ring-lp-cyan/25 [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 w-full rounded-lg border border-[#d5e2e8] bg-white pl-10 pr-3 text-[15px] text-lp-ink transition-colors placeholder:text-lp-body/80 hover:border-lp-blue/40 focus:border-lp-blue [&::-webkit-search-cancel-button]:hidden"
       />
       {showList && (
         <div className="absolute right-0 top-full z-40 mt-2 w-full min-w-[18rem] overflow-hidden rounded-xl border border-[#e3edf2] bg-white shadow-lg">

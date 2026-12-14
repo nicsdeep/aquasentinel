@@ -235,7 +235,8 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 14 Dec 2026 | (this PR) | Public header refinement (owner's mockup): Home + Who We Are, working site search (static pages/sections index with suggestions, unit-tested), 76 px white bar, phone = logo + search icon + menu. Section anchors derived from `Block` titles. Unused app `search-box.tsx` removed (replaced, not duplicated). Checked 12 public pages at 320/360/390/768/1024/1440 with no overflow. |
+| 14 Dec 2026 | (this PR) | Search field keeps the site's standard 3 px focus outline (ALL_SYSTEMS §7 visible focus; found in the gap sweep). |
+| 14 Dec 2026 | #52 | Public header refinement (owner's mockup): Home + Who We Are, working site search (static pages/sections index with suggestions, unit-tested), 76 px white bar, phone = logo + search icon + menu. Section anchors derived from `Block` titles. Unused app `search-box.tsx` removed (replaced, not duplicated). Checked 12 public pages at 320/360/390/768/1024/1440 with no overflow. |
 | 14 Dec 2026 | #51 | Security hardening migration + pgTAP 004 (13 assertions): server-set phone only, simulated-site check on demo SMS replies, per-call device rate limit, append-only audit log, recovery row lock, no default function grants. Data protection policy §4 updated. |
 | 14 Dec 2026 | #50 | `ALL_SYSTEMS.md` added and referenced from `CLAUDE.md`, `AGENTS.md` and `AGENT_RULES.md`; doctrine fit (§2a). Engineering doctrine added and referenced from `CLAUDE.md`; `PRODUCT_DOCTRINE.md` §5 now links to it; full-platform audit summary (§7a); stale pitch date fixed. |
 | 12 Dec 2026 | #49 | "The monitoring unit's parts" photo grid under the simulation on `/demo/water-flow` (8 credited free-licence photos). |
