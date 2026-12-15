@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 1.4 · 18 November 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 1.5 · 15 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -17,17 +17,17 @@ update all three together.
 |---|---|---|
 | Data controller | AquaSentinel | Decides purposes and means; answers requests; notifies breaches. |
 | Data protection contact | info@aquasentinel.com | Receives privacy questions and data-subject requests. |
-| Processors | Supabase (database, auth; EU, France), Vercel (web hosting), licensed SMS provider (when SMS is enabled) | Process data under contract, for AquaSentinel only. |
+| Processors | Supabase (database, auth; EU, France), Vercel (web hosting), Twilio (SMS sign-in codes; United States), Google Gmail SMTP (email sign-in codes), licensed SMS provider (alerts, when SMS is enabled) | Process data under contract, for AquaSentinel only. |
 | Site partners | Water committee / county office for each site | Agree who joins the team; use data only for that water system. **Before pilot:** confirm in a short written agreement whether they act as joint controller. |
 
 ## 2. Data inventory (what the system actually stores)
 | Data | Where (table) | Personal? | Purpose | Lawful basis (Act s.30) |
 |---|---|---|---|---|
-| Email; one-time sign-in codes (hashed, expire quickly, single use) | `auth.users` (Supabase Auth) | Yes | Passwordless sign-in (invite-only) | Performance of the service |
+| Email, verified mobile number; one-time sign-in codes (hashed, expire after 5 minutes, single use) | `auth.users` (Supabase Auth) | Yes | Passwordless sign-in by email or SMS (invite-only); codes sent through Gmail SMTP or Twilio | Performance of the service |
 | Full name, language | `profiles.full_name`, `profiles.locale` | Yes | Show who acted; SMS language | Performance of the service |
 | Mobile number (E.164) | `profiles.phone_e164` | Yes | Send alerts; verify SMS senders. Never shown in full | Performance of the service; consent when added |
 | Role and site | `site_members` | Yes | Access control (RLS) | Performance of the service |
-| Platform administrator flag | `profiles.is_platform_admin` | Yes | Lets the platform administrator manage team access (People console: name, email, role, last sign-in) and switch their own role; every change is audited | Performance of the service; security |
+| Platform administrator flag | `profiles.is_platform_admin` | Yes | Lets the platform administrator manage team access (People console: name, email, role, last sign-in) and preview other workspaces (screen only); every change is audited | Performance of the service; security |
 | Action trail | `audit_log` (actor, action, channel, time, details) | Yes | Accountability, maintenance history | Legitimate interest (reliable water supply); security |
 | Reports and notes | `incidents.evidence` (`reported_by`, `note`), work records | Yes (free text) | Fault response | Legitimate interest |
 | SMS log | `sms_messages` (masked number, body, status) | Yes | Delivery and audit of alerts | Performance of the service |
@@ -56,8 +56,15 @@ analytics or advertising identifiers. No analytics or tracking scripts; fonts ar
 - `audit_log` written by a trigger for every consequential action (actor, channel web/SMS/system, time). It is
   append-only: a database trigger refuses edits and deletions, except anonymising the actor when a person is removed
   and deletions inside a deliberate retention run (`set local aquasentinel.retention_run = 'on'`).
-- A phone number is set only by an administrator (server-side account data), never taken from what someone types at
-  sign-up, so nobody can claim another person's number to send SMS replies as them.
+- A phone number is set only by an administrator (server-side account data) or after the person proves they own it by
+  entering a code Supabase Auth sent to it (trigger `on_auth_user_phone_verified`); never taken from what someone types
+  at sign-up, so nobody can claim another person's number to send SMS replies as them. A number already on another
+  profile is never moved.
+- Sign-in: invite-only one-time codes (sign-ups disabled), 5-minute expiry, single use, rate-limited by Supabase Auth;
+  the sign-in screen looks the same for unregistered addresses (no account enumeration). The server checks the session
+  before any signed-in screen renders (`src/proxy.ts`). Codes are never stored or logged by AquaSentinel.
+- Administrator changes (roles, profiles) need a code sign-in within the last 15 minutes (`_recent_otp_sign_in`).
+  The platform administrator's Switch Workspace is a screen-only preview: no role change, no writes.
 - Phone numbers masked in the SMS log and UI. SMS bodies contain no sensitive personal data; closing by SMS needs a YES confirmation; SMS never controls a pump.
 - Distinct, revocable device keys (hashed); replayed, duplicate, malformed or implausible readings rejected.
 - No secrets in client code or the repo; GitHub secret scanning and push protection on; production changes only through the release pipeline.
@@ -91,7 +98,8 @@ manual deletion in the audit log.
 5. Record the incident, its cause and the fix; review this policy.
 
 ## 8. Cross-border transfer (Act s.48–50)
-The database is in the EU (France) and web hosting is global (Vercel). Safeguards: providers' data processing terms
+The database is in the EU (France) and web hosting is global (Vercel). Sign-in codes: mobile numbers go to Twilio
+(United States) and email addresses to Google (Gmail SMTP) only to deliver the code. Safeguards: providers' data processing terms
 and security certifications. **Before pilot:** keep copies of the providers' data processing agreements, and confirm
 with the county whether EU hosting is acceptable or whether an African region is preferred.
 
@@ -117,4 +125,4 @@ script requires updating this policy and the notice first, and a consent mechani
 - [ ] Automated, tested retention job (§5).
 - [ ] Security and privacy review signed off; exposed credentials rotated.
 - [ ] info@aquasentinel.com mailbox live and monitored.
-- [ ] Email sender (SMTP) for sign-in codes chosen and added to the Privacy Notice as a processor; SMS provider likewise when mobile codes are enabled.
+- [x] Email sender (Gmail SMTP) and SMS sender (Twilio) for sign-in codes chosen and added to the Privacy Notice as processors (15 Dec 2026).

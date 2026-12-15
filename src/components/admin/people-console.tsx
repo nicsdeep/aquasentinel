@@ -5,6 +5,7 @@ import { Check, LoaderCircle, Pencil, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { ConfirmIdentity } from "@/components/auth/confirm-identity";
 import { ROLE_LABEL, useSession, type Role } from "@/lib/auth/session";
 import { formatAge, secondsSince } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase/client";
@@ -40,6 +41,8 @@ export function PeopleConsole({ siteId, siteName }: { siteId: string; siteName: 
   const [busy, setBusy] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  /** A change the database refused for want of a recent sign-in code; retried once the administrator confirms. */
+  const [retry, setRetry] = useState<(() => void) | null>(null);
 
   const load = useCallback(async () => {
     const { data, error } = await getSupabase()!.rpc("admin_list_members", { p_site: siteId });
@@ -71,6 +74,7 @@ export function PeopleConsole({ siteId, siteName }: { siteId: string; siteName: 
     setBusy(p.user_id);
     const { data, error } = await getSupabase()!.rpc("admin_set_member_role", { p_site: siteId, p_user: p.user_id, p_role: role });
     setBusy(null);
+    if (data === "reauth_required") return setRetry(() => () => void setRole(p, role));
     if (error || data !== "ok") return notify("error", ERRORS[String(data)] ?? "The role could not be changed. Try again.");
     await load();
     if (p.user_id === myId) await session.refresh();
@@ -82,6 +86,7 @@ export function PeopleConsole({ siteId, siteName }: { siteId: string; siteName: 
     setBusy(p.user_id);
     const { data, error } = await getSupabase()!.rpc("admin_update_profile", { p_user: p.user_id, p_full_name: name, p_locale: "en" });
     setBusy(null);
+    if (data === "reauth_required") return setRetry(() => () => void saveName(p, name));
     if (error || data !== "ok") return notify("error", ERRORS[String(data)] ?? "The name could not be saved. Try again.");
     setEditing(null);
     await load();
@@ -92,6 +97,15 @@ export function PeopleConsole({ siteId, siteName }: { siteId: string; siteName: 
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      <ConfirmIdentity
+        open={retry !== null}
+        onClose={() => setRetry(null)}
+        onConfirmed={() => {
+          const again = retry;
+          setRetry(null);
+          again?.();
+        }}
+      />
       <div>
         <h1 className="font-serif text-[clamp(34px,4vw,52px)] leading-[1.05] tracking-[-0.02em] text-ink">People</h1>
         <p className="mt-2 text-[15px] text-ink-muted">Everyone on {siteName}, their role and when they last signed in.</p>

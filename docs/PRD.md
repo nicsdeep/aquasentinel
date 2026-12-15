@@ -6,7 +6,7 @@ Rules for how to work are in [`AGENT_RULES.md`](AGENT_RULES.md) (portable), [`..
 [`../ALL_SYSTEMS.md`](../ALL_SYSTEMS.md) (Universal Design & Interaction Constitution v1.1). Governing requirements remain [`PROJECT_RULES.md`](PROJECT_RULES.md); design in
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); method in [`PRODUCT_DOCTRINE.md`](PRODUCT_DOCTRINE.md).
 
-Last updated: 14 December 2026.
+Last updated: 15 December 2026.
 
 ## 1. Product
 AquaSentinel is a community water-system monitoring and maintenance platform for Ngomano, Makueni (KRCS/ICHA IFSL
@@ -36,13 +36,16 @@ early and helps local people respond and repair. It never replaces the system an
 | 14 Dec 2026 | Homepage elimination pass: "One connected platform" directly under the hero, owner's choice **Option D3 "Engineering section"** (Options A–C and D1/D2 rejected). The problem is stated in two sentences at most. Waves, the principles band, the problem section and the pilot strip are removed. |
 | 14 Dec 2026 | **Status labels (Live / Simulated / Planned) are allowed on the public website only**, to separate implemented, simulated and planned capabilities. The signed-in app stays production-realistic (14 Nov rule unchanged). |
 | 14 Dec 2026 | Footer keeps its Explore list. The Legal column moves into the bottom strip, and the description is updated to the real capabilities. |
+| 15 Dec 2026 | **Passwordless OTP sign-in by SMS and email** (owner's brief and desktop/iPhone mockups). SMS codes through **Twilio** (owner changed from Africa's Talking; Supabase supports Twilio natively, so no hook, server route or app secret); email codes through **Gmail SMTP**. Invite-only, sign-ups disabled, 5-minute codes. The mockups replace the 18 Nov sign-in Option A. |
+| 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
+| 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
 | 18 Nov 2026 | Live water-flow simulation at `/demo/water-flow`, linked from the homepage. Frontend only; never touches equipment or production data. In automatic mode **AquaSentinel requests and the local controller acts** (operator confirms or auto-confirm), so "never controls pumps" stays true. Built directly without an options round (owner's explicit instruction). |
 | 18 Nov 2026 | Trust & legal pages simplified for judges: small centred page, summary rows with the full text on tap, one button (Email us) (Option A). Legal text unchanged. |
 | 18 Nov 2026 | Same light water theme on every device; the device's dark mode never changes colours (laptop = phone). |
 | 18 Nov 2026 | Demo PPT: homepage link (Option B) to `/demoppt`; the Microsoft viewer loads only on tap, so no third-party cookies by default (Cookies/Privacy v1.4). |
-| 18 Nov 2026 | Owner's account is the **platform administrator**: holds every role, switches role for real ("View as" in the account menu, Option A), and manages people in the People console (sidebar → Admin → People). The owner's email is recognised by a SHA-256 hash, never written in the public repo. Adding new people stays in Supabase for now; removing people needs owner approval (destructive SQL). |
-| 18 Nov 2026 | Sign-in page shows only the logo, the sign-in card and the Trust & legal links (Option A). The product explanation lives on the public website, not repeated here. |
+| 18 Nov 2026 | Owner's account is the **platform administrator**: holds every role, switches role for real ("View as" in the account menu, Option A; *superseded 15 Dec by the Switch Workspace preview*), and manages people in the People console (sidebar → Admin → People). The owner's email is recognised by a SHA-256 hash, never written in the public repo. Adding new people stays in Supabase for now; removing people needs owner approval (destructive SQL). |
+| 18 Nov 2026 | Sign-in page shows only the logo, the sign-in card and the Trust & legal links (Option A). The product explanation lives on the public website, not repeated here. *Superseded 15 Dec by the owner's sign-in mockups.* |
 | 18 Nov 2026 | One journey, no duplication (see §4a). |
 | 18 Nov 2026 | Operator Home: owner chose Option A "Status first" from three screenshot options. |
 | 18 Nov 2026 | Permanent agent rules (`AGENT_RULES.md`): no hallucination, no regressions, design lock, ~3 screenshot options before any UI change, views over new tables, no Edge Functions, no legacy code, realtime UI with no page reload, PRD updated with every change. "Always make it live" applies **after** the owner picks an option. |
@@ -66,8 +69,7 @@ early and helps local people respond and repair. It never replaces the system an
     §4 "chevrons for sequential navigation".
   - **Two token families:** `lp-*` and `as-*`, versus §3's single set of centralised semantic tokens.
   - **Spacing:** some arbitrary pixel sizes, versus the 4px scale.
-  - **Sign-in redirect:** signed-in pages redirect in the browser only, versus §12 "authorization on the server";
-    RLS already enforces this on the server.
+  - ~~Sign-in redirect in the browser only~~: resolved 15 Dec, the server checks the session first (`src/proxy.ts`).
   The full gap report goes to the owner before any broad remediation.
 - **Not applicable:** commerce (§13A/§13B); AI surfaces (§11) until AI is approved.
 
@@ -136,8 +138,17 @@ early and helps local people respond and repair. It never replaces the system an
 - one button, **Email us**;
 - Back and English · Kiswahili as quiet text links.
 
-**Sign-in** `/sign-in`: logo, sign-in card and Trust & legal links only (Option A); email + 6-digit one-time code (Supabase Auth OTP, `shouldCreateUser: false`); mobile tab
-shows "coming soon". Email template: `supabase/templates/magic_link.html`.
+**Sign-in** `/sign-in` (15 Dec, owner's mockups; `src/components/auth/sign-in.tsx`, `otp-sign-in.tsx`, wording EN + SW in
+`src/lib/auth/copy.ts`):
+- laptop: River Athi photo panel with the logo and "Smarter water for our communities · Monitor · Respond · Maintain";
+  phone: the photo on top, the logo, then the card. EN | SW toggle (`?lang=sw`);
+- Phone number (default, `+254`, normalised to E.164) or Email address; "Send verification code"; six code boxes with
+  autofill and paste; "Code expires in mm:ss" (5 minutes); "Resend code" after 60 s; change number/email; inline errors;
+- Supabase Auth creates, sends (Twilio SMS / Gmail SMTP), expires and checks every code; `shouldCreateUser: false`
+  and the same screen for unregistered addresses (no enumeration). No passwords, role picker or sign-up link;
+- **server-side session check** `src/proxy.ts`: `/dashboard` and `/console` need a valid session (checked with
+  Supabase Auth), `/sign-in` sends signed-in people to `/dashboard`. Sign out ends the session.
+- Email template: `supabase/templates/magic_link.html`. Hosted Auth settings: `docs/ENVIRONMENTS.md`.
 
 **Signed-in app** (route group `(app)`): `/dashboard` is **Operator Home** (Option A "Status first",
 `src/components/operator-home/operator-home.tsx`):
@@ -148,9 +159,12 @@ shows "coming soon". Email template: `supabase/templates/magic_link.html`.
 Live via Realtime; no reload. Shell: logo, Main → Home, Programme → Trust & legal, site chip, account/environment menu.
 
 **Platform admin (owner only):**
-- **View as:** a 4-way switch (Operator / Technician / Water committee / Administrator) in the account menu.
-  It calls `switch_my_role`, so the database really applies the role. A toast confirms "You're now viewing as …",
-  and the whole app updates live via Realtime on `site_members`.
+- **Switch Workspace** (account menu, 15 Dec): System Administrator, Owner / Operator, Technician, Registered Customer,
+  General Community. A screen-only preview (`src/lib/auth/workspace-preview.tsx`): a "Previewing …" bar with Exit,
+  actions off, no role change, no database calls. Customer and Community previews show the demo site's water status as
+  a service notice, an SMS on a basic phone and a noticeboard notice (EN + SW); no customer records exist or are shown.
+- **Mobile number for sign-in** (account menu, everyone): add or change a number by entering the code sent to it.
+- **Confirm it's you:** People console changes refused for want of a recent code ask for a fresh code, then retry.
 - **People console** `/console` (sidebar → Admin → People; also "Open People console" in the account menu):
   - lists everyone on the site with name, email, role, last sign-in and masked phone;
   - inline role change and name edit, each with a spinner, a green "Saved" check and a success toast;
@@ -189,6 +203,11 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   - RPCs `switch_my_role`, `admin_list_members`, `admin_set_member_role`, `admin_update_profile`, all audited.
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
   `maintenance_history`, `site_status`. New read needs are met with views first.
+- **OTP hardening** (`20261215003929_auth_otp_hardening.sql`, 15 Dec 2026): trigger `on_auth_user_phone_verified`
+  copies a phone verified by Supabase Auth to `profiles.phone_e164` (never moves a number another profile holds);
+  `_recent_otp_sign_in()` (JWT `amr`, 15 minutes) guards `admin_set_member_role`, `admin_update_profile` and
+  `switch_my_role` (`reauth_required`). `switch_my_role` is no longer called by the app; revoke it in a follow-up
+  migration once this version is live (expand → contract). pgTAP 005.
 - **Security hardening** (`20261214230806_security_hardening.sql`, 14 Dec 2026):
   - the phone number and demo flag come only from server-side account data (`raw_app_meta_data`), never sign-up input;
   - `sms_simulate_reply` acts only when the incident's own site is simulated and the caller is a member there;
@@ -212,6 +231,9 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 6. Admin and user management: People console v1 done (18 Nov). Still to come: adding and removing people from the console.
 
 ## 7. Open owner actions
+- **Sign-in go-live (15 Dec):** the Supabase dashboard settings in `docs/ENVIRONMENTS.md` (sign-ups off, Phone +
+  Twilio, Gmail SMTP, 5-minute codes, rate limits, Magic Link template); in Twilio, Kenya geo permission and a sender
+  (on a trial account, verify the admin phone); then confirm a real SMS and a real email code arrive.
 - Supabase Auth: **invite the owner's own email** (Authentication → Users → Invite user); the account becomes platform admin automatically; paste the Magic Link template; connect SMTP (e.g. Resend) and name the provider
   so it is added to the Privacy Notice and `DATA_PROTECTION_POLICY.md`. SMS provider later for mobile codes.
 - Rotate the Supabase DB password and secret key exposed earlier.
@@ -231,7 +253,8 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 - **Blocked:** M-Pesa (Daraja keys, paybill); mobile sign-in and real SMS (provider).
 - **Security fixed (14 Dec, security hardening PR):** signup phone no longer trusted; `sms_simulate_reply` site check;
   per-call ingestion rate limit; append-only audit log; default function privileges. The exposed secrets still need
-  rotating (owner). Still open (low): client-side route guard, unsalted owner-email hash.
+  rotating (owner). Still open (low): unsalted owner-email hash. The client-side route guard was fixed on 15 Dec
+  (server session check).
 - **Proposed order:**
   1. security;
   2. dead-code elimination;
@@ -249,7 +272,8 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 14 Dec 2026 | (this PR) | Homepage: "One connected platform" (Option D3 engineering drawing with selectable stages and honest statuses) under the River Athi hero. Removed the problem section, principles band, pilot strip, hero and footer waves, and the duplicate hero video/`h1`. Footer: honest description, one Explore list, policies in the bottom strip. Search entry for the section. Unit tests for the content's honesty. |
+| 15 Dec 2026 | (this PR) | Passwordless OTP sign-in by SMS (Twilio) and email (Gmail SMTP) to the owner's mockups, EN + SW; server-side session check (`src/proxy.ts`); verified-phone sync and 15-minute recent-code check for admin changes (migration `auth_otp_hardening`, pgTAP 005); Switch Workspace preview replaces "View as"; add mobile number; Privacy v1.5 and data protection policy (Twilio, Google). |
+| 14 Dec 2026 | #54 | Homepage: "One connected platform" (Option D3 engineering drawing with selectable stages and honest statuses) under the River Athi hero. Removed the problem section, principles band, pilot strip, hero and footer waves, and the duplicate hero video/`h1`. Footer: honest description, one Explore list, policies in the bottom strip. Search entry for the section. Unit tests for the content's honesty. |
 | 14 Dec 2026 | #53 | Search field keeps the site's standard 3 px focus outline (ALL_SYSTEMS §7 visible focus; found in the gap sweep). |
 | 14 Dec 2026 | #52 | Public header refinement (owner's mockup): Home + Who We Are, working site search (static pages/sections index with suggestions, unit-tested), 76 px white bar, phone = logo + search icon + menu. Section anchors derived from `Block` titles. Unused app `search-box.tsx` removed (replaced, not duplicated). Checked 12 public pages at 320/360/390/768/1024/1440 with no overflow. |
 | 14 Dec 2026 | #51 | Security hardening migration + pgTAP 004 (13 assertions): server-set phone only, simulated-site check on demo SMS replies, per-call device rate limit, append-only audit log, recovery row lock, no default function grants. Data protection policy §4 updated. |

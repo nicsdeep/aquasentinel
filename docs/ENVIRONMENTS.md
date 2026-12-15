@@ -15,6 +15,26 @@ and do not store database credentials in Vercel at all: the app does not use the
 The Supabase **secret** key (`sb_secret_…`) is not used yet; when server-only code needs it, it will be added as a
 non-public, Production-only variable and documented here.
 
+## Hosted Supabase Auth settings (set by the owner in the Supabase dashboard)
+The release pipeline pushes database migrations only, not Auth settings, so these are set by hand in the AquaSentinel
+project. `supabase/config.toml` mirrors them for local development (without secrets). Secrets (Twilio token, Gmail app
+password) are typed only into the dashboard; they are never in the repo, Vercel or the app. There are **no new app
+environment variables**: Twilio and SMTP are used by Supabase Auth itself.
+
+| Where | Setting | Value |
+|---|---|---|
+| Authentication → Sign In / Providers | Allow new users to sign up | **Off** (invite-only) |
+| Authentication → Sign In / Providers → Email | Email OTP expiration / length | 300 s / 6 |
+| Authentication → Sign In / Providers → Phone | Enable phone provider; SMS provider | On; **Twilio** (Account SID, Auth Token, Messaging Service SID) |
+| Authentication → Sign In / Providers → Phone | SMS OTP expiry / length; SMS message | 300 s / 6; `AquaSentinel code: {{ .Code }}. Expires in 5 min. Never share it. / Nambari ya kuingia: {{ .Code }}. Usimpe mtu.` |
+| Authentication → Emails → SMTP Settings | Custom SMTP | `smtp.gmail.com`, port 465, the admin Gmail address and its app password, sender name AquaSentinel |
+| Authentication → Emails → Templates → Magic Link | Subject and body | from `supabase/templates/magic_link.html` (shows the 6-digit code) |
+| Authentication → Rate Limits | Emails / SMS per hour; token verifications | 30 / 10; 30 per 5 minutes per IP |
+| Authentication → URL Configuration | Site URL | `https://ifsl.vercel.app` |
+
+The app shows a 5-minute expiry countdown and a 60-second resend wait (`src/lib/auth/copy.ts`); keep those in step
+with the settings above.
+
 ## CI/CD configuration (set in GitHub → Settings)
 | Name | Kind | Where | Purpose |
 |---|---|---|---|
