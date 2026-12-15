@@ -11,7 +11,9 @@ select plan(14);
 \set boss '00000000-0000-4000-8000-0000000000fd'
 
 create function pg_temp.act_as(p_user uuid) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  -- A fresh one-time-code sign-in (amr), as Supabase Auth issues it; admin changes require one (see 005).
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated',
+    'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
   set local role authenticated;
 $$;
 

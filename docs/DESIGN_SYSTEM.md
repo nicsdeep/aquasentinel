@@ -59,7 +59,15 @@ Use token names in classes (`bg-as-dark`), never raw hex in components.
 Headings are always clamped, never fixed pixel sizes.
 
 ## 03 · Layout and spacing
-- **Sign-in page** (public, owner's choice Option A, 18 Nov 2026): one centred column (`max-w-md`): the logo, the sign-in card, then the Trust & legal links. No product story here; that lives on the public website.
+- **Sign-in page** (owner's desktop and iPhone mockups, 15 Dec 2026; replaces Option A of 18 Nov):
+  - laptop (`lg`+): the River Athi photo (`public/sim/river.jpg`) on the left with the logo on a white tile,
+    "Smarter water for our communities", a cyan rule and "Monitor · Respond · Maintain"; the card on the right;
+  - phone and tablet: the photo on top with a soft curved edge, the logo centred, then the card;
+  - EN | SW text toggle (cyan underline, `?lang=sw`); card: h1 "Sign in to AquaSentinel", Phone number / Email
+    address tabs (selected = `as-navy`), `+254` country code with the Kenya flag, one navy "Send verification code"
+    button with ChevronRight, "Back to website" with ChevronLeft;
+  - verify step: ChevronLeft back, six code boxes (`CodeInput`), "Code expires in mm:ss" with Clock, "Verify & Sign
+    in", "Resend code" with a 60 s countdown. The sign-in screen's one primary is navy (as in the mockups).
 - **App workspace:** an operational shell, not scroll-snap frames.
   - Laptop: a floating white sidebar card (17.5 rem) and a top bar card; content up to 88 rem (§08).
   - Phone: a header with hamburger menu, a bottom bar, a 16 px gutter, no horizontal scroll and safe-area padding.

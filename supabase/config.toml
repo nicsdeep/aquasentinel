@@ -175,7 +175,8 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project. Existing users can still sign in.
-enable_signup = true
+# Invite-only (owner decision): OTP requests never create accounts. Hosted: Authentication → Sign In / Providers.
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -237,7 +238,7 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+otp_expiry = 300
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -268,18 +269,19 @@ content_path = "./supabase/templates/magic_link.html"
 [auth.sms]
 # Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
 # To block new signups only, set enable_signup = false under [auth] instead.
-enabled = false
+enabled = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
-# Template for sending OTP to users
-template = "Your code is {{ .Code }}"
+# Template for sending OTP to users (hosted: Authentication → Sign In / Providers → Phone, provider Twilio).
+template = "AquaSentinel code: {{ .Code }}. Expires in 5 min. Never share it. / Nambari ya kuingia: {{ .Code }}. Usimpe mtu."
 # Controls the minimum amount of time that must pass before sending another sms otp.
-max_frequency = "5s"
+max_frequency = "60s"
 
 # Use pre-defined map of phone number to OTP for testing.
 # Keys are the phone number with country code and without the + prefix.
-# [auth.sms.test_otp]
-# 14152127777 = "123456"
+# Local development and tests only (never a real number; the hosted project has no test numbers).
+[auth.sms.test_otp]
+254700000001 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -299,10 +301,13 @@ max_frequency = "5s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+# Twilio is the SMS provider (owner decision, 15 Dec 2026). The hosted project's Twilio SID, token and Messaging Service
+# are entered by the owner in the Supabase dashboard; nothing secret is stored here. Locally only the test numbers
+# above receive codes (no SMS is sent), so these placeholders are never used to send.
 [auth.sms.twilio]
-enabled = false
-account_sid = ""
-message_service_sid = ""
+enabled = true
+account_sid = "local-placeholder"
+message_service_sid = "local-placeholder"
 # DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
 auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
 

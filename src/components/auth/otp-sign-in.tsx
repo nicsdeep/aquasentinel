@@ -1,226 +1,323 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Mail, Smartphone } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, Mail, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase/client";
+import {
+  CODE_EXPIRY_SECONDS,
+  COPY,
+  COUNTRIES,
+  RESEND_SECONDS,
+  errorKind,
+  formatPhone,
+  isEmail,
+  isUnknownAccountError,
+  mmss,
+  toE164,
+  type Lang,
+} from "@/lib/auth/copy";
 import { cn } from "@/lib/cn";
+import { CodeInput, emptyCode } from "./code-input";
 
-const CODE_LENGTH = 6;
-const RESEND_SECONDS = 60;
+/** Wrong codes allowed for one sent code before a new one is required (Supabase also rate-limits verification). */
+const MAX_TRIES = 5;
 
-/** Plain-language messages for the errors people actually hit. */
-function friendly(message: string): string {
-  const m = message.toLowerCase();
-  if (m.includes("signups not allowed") || m.includes("user not found") || m.includes("not allowed for otp"))
-    return "This email isn't registered for AquaSentinel. Ask your administrator to add you.";
-  if (m.includes("expired") || m.includes("invalid")) return "That code is wrong or has expired. Check it, or send a new one.";
-  if (m.includes("rate") || m.includes("too many") || m.includes("security purposes"))
-    return "Too many attempts. Please wait a minute and try again.";
-  return message;
+/** Kenya's flag, simplified, for the default country code. Decorative: the code "+254" carries the meaning. */
+function KenyaFlag() {
+  return (
+    <svg viewBox="0 0 30 20" className="h-5 w-[30px] shrink-0 rounded-[3px] ring-1 ring-line" aria-hidden>
+      <rect width="30" height="6" fill="#000" />
+      <rect y="6" width="30" height="1.2" fill="#fff" />
+      <rect y="7.2" width="30" height="5.6" fill="#be0027" />
+      <rect y="12.8" width="30" height="1.2" fill="#fff" />
+      <rect y="14" width="30" height="6" fill="#007a3d" />
+      <ellipse cx="15" cy="10" rx="3.6" ry="7.4" fill="#000" />
+      <ellipse cx="15" cy="10" rx="2.2" ry="7.4" fill="#be0027" />
+    </svg>
+  );
 }
 
 /**
- * Passwordless sign-in: email + one-time code (Supabase Auth OTP). Invite-only: codes are sent only to people an
- * administrator has added (shouldCreateUser: false). Mobile-number codes need an SMS provider and are shown as coming soon.
+ * Passwordless sign-in by phone (SMS) or email: a 6-digit one-time code from Supabase Auth. Invite-only: codes go only
+ * to people an administrator has added (shouldCreateUser: false), and the screen looks the same for unregistered
+ * addresses, so nobody can use it to find out who has an account.
  */
-export function OtpSignIn({ onSignedIn }: { onSignedIn: () => void }) {
+export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => void }) {
+  const t = COPY[lang];
   const supabase = getSupabase();
-  const [method, setMethod] = useState<"email" | "phone">("email");
+  const [method, setMethod] = useState<"phone" | "email">("phone");
+  const [countryCode, setCountryCode] = useState("KE");
+  const country = COUNTRIES.find((c) => c.code === countryCode) ?? COUNTRIES[0];
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"address" | "code">("address");
-  const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
+  const [destination, setDestination] = useState("");
+  const [digits, setDigits] = useState(emptyCode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [wait, setWait] = useState(0);
-  const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const [resendAt, setResendAt] = useState(0);
+  const [expiresAt, setExpiresAt] = useState(0);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
-    if (wait <= 0) return;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
-  }, [wait]);
+    if (step !== "code") return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [step]);
 
-  async function sendCode() {
-    if (!supabase) return;
-    setBusy(true);
+  const resendWait = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const remaining = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+  const expired = step === "code" && (remaining === 0 || tries >= MAX_TRIES);
+
+  async function send(target: string, kind: "phone" | "email") {
+    if (!supabase) return false;
+    const { error: e } = await supabase.auth.signInWithOtp(
+      kind === "phone"
+        ? { phone: target, options: { shouldCreateUser: false } }
+        : { email: target, options: { shouldCreateUser: false } },
+    );
+    if (e && !isUnknownAccountError(e.message)) {
+      setError(t.errors[errorKind(e.message)]);
+      return false;
+    }
+    const at = Date.now();
+    setNow(at);
+    setResendAt(at + RESEND_SECONDS * 1000);
+    setExpiresAt(at + CODE_EXPIRY_SECONDS * 1000);
+    setTries(0);
+    setDigits(emptyCode());
+    return true;
+  }
+
+  async function submitAddress() {
     setError(null);
     setNotice(null);
-    const { error: e } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      // If the email template contains a link instead of the code, the link returns here and signs the person in.
-      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/sign-in` },
-    });
-    setBusy(false);
-    if (e) {
-      setError(friendly(e.message));
+    const target = method === "phone" ? toE164(phone, country) : email.trim().toLowerCase();
+    if (!target || (method === "email" && !isEmail(target))) {
+      setError(method === "phone" ? t.invalidPhone : t.invalidEmail);
       return;
     }
+    setBusy(true);
+    const ok = await send(target, method);
+    setBusy(false);
+    if (!ok) return;
+    setDestination(target);
     setStep("code");
-    setDigits(Array(CODE_LENGTH).fill(""));
-    setWait(RESEND_SECONDS);
-    setNotice(`We sent a ${CODE_LENGTH}-digit code to ${email.trim()}. It expires in a few minutes.`);
-    setTimeout(() => boxes.current[0]?.focus(), 50);
+  }
+
+  async function resend() {
+    setError(null);
+    setBusy(true);
+    const ok = await send(destination, method);
+    setBusy(false);
+    if (ok) setNotice(t.resent);
   }
 
   async function verify(code: string) {
-    if (!supabase || code.length !== CODE_LENGTH) return;
+    if (!supabase || busy || expired) return;
     setBusy(true);
     setError(null);
-    const { error: e } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: "email" });
+    setNotice(null);
+    const { error: e } = await supabase.auth.verifyOtp(
+      method === "phone" ? { phone: destination, token: code, type: "sms" } : { email: destination, token: code, type: "email" },
+    );
     if (e) {
       setBusy(false);
-      setError(friendly(e.message));
-      setDigits(Array(CODE_LENGTH).fill(""));
-      boxes.current[0]?.focus();
+      setTries((n) => n + 1);
+      setError(t.errors[errorKind(e.message)]);
+      setDigits(emptyCode());
       return;
     }
     onSignedIn();
   }
 
-  function setDigit(i: number, value: string) {
-    const clean = value.replace(/\D/g, "");
-    if (clean.length > 1) {
-      // Pasted or autofilled code
-      const next = clean.slice(0, CODE_LENGTH).split("");
-      const filled = [...next, ...Array(CODE_LENGTH - next.length).fill("")];
-      setDigits(filled);
-      boxes.current[Math.min(next.length, CODE_LENGTH - 1)]?.focus();
-      if (next.length === CODE_LENGTH) verify(next.join(""));
-      return;
-    }
-    const next = [...digits];
-    next[i] = clean;
-    setDigits(next);
-    if (clean && i < CODE_LENGTH - 1) boxes.current[i + 1]?.focus();
-    if (next.every(Boolean)) verify(next.join(""));
+  function back() {
+    setStep("address");
+    setError(null);
+    setNotice(null);
+  }
+
+  const errorBox = error && (
+    <p id="signin-error" className="rounded-xl bg-crit-soft px-3 py-2 text-sm font-medium text-crit" role="alert">
+      {error}
+    </p>
+  );
+
+  if (step === "code") {
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={back}
+          className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-lp-blue hover:bg-lp-pill"
+          aria-label={t.change}
+        >
+          <ChevronLeft className="size-5" aria-hidden />
+          <span className="sr-only sm:not-sr-only">{t.change}</span>
+        </button>
+        <h1 className="mt-3 text-center font-sans lg:text-left text-[28px] font-bold leading-tight tracking-tight text-lp-ink md:text-[32px]">
+          {method === "phone" ? t.verifyPhone : t.verifyEmail}
+        </h1>
+        <p className="mt-2 text-center text-[15px] text-lp-body lg:text-left">
+          {t.sentTo} <b className="font-semibold text-lp-ink">{method === "phone" ? formatPhone(destination) : destination}</b>.
+        </p>
+        <p className="mt-1 text-center text-sm text-lp-body lg:text-left">{t.ifRegistered}</p>
+
+        <div className="mt-6">
+          <CodeInput digits={digits} onChange={setDigits} onComplete={verify} disabled={busy || expired} label={t.codeLabel} digitLabel={t.digit} />
+        </div>
+
+        <p className={cn("mt-4 flex items-center justify-center gap-2 text-sm", expired ? "font-medium text-crit" : "text-lp-body")} aria-live="polite">
+          <Clock className="size-4" aria-hidden />
+          {expired ? t.expired : `${t.expiresIn} ${mmss(remaining)}`}
+        </p>
+
+        <div className="mt-4 space-y-4">
+          {errorBox}
+          {notice && !error && <p className="text-center text-sm text-ok" aria-live="polite">{notice}</p>}
+          <Button
+            variant="dark"
+            size="lg"
+            className="w-full rounded-xl bg-as-navy hover:bg-as-night"
+            loading={busy}
+            disabled={expired || digits.some((d) => !d)}
+            onClick={() => verify(digits.join(""))}
+          >
+            {t.verify} <ChevronRight className="size-5" aria-hidden />
+          </Button>
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={resend}
+              disabled={resendWait > 0 || busy}
+              className="min-h-11 px-2 text-[15px] font-semibold text-lp-blue underline underline-offset-4 disabled:text-ink-subtle disabled:no-underline"
+            >
+              {resendWait > 0 ? t.resendIn(resendWait) : t.resend}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div>
-      <h2 className="type-h2">Sign in</h2>
-      <p className="mt-1 text-sm text-ink-muted">No password needed. We send you a one-time code.</p>
+      <h1 className="text-center font-sans text-[28px] font-bold leading-tight tracking-tight text-lp-ink md:text-[34px] lg:text-left">{t.title}</h1>
+      <p className="mt-2 text-center text-[15px] text-lp-body lg:text-left">{t.lead}</p>
 
-      <div className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-line bg-surface-muted p-1" role="tablist" aria-label="Sign in with">
+      <div className="mt-6 grid grid-cols-2 rounded-xl border border-line bg-surface p-1" role="tablist" aria-label={t.tabsLabel}>
         {(
           [
-            ["email", "Email", Mail],
-            ["phone", "Mobile number", Smartphone],
+            ["phone", t.phoneTab, Smartphone],
+            ["email", t.emailTab, Mail],
           ] as const
         ).map(([key, label, Icon]) => (
           <button
             key={key}
+            type="button"
             role="tab"
+            id={`tab-${key}`}
             aria-selected={method === key}
+            aria-controls="signin-panel"
             onClick={() => {
               setMethod(key);
               setError(null);
             }}
             className={cn(
-              "flex min-h-10 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors",
-              method === key ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink",
+              "flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition-colors",
+              method === key ? "bg-as-navy text-white" : "text-lp-ink hover:bg-lp-pill",
             )}
           >
-            <Icon className="size-4" aria-hidden /> {label}
+            <Icon className="size-[18px] shrink-0" aria-hidden /> {label}
           </button>
         ))}
       </div>
 
-      {method === "phone" ? (
-        <div className="mt-6 rounded-2xl border border-line bg-surface-muted p-5 text-sm text-ink-muted" role="tabpanel">
-          <p className="font-medium text-ink">Mobile sign-in is coming soon.</p>
-          <p className="mt-1">
-            Codes by SMS will be available once an SMS provider is connected. For now, please use your email address.
-          </p>
-          <button onClick={() => setMethod("email")} className="mt-3 font-medium text-accent hover:underline">
-            Use email instead
-          </button>
-        </div>
-      ) : step === "address" ? (
-        <form
-          className="mt-6 space-y-4"
-          role="tabpanel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendCode();
-          }}
-        >
-          <label className="block">
-            <span className="text-sm font-medium">Email address</span>
+      <form
+        id="signin-panel"
+        role="tabpanel"
+        aria-labelledby={`tab-${method}`}
+        className="mt-5 space-y-5"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          submitAddress();
+        }}
+      >
+        {method === "phone" ? (
+          <div>
+            <label htmlFor="signin-phone" className="text-sm font-semibold text-lp-ink">{t.phoneLabel}</label>
+            <div className="mt-2 flex min-h-12 rounded-xl border border-line bg-surface focus-within:border-lp-blue">
+              <label className="relative flex shrink-0 items-center gap-2 border-r border-line pl-3 pr-8">
+                <span className="sr-only">{t.countryLabel}</span>
+                {country.code === "KE" && <KenyaFlag />}
+                <span className="text-base font-medium tabular-nums text-lp-ink">+{country.dial}</span>
+                <ChevronDown className="pointer-events-none absolute right-2.5 size-4 text-lp-ink" aria-hidden />
+                <select
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                  aria-label={t.countryLabel}
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>{`${c.name} +${c.dial}`}</option>
+                  ))}
+                </select>
+              </label>
+              <input
+                id="signin-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={country.placeholder}
+                aria-invalid={!!error || undefined}
+                aria-describedby={error ? "signin-error" : undefined}
+                className="min-w-0 flex-1 rounded-r-xl bg-transparent px-4 text-base tabular-nums text-lp-ink outline-offset-[-2px]"
+              />
+            </div>
+          </div>
+        ) : (
+          <div>
+            <label htmlFor="signin-email" className="text-sm font-semibold text-lp-ink">{t.emailLabel}</label>
             <input
+              id="signin-email"
               type="email"
-              required
-              autoComplete="email"
               inputMode="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1 block min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-base"
+              placeholder={t.emailPlaceholder}
+              aria-invalid={!!error || undefined}
+              aria-describedby={error ? "signin-error" : undefined}
+              className="mt-2 block min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-base text-lp-ink focus:border-lp-blue"
             />
-          </label>
-          {error && (
-            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm font-medium text-crit" role="alert">
-              {error}
-            </p>
-          )}
-          {!supabase && <p className="rounded-lg bg-off-soft px-3 py-2 text-sm text-off">The app is not connected to its database yet.</p>}
-          <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy} disabled={!supabase || busy}>
-            Send code
-          </Button>
-        </form>
-      ) : (
-        <div className="mt-6 space-y-4" role="tabpanel">
-          {notice && <p className="text-sm text-ink-muted" aria-live="polite">{notice}</p>}
-          <fieldset>
-            <legend className="text-sm font-medium">Enter the code</legend>
-            <div className="mt-2 grid grid-cols-6 gap-2">
-              {digits.map((d, i) => (
-                <input
-                  key={i}
-                  ref={(el) => {
-                    boxes.current[i] = el;
-                  }}
-                  value={d}
-                  onChange={(e) => setDigit(i, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Backspace" && !digits[i] && i > 0) boxes.current[i - 1]?.focus();
-                  }}
-                  inputMode="numeric"
-                  autoComplete={i === 0 ? "one-time-code" : "off"}
-                  maxLength={i === 0 ? CODE_LENGTH : 1}
-                  aria-label={`Digit ${i + 1} of ${CODE_LENGTH}`}
-                  disabled={busy}
-                  className="h-14 w-full rounded-xl border border-line bg-surface text-center text-2xl font-semibold tabular-nums focus:border-accent"
-                />
-              ))}
-            </div>
-          </fieldset>
-          {error && (
-            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm font-medium text-crit" role="alert">
-              {error}
-            </p>
-          )}
-          <Button variant="primary" size="lg" className="w-full" loading={busy} disabled={busy || digits.some((x) => !x)} onClick={() => verify(digits.join(""))}>
-            Sign in
-          </Button>
-          <div className="flex items-center justify-between text-sm">
-            <button onClick={() => { setStep("address"); setError(null); }} className="inline-flex min-h-11 items-center gap-1.5 text-ink-muted hover:text-ink">
-              <ArrowLeft className="size-4" aria-hidden /> Change email
-            </button>
-            <button onClick={sendCode} disabled={wait > 0 || busy} className="min-h-11 font-medium text-accent hover:underline disabled:text-ink-subtle disabled:no-underline">
-              {wait > 0 ? `Resend code in ${wait}s` : "Resend code"}
-            </button>
           </div>
-        </div>
-      )}
+        )}
+        {errorBox}
+        {!supabase && <p className="rounded-xl bg-off-soft px-3 py-2 text-sm text-off">{t.unconfigured}</p>}
+        <Button
+          type="submit"
+          variant="dark"
+          size="lg"
+          className="w-full rounded-xl bg-as-navy hover:bg-as-night"
+          loading={busy}
+          disabled={!supabase}
+        >
+          {t.send} <ChevronRight className="size-5" aria-hidden />
+        </Button>
+      </form>
 
-      <p className="mt-6 text-xs text-ink-subtle">
-        By signing in you agree to the <Link href="/terms" className="text-accent hover:underline">Terms of Use</Link> and{" "}
-        <Link href="/privacy" className="text-accent hover:underline">Privacy Notice</Link>. Access is by invitation from
-        your water system&rsquo;s administrator.
-      </p>
+      <div className="mt-6 border-t border-line pt-4 text-center">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-semibold text-lp-blue hover:underline">
+          <ChevronLeft className="size-5" aria-hidden /> {t.back}
+        </Link>
+      </div>
     </div>
   );
 }

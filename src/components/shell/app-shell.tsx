@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { LoaderCircle, ShieldCheck, Users } from "lucide-react";
+import { Eye, LoaderCircle, ShieldCheck, Users, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { ReportProblemDialog } from "@/components/actions/report-problem";
 import { RoutineCheckDialog } from "@/components/actions/routine-check";
@@ -11,6 +11,7 @@ import { Phone } from "@/components/sms/phone";
 import { Sheet } from "@/components/ui/sheet";
 import { ROLE_LABEL, useSession, type Membership } from "@/lib/auth/session";
 import { SiteDataProvider, useSiteData } from "@/lib/data/site-data";
+import { WORKSPACE_LABEL, WorkspacePreviewContext, type Workspace } from "@/lib/auth/workspace-preview";
 import { firstName } from "@/lib/greeting";
 import { cn } from "@/lib/cn";
 import { LegalChrome } from "@/components/legal/legal-chrome";
@@ -167,6 +168,10 @@ function Frame({
 }) {
   const { data, reload } = useSiteData();
   const [panel, setPanel] = useState<"messages" | "report" | "routine" | "environment" | null>(null);
+  // Switch Workspace: screen state only, platform administrators only (never a role change or a database write).
+  const [previewState, setPreviewState] = useState<Workspace | null>(null);
+  const preview = platformAdmin ? previewState : null;
+  const previewValue = useMemo(() => ({ preview, setPreview: setPreviewState }), [preview]);
   // Frame renders only after the client session loads, so reading browser storage here is safe.
   const [, setSeenAt] = useState<string | null>(readSeen);
   const actions = useMemo<ShellActions>(
@@ -191,6 +196,7 @@ function Frame({
 
   return (
     <ShellContext.Provider value={actions}>
+     <WorkspacePreviewContext.Provider value={previewValue}>
       <div className="min-h-dvh md:grid md:grid-cols-[17.5rem_minmax(0,1fr)]">
         {/* Laptop sidebar: a floating card */}
         <aside className="hidden md:block md:p-3 md:pr-0">
@@ -226,7 +232,7 @@ function Frame({
                 <span className="hidden text-sm text-ink-muted xl:inline">
                   Welcome <b className="font-semibold text-ink">{firstName(name) || name}</b>
                 </span>
-                {role && (
+                {role && !preview && (
                   <span className="hidden rounded-full bg-info-soft px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-accent lg:inline">
                     {ROLE_LABEL[role]}
                   </span>
@@ -237,6 +243,23 @@ function Frame({
               </div>
             </header>
           </div>
+
+          {preview && (
+            <div className="mx-4 mt-3 flex items-center gap-3 rounded-2xl border border-info/30 bg-info-soft px-4 py-2 md:mx-3" role="status">
+              <Eye className="size-4 shrink-0 text-accent" aria-hidden />
+              <p className="min-w-0 flex-1 text-sm text-ink">
+                Previewing <b className="font-semibold">{WORKSPACE_LABEL[preview]}</b>
+                <span className="hidden text-ink-muted sm:inline"> · your role and data are unchanged, actions are off</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setPreviewState(null)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-accent hover:underline"
+              >
+                <X className="size-4" aria-hidden /> Exit preview
+              </button>
+            </div>
+          )}
 
           <main className="relative mx-auto w-full max-w-[88rem] flex-1 px-4 pb-12 pt-6 md:px-8 md:pt-8">{children}</main>
 
@@ -257,7 +280,7 @@ function Frame({
             siteId={membership.siteId}
             canControl={canControl}
             account={{ name, role: ROLE_LABEL[membership.role] }}
-            admin={platformAdmin ? { siteId: membership.siteId, role: membership.role } : null}
+            admin={platformAdmin}
             onSignOut={onSignOut}
             onDone={() => {
               reload();
@@ -266,6 +289,7 @@ function Frame({
           />
         </>
       )}
+     </WorkspacePreviewContext.Provider>
     </ShellContext.Provider>
   );
 }
