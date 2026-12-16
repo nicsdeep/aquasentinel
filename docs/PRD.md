@@ -6,7 +6,7 @@ Rules for how to work are in [`AGENT_RULES.md`](AGENT_RULES.md) (portable), [`..
 [`../ALL_SYSTEMS.md`](../ALL_SYSTEMS.md) (Universal Design & Interaction Constitution v1.1). Governing requirements remain [`PROJECT_RULES.md`](PROJECT_RULES.md); design in
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); method in [`PRODUCT_DOCTRINE.md`](PRODUCT_DOCTRINE.md).
 
-Last updated: 15 December 2026.
+Last updated: 16 December 2026.
 
 ## 1. Product
 AquaSentinel is a community water-system monitoring and maintenance platform for Ngomano, Makueni (KRCS/ICHA IFSL
@@ -156,7 +156,9 @@ early and helps local people respond and repair. It never replaces the system an
 - next-action card (most urgent alert, who is responsible, one orange button: Acknowledge / Assign technician /
   Close incident / Take this job, or Report a problem when all is well);
 - four reading tiles (flow, storage, pump, solar).
-Live via Realtime; no reload. Shell: logo, Main → Home, Programme → Trust & legal, site chip, account/environment menu.
+Live via Realtime; no reload. Shell: logo, Main → Home, Programme → Trust & legal, site chip, account/environment menu,
+and **Sign out** at the bottom of the laptop sidebar (16 Dec, owner's request). Sign out (sidebar or account menu) ends
+the session and returns to `/sign-in`; Back does not reopen the app.
 
 **Platform admin (owner only):**
 - **Switch Workspace** (account menu, 15 Dec): System Administrator, Owner / Operator, Technician, Registered Customer,
@@ -272,7 +274,8 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 15 Dec 2026 | (this PR) | Passwordless OTP sign-in by SMS (Twilio) and email (Gmail SMTP) to the owner's mockups, EN + SW; server-side session check (`src/proxy.ts`); verified-phone sync and 15-minute recent-code check for admin changes (migration `auth_otp_hardening`, pgTAP 005); Switch Workspace preview replaces "View as"; add mobile number; Privacy v1.5 and data protection policy (Twilio, Google). |
+| 16 Dec 2026 | (this PR) | Sign out at the bottom of the laptop sidebar (owner's request); every sign-out returns to `/sign-in` instead of the homepage. |
+| 15 Dec 2026 | #55 | Passwordless OTP sign-in by SMS (Twilio) and email (Gmail SMTP) to the owner's mockups, EN + SW; server-side session check (`src/proxy.ts`); verified-phone sync and 15-minute recent-code check for admin changes (migration `auth_otp_hardening`, pgTAP 005); Switch Workspace preview replaces "View as"; add mobile number; Privacy v1.5 and data protection policy (Twilio, Google). |
 | 14 Dec 2026 | #54 | Homepage: "One connected platform" (Option D3 engineering drawing with selectable stages and honest statuses) under the River Athi hero. Removed the problem section, principles band, pilot strip, hero and footer waves, and the duplicate hero video/`h1`. Footer: honest description, one Explore list, policies in the bottom strip. Search entry for the section. Unit tests for the content's honesty. |
 | 14 Dec 2026 | #53 | Search field keeps the site's standard 3 px focus outline (ALL_SYSTEMS §7 visible focus; found in the gap sweep). |
 | 14 Dec 2026 | #52 | Public header refinement (owner's mockup): Home + Who We Are, working site search (static pages/sections index with suggestions, unit-tested), 76 px white bar, phone = logo + search icon + menu. Section anchors derived from `Block` titles. Unused app `search-box.tsx` removed (replaced, not duplicated). Checked 12 public pages at 320/360/390/768/1024/1440 with no overflow. |
