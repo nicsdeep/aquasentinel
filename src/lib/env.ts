@@ -27,3 +27,15 @@ export function getBuildInfo() {
     vercelEnv: process.env.VERCEL_ENV || "none",
   };
 }
+
+/**
+ * Server-only settings for sending sign-in codes by SMS through Africa's Talking (Supabase Auth "Send SMS" hook).
+ * Never NEXT_PUBLIC_: these are secrets and are read only in src/app/api/auth/send-sms/route.ts.
+ */
+export function getSmsHookConfig() {
+  const hookSecret = process.env.SEND_SMS_HOOK_SECRET;
+  const username = process.env.AFRICASTALKING_USERNAME;
+  const apiKey = process.env.AFRICASTALKING_API_KEY;
+  if (!hookSecret || !username || !apiKey) return null;
+  return { hookSecret, username, apiKey, senderId: process.env.AFRICASTALKING_SENDER_ID || undefined };
+}

@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 1.5 · 15 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 1.6 · 16 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -17,13 +17,13 @@ update all three together.
 |---|---|---|
 | Data controller | AquaSentinel | Decides purposes and means; answers requests; notifies breaches. |
 | Data protection contact | info@aquasentinel.com | Receives privacy questions and data-subject requests. |
-| Processors | Supabase (database, auth; EU, France), Vercel (web hosting), Twilio (SMS sign-in codes; United States), Google Gmail SMTP (email sign-in codes), licensed SMS provider (alerts, when SMS is enabled) | Process data under contract, for AquaSentinel only. |
+| Processors | Supabase (database, auth; EU, France), Vercel (web hosting), Africa's Talking (SMS sign-in codes; Kenya), Google Gmail SMTP (email sign-in codes), licensed SMS provider (alerts, when SMS is enabled) | Process data under contract, for AquaSentinel only. |
 | Site partners | Water committee / county office for each site | Agree who joins the team; use data only for that water system. **Before pilot:** confirm in a short written agreement whether they act as joint controller. |
 
 ## 2. Data inventory (what the system actually stores)
 | Data | Where (table) | Personal? | Purpose | Lawful basis (Act s.30) |
 |---|---|---|---|---|
-| Email, verified mobile number; one-time sign-in codes (hashed, expire after 5 minutes, single use) | `auth.users` (Supabase Auth) | Yes | Passwordless sign-in by email or SMS (invite-only); codes sent through Gmail SMTP or Twilio | Performance of the service |
+| Email, verified mobile number; one-time sign-in codes (hashed, expire after 5 minutes, single use) | `auth.users` (Supabase Auth) | Yes | Passwordless sign-in by email or SMS (invite-only); codes sent through Gmail SMTP or Africa's Talking (via our Supabase Auth "Send SMS" hook, which never stores the code) | Performance of the service |
 | Full name, language | `profiles.full_name`, `profiles.locale` | Yes | Show who acted; SMS language | Performance of the service |
 | Mobile number (E.164) | `profiles.phone_e164` | Yes | Send alerts; verify SMS senders. Never shown in full | Performance of the service; consent when added |
 | Role and site | `site_members` | Yes | Access control (RLS) | Performance of the service |
@@ -98,8 +98,8 @@ manual deletion in the audit log.
 5. Record the incident, its cause and the fix; review this policy.
 
 ## 8. Cross-border transfer (Act s.48–50)
-The database is in the EU (France) and web hosting is global (Vercel). Sign-in codes: mobile numbers go to Twilio
-(United States) and email addresses to Google (Gmail SMTP) only to deliver the code. Safeguards: providers' data processing terms
+The database is in the EU (France) and web hosting is global (Vercel). Sign-in codes: mobile numbers go to Africa's Talking
+(Kenya) and email addresses to Google (Gmail SMTP) only to deliver the code. Safeguards: providers' data processing terms
 and security certifications. **Before pilot:** keep copies of the providers' data processing agreements, and confirm
 with the county whether EU hosting is acceptable or whether an African region is preferred.
 
@@ -125,4 +125,4 @@ script requires updating this policy and the notice first, and a consent mechani
 - [ ] Automated, tested retention job (§5).
 - [ ] Security and privacy review signed off; exposed credentials rotated.
 - [ ] info@aquasentinel.com mailbox live and monitored.
-- [x] Email sender (Gmail SMTP) and SMS sender (Twilio) for sign-in codes chosen and added to the Privacy Notice as processors (15 Dec 2026).
+- [x] Email sender (Gmail SMTP) and SMS sender for sign-in codes chosen and added to the Privacy Notice as processors (15 Dec 2026); SMS sender changed from Twilio to Africa's Talking (16 Dec 2026, Privacy v1.6).

@@ -37,6 +37,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 14 Dec 2026 | **Status labels (Live / Simulated / Planned) are allowed on the public website only**, to separate implemented, simulated and planned capabilities. The signed-in app stays production-realistic (14 Nov rule unchanged). |
 | 14 Dec 2026 | Footer keeps its Explore list. The Legal column moves into the bottom strip, and the description is updated to the real capabilities. |
 | 15 Dec 2026 | **Passwordless OTP sign-in by SMS and email** (owner's brief and desktop/iPhone mockups). SMS codes through **Twilio** (owner changed from Africa's Talking; Supabase supports Twilio natively, so no hook, server route or app secret); email codes through **Gmail SMTP**. Invite-only, sign-ups disabled, 5-minute codes. The mockups replace the 18 Nov sign-in Option A. |
+| 16 Dec 2026 | **SMS sign-in codes through Africa's Talking** (owner's request; supersedes Twilio, whose trial account refused a number, Messaging Service and Verify without an upgrade). Supabase Auth still creates, expires and checks every code; a Supabase **Send SMS hook** calls our route `/api/auth/send-sms`, which checks Supabase's signature and sends through Africa's Talking (justified exception to "no server route": Supabase has no built-in Africa's Talking provider; no Edge Function, no table). |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -144,7 +145,8 @@ early and helps local people respond and repair. It never replaces the system an
   phone: the photo on top, the logo, then the card. EN | SW toggle (`?lang=sw`);
 - Phone number (default, `+254`, normalised to E.164) or Email address; "Send verification code"; six code boxes with
   autofill and paste; "Code expires in mm:ss" (5 minutes); "Resend code" after 60 s; change number/email; inline errors;
-- Supabase Auth creates, sends (Twilio SMS / Gmail SMTP), expires and checks every code; `shouldCreateUser: false`
+- Supabase Auth creates, expires and checks every code; email through Gmail SMTP, SMS through the Send SMS hook
+  `src/app/api/auth/send-sms/route.ts` → Africa's Talking (signed requests only, code never logged or stored); `shouldCreateUser: false`
   and the same screen for unregistered addresses (no enumeration). No passwords, role picker or sign-up link;
 - **server-side session check** `src/proxy.ts`: `/dashboard` and `/console` need a valid session (checked with
   Supabase Auth), `/sign-in` sends signed-in people to `/dashboard` (the server is the only place that redirects; stale browser sign-in data is
@@ -235,8 +237,9 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 
 ## 7. Open owner actions
 - **Sign-in go-live (15 Dec):** the Supabase dashboard settings in `docs/ENVIRONMENTS.md` (sign-ups off, Phone +
-  Twilio, Gmail SMTP, 5-minute codes, rate limits, Magic Link template); in Twilio, Kenya geo permission and a sender
-  (on a trial account, verify the admin phone); then confirm a real SMS and a real email code arrive.
+  Gmail SMTP (done, email codes verified 16 Dec), 5-minute codes, rate limits, Magic Link template). SMS: an
+  Africa's Talking **live** app with SMS balance, the four Vercel variables and the Supabase Send SMS hook
+  (`docs/ENVIRONMENTS.md`); then confirm a real SMS code arrives.
 - Supabase Auth: **invite the owner's own email** (Authentication → Users → Invite user); the account becomes platform admin automatically; paste the Magic Link template; connect SMTP (e.g. Resend) and name the provider
   so it is added to the Privacy Notice and `DATA_PROTECTION_POLICY.md`. SMS provider later for mobile codes.
 - Rotate the Supabase DB password and secret key exposed earlier.
@@ -275,6 +278,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 16 Dec 2026 | (this PR) | SMS sign-in codes through Africa's Talking: Supabase Send SMS hook route `/api/auth/send-sms` (Standard Webhooks signature check, 5-minute replay window, bilingual message, success only on Africa's Talking "Success"), server-only config in `src/lib/env.ts`, 11 unit tests; verified locally end to end with a real Supabase signature. Privacy v1.6 and data protection policy name Africa's Talking (Kenya) instead of Twilio. |
 | 16 Dec 2026 | #57 | Fix: sign-in could loop between `/sign-in` and `/dashboard` when the browser held stale sign-in data from an earlier session (found live by the owner; Incognito worked). The server (`src/proxy.ts`) is now the only place that redirects signed-in people; the sign-in page clears stale browser sign-in data, and the app shell sends a lost session to `/sign-in?ended=1`, which the server shows instead of bouncing back. |
 | 16 Dec 2026 | #56 | Sign out at the bottom of the laptop sidebar (owner's request); every sign-out returns to `/sign-in` instead of the homepage. |
 | 15 Dec 2026 | #55 | Passwordless OTP sign-in by SMS (Twilio) and email (Gmail SMTP) to the owner's mockups, EN + SW; server-side session check (`src/proxy.ts`); verified-phone sync and 15-minute recent-code check for admin changes (migration `auth_otp_hardening`, pgTAP 005); Switch Workspace preview replaces "View as"; add mobile number; Privacy v1.5 and data protection policy (Twilio, Google). |

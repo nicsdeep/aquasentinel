@@ -272,7 +272,8 @@ content_path = "./supabase/templates/magic_link.html"
 enabled = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
-# Template for sending OTP to users (hosted: Authentication → Sign In / Providers → Phone, provider Twilio).
+# Local template only. Hosted SMS goes through the Send SMS hook (Africa's Talking), whose wording is in
+# src/lib/sms/send-sms-hook.ts (same text).
 template = "AquaSentinel code: {{ .Code }}. Expires in 5 min. Never share it. / Nambari ya kuingia: {{ .Code }}. Usimpe mtu."
 # Controls the minimum amount of time that must pass before sending another sms otp.
 max_frequency = "60s"
@@ -301,9 +302,11 @@ max_frequency = "60s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-# Twilio is the SMS provider (owner decision, 15 Dec 2026). The hosted project's Twilio SID, token and Messaging Service
-# are entered by the owner in the Supabase dashboard; nothing secret is stored here. Locally only the test numbers
-# above receive codes (no SMS is sent), so these placeholders are never used to send.
+# Hosted SMS goes through Africa's Talking via the Send SMS hook (owner decision, 16 Dec 2026; docs/ENVIRONMENTS.md):
+# Authentication → Auth Hooks → Send SMS hook → https://ifsl.vercel.app/api/auth/send-sms. Locally only the test numbers
+# above receive codes (no SMS is sent); this placeholder provider just keeps local phone sign-in switched on.
+# To try the hook locally, add [auth.hook.send_sms] with uri = "http://host.docker.internal:3000/api/auth/send-sms"
+# and a generated secrets = "v1,whsec_…" (never commit a real secret).
 [auth.sms.twilio]
 enabled = true
 account_sid = "local-placeholder"
