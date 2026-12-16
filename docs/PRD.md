@@ -35,7 +35,8 @@ early and helps local people respond and repair. It never replaces the system an
 | 14 Dec 2026 | Public header (owner's mockup): Home + Who We Are only, next to the logo, plus a working site search (pages and sections, built-in index, no outside service) and Sign In. Other pages are reached from the homepage, footer, phone menu and search. |
 | 14 Dec 2026 | Homepage elimination pass: "One connected platform" directly under the hero, owner's choice **Option D3 "Engineering section"** (Options A–C and D1/D2 rejected). The problem is stated in two sentences at most. Waves, the principles band, the problem section and the pilot strip are removed. |
 | 14 Dec 2026 | **Status labels (Live / Simulated / Planned) are allowed on the public website only**, to separate implemented, simulated and planned capabilities. The signed-in app stays production-realistic (14 Nov rule unchanged). |
-| 14 Dec 2026 | Footer keeps its Explore list. The Legal column moves into the bottom strip, and the description is updated to the real capabilities. |
+| 14 Dec 2026 | Footer keeps its Explore list. The Legal column moves into the bottom strip, and the description is updated to the real capabilities. *Superseded 16 Dec: pre-#54 footer restored.* |
+| 16 Dec 2026 | **Footer restored to the design before PR #54** (owner's request): water wave, Explore and Legal columns, original description, "Ngomano, Makueni County" in the bottom strip. |
 | 15 Dec 2026 | **Passwordless OTP sign-in by SMS and email** (owner's brief and desktop/iPhone mockups). SMS codes through **Twilio** (*superseded 16 Dec: Africa's Talking*) (owner changed from Africa's Talking; Supabase supports Twilio natively, so no hook, server route or app secret); email codes through **Gmail SMTP**. Invite-only, sign-ups disabled, 5-minute codes. The mockups replace the 18 Nov sign-in Option A. |
 | 16 Dec 2026 | **SMS sign-in codes through Africa's Talking** (owner's request; supersedes Twilio, whose trial account refused a number, Messaging Service and Verify without an upgrade). Supabase Auth still creates, expires and checks every code; a Supabase **Send SMS hook** calls our route `/api/auth/send-sms`, which checks Supabase's signature and sends through Africa's Talking (justified exception to "no server route": Supabase has no built-in Africa's Talking provider; no Edge Function, no table). |
 | 16 Dec 2026 | **All SMS through Africa's Talking: sign-in codes and alerts; sandbox first.** Keys only in server-only Vercel variables. Username `sandbox` sends to the Africa's Talking simulator only; a live account sends nothing until `SMS_LIVE_APPROVED=true`, set only after the owner approves texting real people. Twilio settings removed. Demo-site alerts stay recorded, never texted. |
@@ -98,9 +99,10 @@ early and helps local people respond and repair. It never replaces the system an
   - a two-sentence problem and solution lead, a one-line benefits row and the photo honesty note.
   The old principles band, "Water problems in Ngomano" section, phone pilot strip and decorative waves are removed
   (the problem detail stays on `/challenge`). There is one hero video and one `h1`.
-- **Footer:** an honest description ("…Alerts and maintenance records work today on simulated readings; field sensors,
-  smart metering and billing are planned. AquaSentinel never controls pumps."), the email, one Explore list, and the
-  policy links in the bottom strip. No wave.
+- **Footer** (restored 16 Dec to the pre-#54 design, owner's request): a water wave on top; the logo, "A proposed tool to help
+  communities monitor, respond to and maintain their water systems. It would never control pumps." and the email; an
+  **Explore** column and a **Legal** column (Privacy Policy, Terms of Service, Cookie Policy, Security); bottom strip
+  "© 2026 AquaSentinel. All rights reserved." · "Ngomano, Makueni County".
 - Public label **"The Problem"** replaces "The Challenge" (the route `/challenge` is unchanged; the official
   programme name "IFSL Digital Innovation Challenge" is kept).
 - `/challenge`, `/approach`, `/pilot`, `/about`, `/contact` (content in `src/lib/site/content.ts`, IFSL §3.2 facts).
@@ -290,6 +292,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 16 Dec 2026 | #60 | Footer restored exactly to its design before PR #54 (owner's request): wave, Explore + Legal columns, original description, place name in the bottom strip. |
 | 16 Dec 2026 | #59 | All SMS through Africa's Talking, sandbox first: one shared sender (`src/lib/sms/africas-talking.ts`, sandbox endpoint for username `sandbox`, live gate `SMS_LIVE_APPROVED`) for sign-in codes and alerts; alert dispatch `/api/sms/dispatch` (pg_cron + pg_net, claim/lock/retry) and delivery reports `/api/sms/delivery` (token, "Delivered" only on provider confirmation); migration `sms_africas_talking` (3 columns, 3 service-role functions, pgTAP 006); local Twilio placeholder replaced by the Send SMS hook; Privacy v1.7 and data protection policy name Africa's Talking for alerts too; where-to-paste guide in `docs/ENVIRONMENTS.md`. |
 | 16 Dec 2026 | #58 | SMS sign-in codes through Africa's Talking: Supabase Send SMS hook route `/api/auth/send-sms` (Standard Webhooks signature check, 5-minute replay window, bilingual message, success only on Africa's Talking "Success"), server-only config in `src/lib/env.ts`, 11 unit tests; verified locally end to end with a real Supabase signature. Privacy v1.6 and data protection policy name Africa's Talking (Kenya) instead of Twilio. |
 | 16 Dec 2026 | #57 | Fix: sign-in could loop between `/sign-in` and `/dashboard` when the browser held stale sign-in data from an earlier session (found live by the owner; Incognito worked). The server (`src/proxy.ts`) is now the only place that redirects signed-in people; the sign-in page clears stale browser sign-in data, and the app shell sends a lost session to `/sign-in?ended=1`, which the server shows instead of bouncing back. |
