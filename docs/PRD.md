@@ -274,7 +274,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
-| 16 Dec 2026 | (this PR) | Sign out at the bottom of the laptop sidebar (owner's request); every sign-out returns to `/sign-in` instead of the homepage. |
+| 16 Dec 2026 | #56 | Sign out at the bottom of the laptop sidebar (owner's request); every sign-out returns to `/sign-in` instead of the homepage. |
 | 15 Dec 2026 | #55 | Passwordless OTP sign-in by SMS (Twilio) and email (Gmail SMTP) to the owner's mockups, EN + SW; server-side session check (`src/proxy.ts`); verified-phone sync and 15-minute recent-code check for admin changes (migration `auth_otp_hardening`, pgTAP 005); Switch Workspace preview replaces "View as"; add mobile number; Privacy v1.5 and data protection policy (Twilio, Google). |
 | 14 Dec 2026 | #54 | Homepage: "One connected platform" (Option D3 engineering drawing with selectable stages and honest statuses) under the River Athi hero. Removed the problem section, principles band, pilot strip, hero and footer waves, and the duplicate hero video/`h1`. Footer: honest description, one Explore list, policies in the bottom strip. Search entry for the section. Unit tests for the content's honesty. |
 | 14 Dec 2026 | #53 | Search field keeps the site's standard 3 px focus outline (ALL_SYSTEMS §7 visible focus; found in the gap sweep). |
