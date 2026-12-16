@@ -8,10 +8,9 @@ import { siteContainer } from "./layout";
 
 const EXPLORE = [...SITE_NAV.map(({ href, label }) => ({ href, label })), { href: "/demoppt", label: "Demo PPT" }, { href: "/contact", label: "Contact" }];
 const LEGAL = [
-  { href: "/legal", label: "Trust & legal" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/cookies", label: "Cookies" },
+  { href: "/privacy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms of Service" },
+  { href: "/cookies", label: "Cookie Policy" },
   { href: "/security", label: "Security" },
 ];
 
@@ -50,33 +49,33 @@ function Group({ title, items }: { title: string; items: { href: string; label: 
   );
 }
 
-/** Shared public footer: logo, what AquaSentinel is, contact, one Explore list, and the policies in the bottom strip. */
+/** Shared public footer: logo, water wave, simple links, policies, verified contact, deep-navy copyright strip. */
 export function SiteFooter() {
   return (
     <footer className="relative mt-auto bg-lp-ink text-white">
-      <div className={cn(siteContainer, "grid gap-6 pb-8 pt-8 md:grid-cols-[1.4fr_1fr] md:gap-10 md:pb-10 md:pt-10")}>
+      <svg className="absolute inset-x-0 -top-px h-6 w-full -translate-y-full md:h-10" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden>
+        <path d="M0 34C240 6 480 6 720 26s480 30 720 4V60H0Z" fill="var(--color-lp-cyan)" opacity="0.55" />
+        <path d="M0 46C260 22 500 22 740 38s460 22 700 0V60H0Z" fill="var(--color-lp-ink)" />
+      </svg>
+      <div className={cn(siteContainer, "grid gap-6 pb-8 pt-8 md:grid-cols-[1.3fr_1fr_1fr] md:gap-10 md:pb-12 md:pt-12")}>
         <div>
           <Logo inverted height={40} />
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/70">
-            One platform for community water, from source to customer. Alerts and maintenance records work today on simulated
-            readings; field sensors, smart metering and billing are planned. AquaSentinel never controls pumps.
+            A proposed tool to help communities monitor, respond to and maintain their water systems. It would never control pumps.
           </p>
           <a href={`mailto:${CONTACT}`} className="mt-4 inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-white hover:text-lp-cyan">
             <Mail className="size-4 text-lp-cyan" aria-hidden /> {CONTACT}
           </a>
         </div>
-        <Group title="Explore" items={EXPLORE} />
+        <div className="md:contents">
+          <Group title="Explore" items={EXPLORE} />
+          <Group title="Legal" items={LEGAL} />
+        </div>
       </div>
       <div className="bg-[#07122b]">
-        <p className={cn(siteContainer, "flex flex-wrap items-center justify-between gap-2 py-2 text-[13px] text-white/60")}>
+        <p className={cn(siteContainer, "flex flex-wrap items-center justify-between gap-2 py-5 text-[13px] text-white/60")}>
           <span>&copy; 2026 AquaSentinel. All rights reserved.</span>
-          <nav aria-label="Legal" className="flex flex-wrap gap-x-5">
-            {LEGAL.map((l) => (
-              <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center hover:text-white">
-                {l.label}
-              </Link>
-            ))}
-          </nav>
+          <span>Ngomano, Makueni County</span>
         </p>
       </div>
     </footer>
