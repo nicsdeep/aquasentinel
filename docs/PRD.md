@@ -41,6 +41,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 16 Dec 2026 | **SMS sign-in codes through Africa's Talking** (owner's request; supersedes Twilio, whose trial account refused a number, Messaging Service and Verify without an upgrade). Supabase Auth still creates, expires and checks every code; a Supabase **Send SMS hook** calls our route `/api/auth/send-sms`, which checks Supabase's signature and sends through Africa's Talking (justified exception to "no server route": Supabase has no built-in Africa's Talking provider; no Edge Function, no table). |
 | 16 Dec 2026 | **All SMS through Africa's Talking: sign-in codes and alerts; sandbox first.** Keys only in server-only Vercel variables. Username `sandbox` sends to the Africa's Talking simulator only; a live account sends nothing until `SMS_LIVE_APPROVED=true`, set only after the owner approves texting real people. Twilio settings removed. Demo-site alerts stay recorded, never texted. |
 | 16 Dec 2026 | **Add user from the People console** (owner's choice: side panel "Add user" with Name, Email, Tel). The mobile number is the main identifier (many community users have no email); email is optional. Platform administrator only, recent code required, audited. Supersedes "adding new people stays in Supabase" (18 Nov). |
+| 16 Dec 2026 | **User management in the app** (owner's brief and mockup): the "People" console becomes **Users** (sidebar Admin → Users only; the rest of the sidebar unchanged). One orange **Add user**; drawer for add and edit; ellipsis menu for secondary actions; confirmation dialogs for suspend, make inactive and delete. States: Active, Pending invitation (derived: never signed in), Suspended, Inactive, Deleted. **Phone required, email optional**; numbers **masked** in the list, full number only in the edit drawer. Suspension/inactivity/deletion are enforced in the database (RLS helpers require an active account) and by a Supabase Auth ban; deletion is a soft delete that keeps history. Nobody can change their own account or remove the last active administrator. Invitations are an SMS with the sign-in link through Africa's Talking (sandbox until approved). |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -175,7 +176,19 @@ the session and returns to `/sign-in`; Back does not reopen the app.
   a service notice, an SMS on a basic phone and a noticeboard notice (EN + SW); no customer records exist or are shown.
 - **Mobile number for sign-in** (account menu, everyone): add or change a number by entering the code sent to it.
 - **Confirm it's you:** People console changes refused for want of a recent code ask for a fresh code, then retry.
-- **People console** `/console` (sidebar → Admin → People; also "Open People console" in the account menu):
+- **Users** `/console` (16 Dec, owner's mockup; sidebar → Admin → Users; also "Open Users" in the account menu;
+  `src/components/admin/users-console.tsx`, `user-drawer.tsx`, logic `src/lib/admin/users.ts`):
+  - status filter buttons with counts (All users, Active, Pending invitation, Suspended, Inactive, Deleted), search by
+    name, email or number, role filter, sort by name or last sign-in, 10 per page with chevrons; compact table on
+    laptops, stacked rows on phones;
+  - ellipsis menu: View and edit, Resend invitation (pending only), Suspend account, Make inactive, Reactivate account,
+    Delete user; unavailable items say why (own account, last active administrator);
+  - server routes `/api/admin/people` (add, optional invitation), `/api/admin/people/:id` (PATCH edit, DELETE),
+    `/:id/status`, `/:id/invite`: the database decides and audits first, Supabase Auth follows (ban/unban, soft delete,
+    contact change), the final state is read back, and a half-finished sync is reported, never shown as success;
+  - a suspended, inactive or deleted person's open app signs out live with "Your account is not active" (EN + SW);
+  - the list updates live (Realtime on `site_members`, `profiles`, `audit_log`).
+- *Previous People console (superseded 16 Dec by Users):*
   - lists everyone on the site with name, email, role, last sign-in and masked phone;
   - **Add user** (16 Dec): a side panel with Name, Email (optional), Tel (+254) and Role; the server route
     `/api/admin/people` creates the sign-in account with the secret key, the database adds the membership
@@ -214,6 +227,14 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   - column `profiles.is_platform_admin`;
   - trigger `on_auth_user_owner` grants it, plus admin on every site, to the owner's email (matched by hash);
   - RPCs `switch_my_role`, `admin_list_members`, `admin_set_member_role`, `admin_update_profile`, all audited.
+- **User management** (`20261216213216_user_management.sql`, 16 Dec 2026, expand-only): enum `account_status`,
+  `profiles.account_status` + `status_changed_at`; `is_site_member`, `site_role` and `_is_platform_admin` require an
+  active account (every policy and role-checked function follows); `_is_last_admin`; `admin_set_account_status`,
+  `admin_delete_user` (soft delete: "Deleted user", number cleared, memberships and history kept, audited with the
+  footprint), `admin_user_footprint`, `admin_list_users`, `admin_get_user` (full number, admin only),
+  `admin_invitation_check` / `admin_record_invitation` (one a minute, audited), `admin_record_contact_change`;
+  `admin_set_member_role` keeps one active administrator per site; `profiles` added to Realtime. pgTAP 008.
+  `admin_list_members` is no longer used by the app: revoke it in a follow-up migration (contract step).
 - **Adding people** (`20261216210703_admin_add_people.sql`, 16 Dec 2026): `admin_can_add_people()` (checked before an
   account is created) and `admin_add_member(site, user, role)`, both platform admin + recent code; pgTAP 007.
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
@@ -241,7 +262,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
     `/api/sms/dispatch`; the delivery report arrives at `/api/sms/delivery?token=…`. Local `seed.sql` unschedules it.
   - Server routes use `SUPABASE_SECRET_KEY` (server-only) only for these functions. pgTAP 006.
 - **Edge Functions:** none (`supabase/functions` does not exist). Time-based checks use `pg_cron`.
-- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`
+- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec)
   (`supabase/migrations/20261113100100_workflow.sql`) and `site_members` (platform admin migration). The client subscribes per site in
   `src/lib/data/site-data.tsx` and refetches in place; a 60 s poll is only a safety net.
 
@@ -251,7 +272,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 3. Technician jobs.
 4. Site readings.
 5. Committee reports.
-6. Admin and user management: People console v1 done (18 Nov); Add user done (16 Dec). Still to come: removing people.
+6. Admin and user management: People console v1 done (18 Nov); Add user done (16 Dec); full user management (Users: edit, invite, suspend, inactive, reactivate, safe delete) done (16 Dec).
 
 ## 7. Open owner actions
 - **Sign-in go-live (15 Dec):** the Supabase dashboard settings in `docs/ENVIRONMENTS.md` (sign-ups off, Phone +
@@ -298,6 +319,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 16 Dec 2026 | #63 | **Users** (user management, owner's mockup): add with invitation, view/edit, role, resend invitation, suspend, make inactive, reactivate, safe soft delete; search, status/role filters, sort, pages; access blocked in the database and by a Supabase Auth ban, open sessions signed out live; self and last-administrator guards; migration `user_management` + pgTAP 008; 12 unit tests; Privacy v1.9 (account status, full number for the administrator, invitation SMS). |
 | 16 Dec 2026 | #62 | People console **Add user** side panel (owner's choice): Name, Email (optional), Tel, Role; server route `/api/admin/people` (secret key creates the account; rolled back if the membership fails); migration `admin_add_people` + pgTAP 007; Privacy v1.8 (the administrator may add your number); 7 unit tests. |
 | 16 Dec 2026 | #61 | Footer fix: the wave sat 1 px above the footer, showing a thin white line (present in the original design too); it now sits flush. `DESIGN_SYSTEM.md` footer spec updated to the restored design. |
 | 16 Dec 2026 | #60 | Footer restored exactly to its design before PR #54 (owner's request): wave, Explore + Legal columns, original description, place name in the bottom strip. |

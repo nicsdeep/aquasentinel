@@ -19,13 +19,14 @@ export interface Profile {
   fullName: string;
   locale: "en" | "sw";
   isDemo: boolean;
-  /** Platform administrator: may switch their own role and manage team members (People console). */
+  /** Platform administrator: may switch their own role and manage users (Users screen). */
   isPlatformAdmin: boolean;
 }
 
 type SessionState =
   | { status: "loading" }
-  | { status: "signed_out" }
+  /** `inactive`: the account was suspended, made inactive or deleted by an administrator. */
+  | { status: "signed_out"; reason?: "inactive" }
   | { status: "unconfigured" }
   | { status: "signed_in"; user: User; profile: Profile | null; memberships: Membership[] };
 
@@ -40,10 +41,11 @@ interface MembershipRow {
 async function loadAccount(user: User) {
   const supabase = getSupabase()!;
   const [{ data: profile }, { data: rows }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, locale, is_demo, is_platform_admin").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("id, full_name, locale, is_demo, is_platform_admin, account_status").eq("id", user.id).maybeSingle(),
     supabase.from("site_members").select("site_id, role, sites(name, timezone, is_simulated)").eq("user_id", user.id),
   ]);
   return {
+    active: !profile || profile.account_status === "active",
     profile: profile
       ? { id: profile.id, fullName: profile.full_name, locale: profile.locale, isDemo: profile.is_demo, isPlatformAdmin: profile.is_platform_admin }
       : null,
@@ -69,13 +71,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     const apply = async (user: User | null) => {
       if (!user) {
-        if (active) setState({ status: "signed_out" });
+        // Keep the reason if the session was ended because the account is no longer active.
+        if (active) setState((s) => (s.status === "signed_out" ? s : { status: "signed_out" }));
         return;
       }
-      const account = await loadAccount(user);
+      const { active: accountActive, ...account } = await loadAccount(user);
+      if (!accountActive) return endInactive();
       if (active) setState({ status: "signed_in", user, ...account });
     };
-    supabase.auth.getUser().then(({ data }) => apply(data.user));
+    // A suspended, inactive or deleted account: the database already refuses its data; end the session here too.
+    const endInactive = async () => {
+      if (active) setState({ status: "signed_out", reason: "inactive" });
+      await supabase.auth.signOut({ scope: "local" });
+    };
+    supabase.auth.getUser().then(({ data, error }) => (/banned/i.test(error?.message ?? "") ? endInactive() : apply(data.user)));
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") apply(null);
       if (event === "SIGNED_IN" && session?.user) apply(session.user);
@@ -86,13 +95,24 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Role changes (a role switch, or an administrator changing this person's role) apply live, without a reload.
+  // Role and account changes made by an administrator (role, suspension, deletion) apply live, without a reload.
   const userId = state.status === "signed_in" ? state.user.id : null;
   const refresh = useCallback(async () => {
     const supabase = getSupabase();
-    const { data } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
-    if (!data.user) return;
-    const account = await loadAccount(data.user);
+    const { data, error } = (await supabase?.auth.getUser()) ?? { data: { user: null }, error: null };
+    if (!data.user) {
+      // Supabase Auth refuses a banned (suspended, inactive or deleted) account: say why on the sign-in page.
+      const banned = /banned/i.test(error?.message ?? "");
+      setState(banned ? { status: "signed_out", reason: "inactive" } : { status: "signed_out" });
+      if (banned) await supabase?.auth.signOut({ scope: "local" });
+      return;
+    }
+    const { active, ...account } = await loadAccount(data.user);
+    if (!active) {
+      setState({ status: "signed_out", reason: "inactive" });
+      await supabase?.auth.signOut({ scope: "local" });
+      return;
+    }
     setState({ status: "signed_in", user: data.user, ...account });
   }, []);
   useEffect(() => {
@@ -101,6 +121,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const channel = supabase
       .channel(`members-${userId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "site_members", filter: `user_id=eq.${userId}` }, () => void refresh())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` }, () => void refresh())
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

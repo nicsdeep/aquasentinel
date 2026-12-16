@@ -29,7 +29,7 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "1.8";
+export const VERSION = "1.9";
 export const UPDATED: Record<Lang, string> = { en: "16 December 2026", sw: "16 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
@@ -105,7 +105,8 @@ const PRIVACY_EN: LegalDoc = {
             head: ["Data", "Why we need it"],
             rows: [
               ["Name and email address (you sign in with a one-time code sent to your email or mobile number; no password is used)", "To sign you in and show who did what"],
-              ["Mobile number (added by you after you confirm a code sent to it, or by the site administrator when they add you to a site)", "To sign you in by SMS code, send you water alerts and confirm an SMS reply really comes from you. Never shown in full on screens"],
+              ["Mobile number (added by you after you confirm a code sent to it, or by the site administrator when they add you to a site)", "To sign you in by SMS code, send you water alerts and confirm an SMS reply really comes from you. Shown in full only to the platform administrator when editing your account; masked on every other screen"],
+              ["Account status (active, suspended, inactive or deleted, set by the administrator)", "To stop a suspended, inactive or deleted account from signing in or seeing any data. Deleting an account removes your name, number and email; records of past work stay, shown as \"Deleted user\""],
               ["Role and site (e.g. operator of a named water system)", "So you see your own site and can do your role's actions"],
               ["Language (English or Kiswahili)", "To send SMS alerts in your language"],
               ["Activity records: what you did on an incident, when, and by web or SMS", "Accountability and the water system's maintenance history"],
@@ -141,7 +142,7 @@ const PRIVACY_EN: LegalDoc = {
           list: [
             "Members of your own water system's team, according to their role. The database blocks everyone else.",
             "The AquaSentinel platform administrator, who manages team access: they can see each team member's name, email address, role and last sign-in, and change roles. Otherwise only when needed to support or secure the service.",
-            "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes and, when SMS alerts are enabled for a site, water alerts by SMS, through the mobile networks) and Google (sends sign-in codes by email from our Gmail account). Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
+            "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes, invitations when an administrator adds you and, when SMS alerts are enabled for a site, water alerts by SMS, through the mobile networks) and Google (sends sign-in codes by email from our Gmail account). Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
             "Microsoft (PowerPoint viewer), only if you choose to open the demo presentation on our Demo PPT page.",
             "Authorities, only when the law requires it.",
           ],
@@ -259,7 +260,8 @@ const PRIVACY_SW: LegalDoc = {
             head: ["Data", "Kwa nini tunaihitaji"],
             rows: [
               ["Jina na barua pepe (unaingia kwa msimbo wa mara moja unaotumwa kwenye barua pepe au simu yako; hakuna nenosiri)", "Kukuingiza kwenye akaunti na kuonyesha nani alifanya nini"],
-              ["Nambari ya simu (huongezwa na wewe baada ya kuthibitisha msimbo uliotumwa kwake, au na msimamizi wa eneo anapokuongeza kwenye eneo)", "Kukuingiza kwa msimbo wa SMS, kukutumia tahadhari za maji na kuthibitisha kuwa jibu la SMS limetoka kwako kweli. Haionyeshwi kamili kwenye skrini"],
+              ["Nambari ya simu (huongezwa na wewe baada ya kuthibitisha msimbo uliotumwa kwake, au na msimamizi wa eneo anapokuongeza kwenye eneo)", "Kukuingiza kwa msimbo wa SMS, kukutumia tahadhari za maji na kuthibitisha kuwa jibu la SMS limetoka kwako kweli. Inaonyeshwa kamili kwa msimamizi wa jukwaa tu anapohariri akaunti yako; imefichwa kwenye skrini nyingine zote"],
+              ["Hali ya akaunti (inatumika, imesimamishwa, haitumiki au imefutwa, huwekwa na msimamizi)", "Kuzuia akaunti iliyosimamishwa, isiyotumika au iliyofutwa isiingie wala kuona data yoyote. Kufuta akaunti huondoa jina, nambari na barua pepe yako; kumbukumbu za kazi za awali hubaki, zikionyeshwa kama \"Deleted user\""],
               ["Wadhifa na eneo (k.m. mwendeshaji wa mfumo fulani wa maji)", "Ili uone eneo lako na ufanye shughuli za wadhifa wako"],
               ["Lugha (Kiingereza au Kiswahili)", "Kutuma tahadhari za SMS kwa lugha yako"],
               ["Kumbukumbu za shughuli: ulichofanya kwenye tukio, lini, na kwa tovuti au SMS", "Uwajibikaji na historia ya matengenezo ya mfumo wa maji"],
@@ -295,7 +297,7 @@ const PRIVACY_SW: LegalDoc = {
           list: [
             "Wanatimu wa mfumo wako wa maji, kulingana na wadhifa wao. Hifadhidata huzuia wengine wote.",
             "Msimamizi mkuu wa jukwaa la AquaSentinel, anayesimamia ufikiaji wa timu: anaweza kuona jina, barua pepe, wadhifa na mara ya mwisho ya kuingia ya kila mwanatimu, na kubadilisha wadhifa. Vinginevyo pale tu inapohitajika kusaidia au kulinda huduma.",
-            "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma kwa SMS misimbo ya kuingia na, tahadhari za SMS zinapowashwa kwa eneo fulani, tahadhari za maji, kupitia mitandao ya simu) na Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail). Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
+            "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma kwa SMS misimbo ya kuingia, mialiko msimamizi anapokuongeza na, tahadhari za SMS zinapowashwa kwa eneo fulani, tahadhari za maji, kupitia mitandao ya simu) na Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail). Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
             "Microsoft (kitazamaji cha PowerPoint), pale tu unapochagua kufungua wasilisho la maonyesho kwenye ukurasa wetu wa Demo PPT.",
             "Mamlaka za serikali, pale tu sheria inapolazimu.",
           ],

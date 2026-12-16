@@ -13,7 +13,7 @@ export interface AddUserInput {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Checks and normalises an "Add user" request (server side; the panel checks the same fields first). */
+/** Checks and normalises an "Add user" or "Edit user" request (server side; the panel checks the same fields first). */
 export function parseAddUser(body: unknown): { ok: true; value: AddUserInput } | { ok: false; error: string } {
   const b = (body ?? {}) as Record<string, unknown>;
   const name = typeof b.name === "string" ? b.name.trim() : "";
@@ -28,3 +28,4 @@ export function parseAddUser(body: unknown): { ok: true; value: AddUserInput } |
   if (!site) return { ok: false, error: "not_found" };
   return { ok: true, value: { site, name, phone, email: rawEmail || null, role } };
 }
+
