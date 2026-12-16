@@ -92,7 +92,7 @@ reset role;
 select is((select status::text from public.incidents where site_id = :'site'), 'open', 'Simulated fault opens an incident');
 select is((select count(*) from public.sms_messages where site_id = :'site' and direction = 'outbound')::int, 3,
   'Operator, technician and committee are notified by SMS');
-select ok((select bool_and(body like '%Jibu 1 Kupokea%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
+select ok((select bool_and(body like '%Tahadhari:%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
   where s.site_id = :'site' and p.locale = 'sw'), 'Kiswahili users get their alert SMS in Kiswahili');
 
 select pg_temp.act_as(:'op');
@@ -118,7 +118,7 @@ select is(public.incident_close((select id from public.incidents where site_id =
   'ok', 'Operator closes the recovered incident with a reason');
 reset role;
 select is((select count(*) from public.incident_timeline where incident_id = (select id from public.incidents where site_id = :'site'))::int,
-  6, 'Every step is in the audit timeline (detected, notified, acknowledged, assigned, recovered, closed)');
+  9, 'Every step is in the audit timeline (detected, notified, acknowledged, assigned, notified, recovered, notified, closed, notified)');
 
 select * from finish();
 rollback;

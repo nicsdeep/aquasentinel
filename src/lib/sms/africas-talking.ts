@@ -12,6 +12,7 @@ export interface AtConfig {
   username: string;
   apiKey: string;
   senderId?: string;
+  shortcode?: string;
   liveApproved: boolean;
 }
 
@@ -46,8 +47,9 @@ export function atAccepted(response: unknown): boolean {
 export async function sendSms(config: AtConfig, to: string, message: string): Promise<SendResult> {
   if (!isSandbox(config) && !config.liveApproved) return { ok: false, error: "Live SMS not approved yet" };
   const form = new URLSearchParams({ username: config.username, to, message });
-  // A sender ID is approved for the live account only; the sandbox uses its own.
-  if (config.senderId && !isSandbox(config)) form.set("from", config.senderId);
+  // Live only (the sandbox uses its own): the two-way shortcode first, so people can reply; otherwise the sender ID.
+  const from = config.shortcode ?? config.senderId;
+  if (from && !isSandbox(config)) form.set("from", from);
   try {
     const res = await fetch(endpointFor(config), {
       method: "POST",

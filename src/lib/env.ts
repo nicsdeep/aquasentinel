@@ -42,6 +42,8 @@ export function getAfricasTalkingConfig() {
     username,
     apiKey,
     senderId: process.env.AFRICASTALKING_SENDER_ID?.trim() || undefined,
+    // Two-way number (shortcode) people can reply to; when set, live messages are sent from it so replies come back.
+    shortcode: process.env.AFRICASTALKING_SHORTCODE?.trim() || undefined,
     liveApproved: process.env.SMS_LIVE_APPROVED?.trim() === "true",
   };
 }
@@ -62,4 +64,17 @@ export function getServerSupabaseConfig() {
   const secretKey = process.env.SUPABASE_SECRET_KEY;
   if (!url || !secretKey) return null;
   return { url, secretKey };
+}
+
+/** Public half of the web-push (VAPID) key pair; safe in the browser. */
+export function getPublicVapidKey() {
+  return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || null;
+}
+
+/** Web push (VAPID). Server-only private key; the subject is a contact the push services can reach. */
+export function getVapidConfig() {
+  const publicKey = getPublicVapidKey();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!publicKey || !privateKey) return null;
+  return { publicKey, privateKey, subject: process.env.VAPID_SUBJECT?.trim() || "https://ifsl.vercel.app" };
 }

@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Eye, Info, LoaderCircle, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, Info, LoaderCircle, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { ReportProblemDialog } from "@/components/actions/report-problem";
 import { RoutineCheckDialog } from "@/components/actions/routine-check";
-import { Phone } from "@/components/sms/phone";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Sheet } from "@/components/ui/sheet";
-import { ROLE_LABEL, useSession, type Membership } from "@/lib/auth/session";
+import { ROLE_LABEL, useSession, type Membership, type Role } from "@/lib/auth/session";
 import { SiteDataProvider, useSiteData } from "@/lib/data/site-data";
 import { WORKSPACE_LABEL, WorkspacePreviewContext, type Workspace } from "@/lib/auth/workspace-preview";
 import { firstName } from "@/lib/greeting";
@@ -29,7 +29,7 @@ function initials(name: string) {
  * The administrator sidebar (owner's mockup, 16 Dec 2026): grouped modules from one registry. Unfinished modules carry
  * a small "Coming soon" marker. Collapsed (laptop) shows icons only, each with its name as a tooltip.
  */
-function SidebarNav({ platformAdmin, collapsed = false, dense = false, onNavigate }: { platformAdmin: boolean; collapsed?: boolean; dense?: boolean; onNavigate?: () => void }) {
+function SidebarNav({ platformAdmin, role, collapsed = false, dense = false, onNavigate }: { platformAdmin: boolean; role?: Role; collapsed?: boolean; dense?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const item = (active: boolean) =>
     cn(
@@ -42,7 +42,7 @@ function SidebarNav({ platformAdmin, collapsed = false, dense = false, onNavigat
   return (
     <nav className="flex flex-col" aria-label="Main">
       {NAV_GROUPS.map((group) => {
-        const modules = group.modules.filter((m) => platformAdmin || !m.adminOnly);
+        const modules = group.modules.filter((m) => platformAdmin || (!m.adminOnly && (!m.roles || (role && m.roles.includes(role)))));
         if (!modules.length) return null;
         return (
           <div key={group.label} className={dense ? "pt-3 first:pt-2" : "pt-4 first:pt-2"}>
@@ -61,6 +61,9 @@ function SidebarNav({ platformAdmin, collapsed = false, dense = false, onNavigat
                       aria-label={collapsed ? `${m.label}${m.status === "soon" ? " (coming soon)" : ""}` : undefined} className={item(active)}>
                       <Icon className={cn("size-[18px] shrink-0", active ? "text-accent" : "text-ink-subtle")} aria-hidden />
                       {!collapsed && <span className="flex-1">{m.label}</span>}
+                      {!collapsed && m.collapsible && (active
+                        ? <ChevronDown className="size-4 text-ink-subtle" aria-hidden />
+                        : <ChevronRight className="size-4 text-ink-subtle" aria-hidden />)}
                       {!collapsed && m.status === "soon" && (
                         <span title="Coming soon" className="text-ink-subtle">
                           <Info className="size-3.5" aria-hidden />
@@ -68,8 +71,9 @@ function SidebarNav({ platformAdmin, collapsed = false, dense = false, onNavigat
                         </span>
                       )}
                     </Link>
-                    {m.children?.map((c) => {
-                      const childActive = c.href === "/legal" ? isLegalPath(pathname) : isActive(c.href, pathname);
+                    {(!m.collapsible || active) && m.children?.map((c) => {
+                      // A tab whose route is the module's own (Inbox at /communications) is active only on that exact route.
+                      const childActive = c.href === "/legal" ? isLegalPath(pathname) : c.href === m.href ? pathname === c.href : isActive(c.href, pathname);
                       const ChildIcon = c.icon;
                       return (
                         <Link key={c.href} href={c.href} onClick={onNavigate} aria-current={childActive ? "page" : undefined}
@@ -160,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const membership = session.memberships[0];
   return (
     <SiteDataProvider siteId={membership?.siteId}>
-      <Frame name={session.profile?.fullName ?? session.user.email ?? "User"} membership={membership} platformAdmin={!!session.profile?.isPlatformAdmin} userId={session.user.id} locale={session.profile?.locale ?? "en"} onSignOut={async () => { await session.signOut(); router.replace("/sign-in"); }}>
+      <Frame name={session.profile?.fullName ?? session.user.email ?? "User"} membership={membership} platformAdmin={!!session.profile?.isPlatformAdmin} userId={session.user.id} onSignOut={async () => { await session.signOut(); router.replace("/sign-in"); }}>
         {children}
       </Frame>
     </SiteDataProvider>
@@ -172,7 +176,6 @@ function Frame({
   membership,
   platformAdmin,
   userId,
-  locale,
   onSignOut,
   children,
 }: {
@@ -180,33 +183,23 @@ function Frame({
   membership: Membership | undefined;
   platformAdmin: boolean;
   userId: string;
-  locale: "en" | "sw";
   onSignOut: () => void;
   children: React.ReactNode;
 }) {
   const { data, reload } = useSiteData();
-  const [panel, setPanel] = useState<"messages" | "report" | "routine" | "environment" | null>(null);
+  const [panel, setPanel] = useState<"report" | "routine" | "environment" | null>(null);
   // Switch Workspace: screen state only, platform administrators only (never a role change or a database write).
   const [previewState, setPreviewState] = useState<Workspace | null>(null);
   const preview = platformAdmin ? previewState : null;
   const previewValue = useMemo(() => ({ preview, setPreview: setPreviewState }), [preview]);
-  // Frame renders only after the client session loads, so reading browser storage here is safe.
-  const [, setSeenAt] = useState<string | null>(readSeen);
   const actions = useMemo<ShellActions>(
     () => ({
-      openMessages: () => {
-        const at = new Date().toISOString();
-        writeSeen(at);
-        setSeenAt(at);
-        setPanel("messages");
-      },
       openReport: () => setPanel("report"),
       openRoutine: () => setPanel("routine"),
     }),
     [],
   );
   const siteName = data?.site.name ?? membership?.siteName ?? "";
-  const tz = data?.site.timezone ?? membership?.timezone ?? "Africa/Nairobi";
   const role = membership?.role;
   const canControl = role === "committee" || role === "admin";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -239,7 +232,7 @@ function Frame({
                 {collapsed ? <PanelLeftOpen className="size-5" aria-hidden /> : <PanelLeftClose className="size-5" aria-hidden />}
               </button>
             </div>
-            <SidebarNav platformAdmin={platformAdmin} collapsed={collapsed} dense />
+            <SidebarNav platformAdmin={platformAdmin} role={role} collapsed={collapsed} dense />
             {/* Sign out sits at the bottom of the sidebar and returns to the sign-in page. */}
             <div className="mt-auto border-t border-line pt-3">
               <SignOutButton onSignOut={onSignOut} collapsed={collapsed} />
@@ -268,6 +261,7 @@ function Frame({
                     {ROLE_LABEL[role]}
                   </span>
                 )}
+                <NotificationBell userId={userId} />
                 <button onClick={() => setPanel("environment")} className="grid size-11 place-items-center rounded-full" aria-label="Account and environment">
                   <span className="grid size-10 place-items-center rounded-full bg-surface-muted text-sm font-bold text-ink-muted">{initials(name)}</span>
                 </button>
@@ -300,14 +294,11 @@ function Frame({
       {/* Phone: the same navigation behind the menu button */}
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" side="left">
         <div className="flex min-h-full flex-col">
-          <SidebarNav platformAdmin={platformAdmin} onNavigate={() => setMenuOpen(false)} />
+          <SidebarNav platformAdmin={platformAdmin} role={role} onNavigate={() => setMenuOpen(false)} />
           <div className="mt-6 border-t border-line pt-3">
             <SignOutButton onSignOut={onSignOut} />
           </div>
         </div>
-      </Sheet>
-      <Sheet open={panel === "messages"} onClose={() => setPanel(null)} title="Messages">
-        <Phone userId={userId} locale={locale} timezone={tz} />
       </Sheet>
       {membership && (
         <>
@@ -331,21 +322,4 @@ function Frame({
      </WorkspacePreviewContext.Provider>
     </ShellContext.Provider>
   );
-}
-
-const SEEN_KEY = "as-messages-seen";
-function readSeen(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return localStorage.getItem(SEEN_KEY);
-  } catch {
-    return null;
-  }
-}
-function writeSeen(at: string) {
-  try {
-    localStorage.setItem(SEEN_KEY, at);
-  } catch {
-    /* private mode: the dot simply shows again next time */
-  }
 }

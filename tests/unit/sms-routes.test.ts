@@ -27,7 +27,7 @@ describe("POST /api/sms/dispatch", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { POST } = await import("@/app/api/sms/dispatch/route");
     const res = await POST();
-    expect(await res.json()).toEqual({ claimed: 2, sent: 1 });
+    expect(await res.json()).toEqual({ claimed: 2, sent: 1, pushed: 0 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("sms_record_send", { p_id: "a", p_ok: true, p_provider_id: "ATXid_9", p_error: null });
     expect(rpc).toHaveBeenCalledWith("sms_record_send", { p_id: "b", p_ok: false, p_provider_id: null, p_error: "No verified phone number for this person" });

@@ -26,13 +26,18 @@ minute (pg_cron + pg_net) only while alerts are queued. Delivery reports come ba
 | `AFRICASTALKING_USERNAME` | `sandbox` (now); the live app's username later | `sandbox` sends only to the Africa's Talking simulator, never a real phone. |
 | `AFRICASTALKING_API_KEY` | API key from the same Africa's Talking app → Settings → API Key | Secret. Never `NEXT_PUBLIC_`. The sandbox and live apps have different keys. |
 | `AFRICASTALKING_SENDER_ID` | approved alphanumeric sender ID, e.g. `AQUASENTINEL` | Optional, live only. |
+| `AFRICASTALKING_SHORTCODE` | the live two-way shortcode (or long number) Africa's Talking gives you | Live only. Outgoing SMS use it so people can reply; incoming messages sent to any other number are ignored. |
 | `SMS_LIVE_APPROVED` | `false` (now); `true` only after the owner approves texting real people | With a live username and anything but `true`, nothing is sent ("Live SMS not approved yet"). |
 | `SEND_SMS_HOOK_SECRET` | `v1,whsec_…` generated in Supabase → Auth Hooks → Send SMS hook | Secret. The route refuses any request not signed with it. |
-| `SMS_CALLBACK_TOKEN` | long random text you make up (e.g. 40 letters and digits) | Secret. Also at the end of the delivery-report URL; reports without it are refused. |
+| `SMS_CALLBACK_TOKEN` | long random text you make up (e.g. 40 letters and digits) | Secret. Also at the end of the delivery-report and incoming-messages URLs; calls without it are refused. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | public key of a pair made once with `npx web-push generate-vapid-keys` | Public by design (browsers need it to subscribe). |
+| `VAPID_PRIVATE_KEY` | private key of the same pair | Secret, server-only. Without both keys, phone notifications stay off and in-app/SMS work as before. |
+| `VAPID_SUBJECT` | `https://ifsl.vercel.app` (default) or `mailto:` an address you monitor | Optional. |
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → Secret key (`sb_secret_…`) | Secret. Used only by the SMS routes, only to call the `sms_*` database functions. |
 
 Read only through `src/lib/env.ts` (`getAfricasTalkingConfig`, `getSmsHookSecret`, `getSmsCallbackToken`,
-`getServerSupabaseConfig`). Without them the routes answer 503 and nothing is sent; queued alerts wait (alerts older than
+`getServerSupabaseConfig`, `getPublicVapidKey`, `getVapidConfig`). The same minute job also sends pending phone
+notifications (web push) when the VAPID keys are set. Without them the routes answer 503 and nothing is sent; queued alerts wait (alerts older than
 24 hours are never sent). After changing any variable, **Redeploy** the latest production deployment in Vercel.
 
 ### Where to paste each value (sandbox first)
@@ -51,7 +56,14 @@ Read only through `src/lib/env.ts` (`getAfricasTalkingConfig`, `getSmsHookSecret
    alerts appear on the simulated phone only.
 
 **Going live (only after the owner approves):** the live app's username and API key, top up the SMS balance, optional
-sender ID, `SMS_LIVE_APPROVED` = `true`, the delivery-report URL on the live app, then Redeploy.
+sender ID, `AFRICASTALKING_SHORTCODE`, `SMS_LIVE_APPROVED` = `true`, the delivery-report URL on the live app, then Redeploy.
+
+**Two-way replies (Communications, 17 Dec 2026):** on the live app, open the shortcode → **Callback URL** (Incoming
+messages) and set `https://ifsl.vercel.app/api/sms/inbound?token=<your SMS_CALLBACK_TOKEN>`. The route checks the token
+and that the message was sent to `AFRICASTALKING_SHORTCODE`, then hands it to the database (`sms_receive`), which checks
+who sent it: a team member's verified number, or a community contact who has not opted out. Unknown numbers are ignored.
+Replies: `1`/`YES`/`NDIYO` acknowledge, `2` take the job, `3` close (team roles only); `WATER`/`MAJI` water status;
+`FAULT`/`TATIZO <text>` report a problem; `HELP`/`MSAADA`; `STOP`/`ACHA` stop messages; anything else lands in the Inbox.
 
 ## Hosted Supabase Auth settings (set by the owner in the Supabase dashboard)
 The release pipeline pushes database migrations only, not Auth settings, so these are set by hand in the AquaSentinel

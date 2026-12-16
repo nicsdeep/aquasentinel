@@ -1,13 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
 import { getSmsCallbackToken } from "@/lib/env";
+import { sameToken } from "@/lib/sms/callback-token";
 import { getServerAdminSupabase } from "@/lib/supabase/server-admin";
-
-function sameToken(given: string | null, expected: string) {
-  if (!given) return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 /**
  * POST /api/sms/delivery?token=… — Africa's Talking delivery report (form fields `id`, `status`).

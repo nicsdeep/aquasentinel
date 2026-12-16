@@ -2,9 +2,8 @@
 
 import { createContext, useContext } from "react";
 
-/** Shell-level panels any screen can open (one Messages panel, one routine-check and report dialog). */
+/** Shell-level dialogs any screen can open (routine check and report a problem). */
 export interface ShellActions {
-  openMessages: () => void;
   openReport: () => void;
   openRoutine: () => void;
 }

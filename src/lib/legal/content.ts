@@ -29,8 +29,8 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "1.9";
-export const UPDATED: Record<Lang, string> = { en: "16 December 2026", sw: "16 Desemba 2026" };
+export const VERSION = "2.0";
+export const UPDATED: Record<Lang, string> = { en: "17 December 2026", sw: "17 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
   en: {
@@ -112,6 +112,9 @@ const PRIVACY_EN: LegalDoc = {
               ["Activity records: what you did on an incident, when, and by web or SMS", "Accountability and the water system's maintenance history"],
               ["Reports and notes you write", "To describe faults and repairs. Please don't include other people's personal details"],
               ["SMS messages sent to you and your replies, with a masked number", "Delivery records and the incident's history"],
+              ["In-app notifications sent to you, and whether you read, acknowledged or replied to them", "To show your notifications and keep the incident's history"],
+              ["Phone notifications: if you turn them on, your browser's push address and keys", "To show alerts on your phone or computer. Turn them off at any time in Notifications; the address is deleted"],
+              ["Community contacts without an account: name (optional), mobile number, water system, language and when and how they agreed", "Added by the site's team with the person's agreement, to send water service notices by SMS. Replying STOP (or ACHA) stops all messages at once"],
             ],
           },
         },
@@ -142,7 +145,7 @@ const PRIVACY_EN: LegalDoc = {
           list: [
             "Members of your own water system's team, according to their role. The database blocks everyone else.",
             "The AquaSentinel platform administrator, who manages team access: they can see each team member's name, email address, role and last sign-in, and change roles. Otherwise only when needed to support or secure the service.",
-            "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes, invitations when an administrator adds you and, when SMS alerts are enabled for a site, water alerts by SMS, through the mobile networks) and Google (sends sign-in codes by email from our Gmail account). Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
+            "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes, invitations when an administrator adds you and, when SMS alerts are enabled for a site, water alerts by SMS, through the mobile networks) and Google (sends sign-in codes by email from our Gmail account). If you turn on phone notifications, the alert title and text pass through your browser maker's push service (for example Google, Mozilla or Apple) to reach your device. Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
             "Microsoft (PowerPoint viewer), only if you choose to open the demo presentation on our Demo PPT page.",
             "Authorities, only when the law requires it.",
           ],
@@ -170,6 +173,9 @@ const PRIVACY_EN: LegalDoc = {
               ["Account details and phone number", "While you are a team member", "Deleted or anonymised within 30 days of us being told you left"],
               ["Incident and maintenance records", "Up to 5 years (the water system's repair history)", "Your name is replaced with your role after you leave; deleted after 5 years"],
               ["SMS message log", "Up to 12 months", "Deleted"],
+              ["In-app notifications", "Up to 12 months", "Deleted"],
+              ["Community contact details", "While you agree to receive notices", "Deleted within 30 days of STOP or your request"],
+              ["Phone notification address", "While notifications are on", "Deleted at once when you turn them off"],
               ["Hosting providers' security logs", "A short period", "Deleted by the provider"],
             ],
           },
@@ -267,6 +273,9 @@ const PRIVACY_SW: LegalDoc = {
               ["Kumbukumbu za shughuli: ulichofanya kwenye tukio, lini, na kwa tovuti au SMS", "Uwajibikaji na historia ya matengenezo ya mfumo wa maji"],
               ["Ripoti na maelezo unayoandika", "Kueleza hitilafu na matengenezo. Tafadhali usiandike maelezo binafsi ya watu wengine"],
               ["Ujumbe wa SMS uliotumiwa na majibu yako, pamoja na nambari iliyofichwa sehemu", "Kumbukumbu za kufikishwa na historia ya tukio"],
+              ["Arifa ndani ya programu ulizotumiwa, na kama ulizisoma, kuzikiri au kuzijibu", "Kuonyesha arifa zako na kuhifadhi historia ya tukio"],
+              ["Arifa za simu: ukiziwasha, anwani ya push ya kivinjari chako na funguo zake", "Kuonyesha tahadhari kwenye simu au kompyuta yako. Zizime wakati wowote kwenye Arifa; anwani hufutwa"],
+              ["Wanajamii wasio na akaunti: jina (si lazima), nambari ya simu, mfumo wa maji, lugha na lini na jinsi walivyokubali", "Huongezwa na timu ya eneo kwa idhini ya mtu huyo, ili kutuma taarifa za huduma ya maji kwa SMS. Kujibu ACHA (au STOP) husitisha ujumbe wote mara moja"],
             ],
           },
         },
@@ -297,7 +306,7 @@ const PRIVACY_SW: LegalDoc = {
           list: [
             "Wanatimu wa mfumo wako wa maji, kulingana na wadhifa wao. Hifadhidata huzuia wengine wote.",
             "Msimamizi mkuu wa jukwaa la AquaSentinel, anayesimamia ufikiaji wa timu: anaweza kuona jina, barua pepe, wadhifa na mara ya mwisho ya kuingia ya kila mwanatimu, na kubadilisha wadhifa. Vinginevyo pale tu inapohitajika kusaidia au kulinda huduma.",
-            "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma kwa SMS misimbo ya kuingia, mialiko msimamizi anapokuongeza na, tahadhari za SMS zinapowashwa kwa eneo fulani, tahadhari za maji, kupitia mitandao ya simu) na Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail). Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
+            "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma kwa SMS misimbo ya kuingia, mialiko msimamizi anapokuongeza na, tahadhari za SMS zinapowashwa kwa eneo fulani, tahadhari za maji, kupitia mitandao ya simu) na Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail). Ukiwasha arifa za simu, kichwa na maandishi ya tahadhari hupita kwenye huduma ya push ya mtengenezaji wa kivinjari chako (kwa mfano Google, Mozilla au Apple) ili kufika kwenye kifaa chako. Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
             "Microsoft (kitazamaji cha PowerPoint), pale tu unapochagua kufungua wasilisho la maonyesho kwenye ukurasa wetu wa Demo PPT.",
             "Mamlaka za serikali, pale tu sheria inapolazimu.",
           ],
@@ -325,6 +334,9 @@ const PRIVACY_SW: LegalDoc = {
               ["Maelezo ya akaunti na nambari ya simu", "Ukiwa mwanatimu", "Inafutwa au kufanywa isikutambulishe ndani ya siku 30 tangu tujulishwe umeondoka"],
               ["Kumbukumbu za matukio na matengenezo", "Hadi miaka 5 (historia ya matengenezo ya mfumo wa maji)", "Jina lako hubadilishwa kuwa wadhifa wako ukiondoka; hufutwa baada ya miaka 5"],
               ["Kumbukumbu ya ujumbe wa SMS", "Hadi miezi 12", "Inafutwa"],
+              ["Arifa ndani ya programu", "Hadi miezi 12", "Zinafutwa"],
+              ["Maelezo ya mwanajamii", "Ukiendelea kukubali kupokea taarifa", "Yanafutwa ndani ya siku 30 baada ya ACHA au ombi lako"],
+              ["Anwani ya arifa za simu", "Arifa zikiwa zimewashwa", "Inafutwa mara moja unapozizima"],
               ["Kumbukumbu za usalama za watoa huduma", "Muda mfupi", "Zinafutwa na mtoa huduma"],
             ],
           },
@@ -586,14 +598,15 @@ const COOKIES_EN: LegalDoc = {
     {
       id: "list",
       heading: "Everything we store",
-      short: "One sign-in cookie and one setting. That is the complete list.",
+      short: "One sign-in cookie, one layout setting and, only if you turn on phone notifications, a notification service. That is the complete list.",
       blocks: [
         {
           table: {
             head: ["Name", "Type", "Purpose", "How long"],
             rows: [
               ["sb-…-auth-token", "Cookie (set by Supabase Auth)", "Keeps you securely signed in", "Until you sign out or the session expires"],
-              ["as-messages-seen", "Browser storage (on your device only)", "Remembers when you last opened Messages, to show a dot for new ones", "Until you clear your browser data"],
+              ["as-sidebar-collapsed", "Browser storage (on your device only)", "Remembers whether you collapsed the sidebar", "Until you clear your browser data"],
+              ["Notification service worker (sw.js)", "Browser (on your device), only if you turn on phone notifications", "Shows AquaSentinel alerts on your device", "Until you turn notifications off or clear your browser data"],
             ],
           },
         },
@@ -642,14 +655,15 @@ const COOKIES_SW: LegalDoc = {
     {
       id: "list",
       heading: "Kila tunachohifadhi",
-      short: "Kidakuzi kimoja cha kuingia na mpangilio mmoja. Hiyo ndiyo orodha kamili.",
+      short: "Kidakuzi kimoja cha kuingia, mpangilio mmoja wa skrini na, ukiwasha arifa za simu tu, huduma ya arifa. Hiyo ndiyo orodha kamili.",
       blocks: [
         {
           table: {
             head: ["Jina", "Aina", "Kazi yake", "Muda"],
             rows: [
               ["sb-…-auth-token", "Kidakuzi (kinawekwa na Supabase Auth)", "Kinakuweka ndani ya akaunti kwa usalama", "Hadi utoke au muda wa kikao uishe"],
-              ["as-messages-seen", "Hifadhi ya kivinjari (kwenye kifaa chako tu)", "Kinakumbuka mara ya mwisho ulipofungua Ujumbe, ili kuonyesha alama kwa ujumbe mpya", "Hadi ufute data ya kivinjari"],
+              ["as-sidebar-collapsed", "Hifadhi ya kivinjari (kwenye kifaa chako tu)", "Inakumbuka kama ulikunja upau wa pembeni", "Hadi ufute data ya kivinjari"],
+              ["Huduma ya arifa (sw.js)", "Kivinjari (kwenye kifaa chako), ukiwasha arifa za simu tu", "Huonyesha tahadhari za AquaSentinel kwenye kifaa chako", "Hadi uzime arifa au ufute data ya kivinjari"],
             ],
           },
         },

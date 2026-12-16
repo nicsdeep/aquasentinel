@@ -6,7 +6,7 @@ Rules for how to work are in [`AGENT_RULES.md`](AGENT_RULES.md) (portable), [`..
 [`../ALL_SYSTEMS.md`](../ALL_SYSTEMS.md) (Universal Design & Interaction Constitution v1.1). Governing requirements remain [`PROJECT_RULES.md`](PROJECT_RULES.md); design in
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); method in [`PRODUCT_DOCTRINE.md`](PRODUCT_DOCTRINE.md).
 
-Last updated: 16 December 2026.
+Last updated: 17 December 2026.
 
 ## 1. Product
 AquaSentinel is a community water-system monitoring and maintenance platform for Ngomano, Makueni (KRCS/ICHA IFSL
@@ -44,6 +44,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 16 Dec 2026 | **User management in the app** (owner's brief and mockup): the "People" console becomes **Users** (sidebar Admin → Users only; the rest of the sidebar unchanged). One orange **Add user**; drawer for add and edit; ellipsis menu for secondary actions; confirmation dialogs for suspend, make inactive and delete. States: Active, Pending invitation (derived: never signed in), Suspended, Inactive, Deleted. **Phone required, email optional**; numbers **masked** in the list, full number only in the edit drawer. Suspension/inactivity/deletion are enforced in the database (RLS helpers require an active account) and by a Supabase Auth ban; deletion is a soft delete that keeps history. Nobody can change their own account or remove the last active administrator. Invitations are an SMS with the sign-in link through Africa's Talking (sandbox until approved). |
 | 16 Dec 2026 | **Database consistency rules** (owner's request after a rename did not reach the Supabase Auth display name): one fact, one owner; Auth display name and ban are mirrors written through the Auth Admin API; write-then-verify; partial failures reported; drift checked in the database (`admin_identity_drift`) and repaired automatically. Applies to every module (`AQUASENTINEL_ENGINEERING_DOCTRINE.md`). Supabase Auth accounts on no site are shown in Users as **No site access** (add to site or delete; never deleted automatically). |
 | 16 Dec 2026 | **Administrator sidebar** (owner's mockup): groups Overview (Dashboard, Water systems), Operations (Infrastructure, Smart meters, Alerts & incidents, Maintenance), Services (Customers, Billing & payments, Communications, Reports & analytics), Administration (Users, Security & audit, Settings → Trust & legal). Unfinished modules open one reusable **Coming soon** page (no fake data, tables or backend). Sign out at the bottom; Switch workspace in the account menu. Collapsible on laptops, hamburger menu on phones. Users moves to `/users` (`/console` redirects). |
+| 17 Dec 2026 | **Unified two-way notifications** (owner's brief and mockups): one engine (`_notify`) for every module, role-specific messages (EN + SW) by in-app notification, SMS (Africa's Talking) and web push; replies by SMS and in the app; managed in the existing **Communications** module (sub-items Inbox, Sent messages, Announcements, Delivery history, Message templates) and a bell for every signed-in user. Owner's choices: **community contacts** list (consent recorded, STOP/ACHA opts out); **web push now**; **email deferred**; Africa's Talking **live with a two-way number** (still gated by `SMS_LIVE_APPROVED`). Permanent architecture in `AQUASENTINEL_ENGINEERING_DOCTRINE.md`. |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -167,7 +168,7 @@ early and helps local people respond and repair. It never replaces the system an
 - next-action card (most urgent alert, who is responsible, one orange button: Acknowledge / Assign technician /
   Close incident / Take this job, or Report a problem when all is well);
 - four reading tiles (flow, storage, pump, solar).
-Live via Realtime; no reload. Shell: sidebar (below), site chip, account/environment menu,
+Live via Realtime; no reload. Shell: sidebar (below), site chip, **notification bell** (17 Dec), account/environment menu,
 and **Sign out** at the bottom of the sidebar (16 Dec, owner's request). Sign out (sidebar or account menu) ends
 the session and returns to `/sign-in`; Back does not reopen the app.
 
@@ -191,11 +192,27 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 | Operations | Maintenance | `/maintenance` | Coming soon |
 | Services | Customers | `/customers` | Coming soon |
 | Services | Billing & payments | `/billing` | Coming soon |
-| Services | Communications | `/communications` | Coming soon |
+| Services | Communications | `/communications` (+ `/sent`, `/announcements`, `/delivery`, `/templates`) | Live (17 Dec), admin/operator/committee and platform admin |
 | Services | Reports & analytics | `/reports` | Coming soon |
 | Administration | Users | `/users` | Live, platform admin only (`/console` redirects) |
 | Administration | Security & audit | `/security-audit` | Coming soon, platform admin only |
 | Administration | Settings | `/settings` | Coming soon; its sub-item **Trust & legal** (`/legal`) is live |
+
+**Notifications and Communications** (17 Dec 2026; engine in the database, see §5):
+- **Bell** in the top bar for every signed-in user: unread count, the newest 30 notifications, Acknowledge, Reply (same
+  commands as SMS), Open, Mark all as read, and a Phone notifications switch (web push, `public/sw.js`).
+- **Communications** (sidebar → Services, collapsible with five sub-items; site managers and the platform admin):
+  - **Inbox**: SMS and in-app replies with sender (name or masked number), linked incident, reply box;
+  - **Sent messages**: each event with recipients, reads, acknowledgements and SMS/push status counts;
+  - **Announcements**: the one orange action **New announcement** (audiences with live counts, EN + SW text, SMS-length
+    counter; recent code required) and **Community contacts** (add, edit, Stop messages; masked numbers);
+  - **Delivery history**: every SMS and push with honest status; filter Failed; **Send again** for failed SMS under 24 h;
+  - **Message templates**: every event × audience × language; the platform admin edits with placeholder check and preview.
+- Server routes: `/api/sms/inbound` (Africa's Talking incoming messages; token + shortcode), `/api/push/subscribe`;
+  `/api/sms/dispatch` also sends pending push. Statuses: "Delivered" only on Africa's Talking's report; push "Sent" at most.
+- The old Messages sheet (`src/components/sms/phone.tsx`, `openMessages`, `as-messages-seen`) is removed (replaced by the bell).
+- **Not yet verified live:** real SMS to phones, inbound replies and push need the owner's Vercel and Africa's Talking
+  settings (§7).
 
 **Platform admin (owner only):**
 - **Switch Workspace** (account menu, 15 Dec): System Administrator, Owner / Operator, Technician, Registered Customer,
@@ -252,8 +269,9 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 - Agents check every new screen and option against this before proposing it.
 
 ## 5. Data model (reuse before adding)
-- **Tables (10):** `alert_rules`, `assets`, `audit_log`, `devices`, `incidents`, `profiles`, `readings`,
-  `site_members`, `sites`, `sms_messages`. RLS on all; writes through SECURITY DEFINER functions.
+- **Tables (14):** `alert_rules`, `assets`, `audit_log`, `community_contacts`, `devices`, `incidents`,
+  `notification_templates`, `notifications`, `profiles`, `push_subscriptions`, `readings`, `site_members`, `sites`,
+  `sms_messages`. RLS on all; writes through SECURITY DEFINER functions.
 - **Platform admin** (`20261118100000_platform_admin.sql`):
   - column `profiles.is_platform_admin`;
   - trigger `on_auth_user_owner` grants it, plus admin on every site, to the owner's email (matched by hash);
@@ -271,6 +289,17 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   admin only); `admin_list_users` also returns accounts on no site (role null). pgTAP 009.
 - **Adding people** (`20261216210703_admin_add_people.sql`, 16 Dec 2026): `admin_can_add_people()` (checked before an
   account is created) and `admin_add_member(site, user, role)`, both platform admin + recent code; pgTAP 007.
+- **Notifications** (`20261216232058_notifications.sql`, 17 Dec 2026, expand-only; pgTAP 010). Four new tables, each
+  justified because no existing table can hold it: `notifications` (one in-app message per recipient per event, the
+  parent of every channel delivery; `sms_messages` is only the SMS channel log and has no reader, read or acknowledged
+  state), `community_contacts` (people without a Supabase Auth account; `profiles` requires one), `notification_templates`
+  (editable wording, previously hard-coded in SQL) and `push_subscriptions` (browser keys have no other home). `sms_messages`
+  gains `notification_id`, `contact_id` and `channel` ('sms' | 'app'). Engine `_notify`, `_queue_sms`, `_render`,
+  `_handle_reply`; `_notify_incident`, `_assign`, `_mark_recovered`, `_close`, `_handle_inbound_sms` and `report_problem`
+  now go through it. RPCs `notification_mark_read`, `notification_acknowledge`, `notification_reply`, `comms_*`
+  (announcement, reply, retry, template save, contact save / opt-out, audience counts), `push_*` (service role).
+  `_send_sms` and `sms_simulate_reply` stay as compatibility wrappers (contract later). Realtime adds `notifications`,
+  `community_contacts`, `notification_templates`.
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
   `maintenance_history`, `site_status`. New read needs are met with views first.
 - **OTP hardening** (`20261215003929_auth_otp_hardening.sql`, 15 Dec 2026): trigger `on_auth_user_phone_verified`
@@ -296,7 +325,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
     `/api/sms/dispatch`; the delivery report arrives at `/api/sms/delivery?token=…`. Local `seed.sql` unschedules it.
   - Server routes use `SUPABASE_SECRET_KEY` (server-only) only for these functions. pgTAP 006.
 - **Edge Functions:** none (`supabase/functions` does not exist). Time-based checks use `pg_cron`.
-- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec)
+- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates` (17 Dec)
   (`supabase/migrations/20261113100100_workflow.sql`) and `site_members` (platform admin migration). The client subscribes per site in
   `src/lib/data/site-data.tsx` and refetches in place; a 60 s poll is only a safety net.
 
@@ -307,9 +336,15 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 4. Site readings.
 5. Committee reports.
 6. Admin and user management: People console v1 done (18 Nov); Add user done (16 Dec); full user management (Users: edit, invite, suspend, inactive, reactivate, safe delete) done (16 Dec).
-7. Administrator sidebar with Coming soon pages: done (16 Dec). Each Coming soon module is built later, one PR at a time, from the owner's requirements.
+7. Administrator sidebar with Coming soon pages: done (16 Dec).
+8. Unified two-way notifications under Communications: done (17 Dec); live SMS, replies and push await the owner's settings. Each Coming soon module is built later, one PR at a time, from the owner's requirements.
 
 ## 7. Open owner actions
+- **Notifications go-live (17 Dec):** in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (pair given in
+  chat, never in the repo), the live Africa's Talking username and API key, `AFRICASTALKING_SHORTCODE`, and
+  `SMS_LIVE_APPROVED=true` when approved; Redeploy. In Africa's Talking set the incoming-messages callback
+  `https://ifsl.vercel.app/api/sms/inbound?token=<SMS_CALLBACK_TOKEN>` and the delivery-report URL on the live app. Then
+  send an announcement to your own number, reply, and turn on phone notifications from the bell.
 - **Sign-in go-live (15 Dec):** the Supabase dashboard settings in `docs/ENVIRONMENTS.md` (sign-ups off, Phone +
   Gmail SMTP (done, email codes verified 16 Dec), 5-minute codes, rate limits, Magic Link template). SMS (sandbox first): the Africa's
   Talking Sandbox API key, the Vercel variables, the Supabase Send SMS hook and the delivery-report URL, step by step in
@@ -354,6 +389,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 17 Dec 2026 | #66 | Unified two-way notifications: engine `_notify` with templates (EN + SW), recipients by role, deduplication and honest statuses; Communications live (Inbox, Sent messages, Announcements with community contacts, Delivery history with retry, Message templates); bell for every user with acknowledge/reply and phone notifications (web push); Africa's Talking incoming-message route; migration `notifications` + pgTAP 010; architecture rule and unit tests; Privacy v2.0; old Messages sheet removed. |
 | 16 Dec 2026 | #65 | Administrator sidebar (owner's mockup): module registry, four groups, Coming soon pages for 11 unfinished modules (one reusable component, no fake data), Trust & legal under Settings, collapsible laptop sidebar, phone menu; Users moved to `/users` with a permanent redirect from `/console`; old nav and incident sub-nav removed; unit tests for the registry and routes. |
 | 16 Dec 2026 | #64 | Identity consistency: the Supabase Auth display name now mirrors the AquaSentinel name on every edit and delete (Admin API, verified both sides; retry repairs a partial failure); automatic drift repair when Users opens; accounts on no site shown as "No site access" with Add to site; migration `identity_consistency` + pgTAP 009; permanent database consistency rules in the engineering doctrine. |
 | 16 Dec 2026 | #63 | **Users** (user management, owner's mockup): add with invitation, view/edit, role, resend invitation, suspend, make inactive, reactivate, safe soft delete; search, status/role filters, sort, pages; access blocked in the database and by a Supabase Auth ban, open sessions signed out live; self and last-administrator guards; migration `user_management` + pgTAP 008; 12 unit tests; Privacy v1.9 (account status, full number for the administrator, invitation SMS). |

@@ -1,8 +1,11 @@
-import { ComingSoonPage, comingSoonMetadata } from "@/components/shell/coming-soon";
+import type { Metadata } from "next";
+import { CommunicationsScreen } from "@/components/comms/communications-screen";
 
-export const metadata = comingSoonMetadata("communications");
+export const metadata: Metadata = { title: "Communications · Inbox" };
+
+// Rendered only after the browser session loads (site managers only), so opt out of instant-navigation checks.
 export const instant = false;
 
 export default function Page() {
-  return <ComingSoonPage slug="communications" />;
+  return <CommunicationsScreen tab="inbox" />;
 }
