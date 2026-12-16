@@ -51,7 +51,7 @@ export function EnvironmentDialog({
             <p className="text-xs text-ink-muted">Preview only: your role, data and permissions do not change.</p>
           </div>
           <WorkspaceSwitch onPicked={onClose} />
-          <Link href="/console" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
+          <Link href="/users" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
             <Users className="size-4" aria-hidden /> Open Users
           </Link>
         </div>

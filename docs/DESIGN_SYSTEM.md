@@ -152,15 +152,22 @@ The interface is calm and light: white cards on a whisper-of-mint canvas, hairli
 headings and generous space. It replaces the earlier teal sidebar, header illustration and card waves.
 
 - **Shell:**
-  - **Floating sidebar card** (white, `rounded-3xl`). Logo in a soft panel; section labels **Main** and **Programme**;
-    the active item is `info-soft` with a teal icon. *Alerts & incidents* opens its sub-items **Open** and **Closed**.
+  - **Floating sidebar card** (white, `rounded-3xl`, 17.5 rem; 5.5 rem icon rail when collapsed, 16 Dec 2026). Logo
+    in a soft panel (the mark alone when collapsed) with a PanelLeftClose / PanelLeftOpen button. Groups from
+    `src/lib/nav/modules.ts` with sentence-case labels (`text-xs font-semibold`, ink-subtle): **Overview**,
+    **Operations**, **Services**, **Administration**. Rows are 40 px on laptops and 44 px in the phone menu; 20 px
+    Lucide outline icons; the active item is `info-soft` with a teal icon; an unfinished module shows a small Info
+    marker. Settings has the indented sub-item **Trust & legal**. **Sign out** sits at the bottom. Collapsed, a
+    divider replaces each group label and every icon has a tooltip and accessible name.
+  - **Coming soon page** (`src/components/shell/coming-soon.tsx`): serif module title, one card with the module's icon
+    tile, "Coming soon" and one line on what the module will do; no fake numbers, tables or buttons.
   - **Top bar card:**
     - the site menu (with a status dot);
     - **search** across open alerts, recent incidents, screens and actions (every result opens something real);
     - *Welcome Name* and a **role chip**;
     - a **bell** for Messages (orange dot when there are unread messages);
     - an **avatar** that opens the account and environment menu.
-  - **Phone:** a compact header (logo, bell, avatar) and the bottom navigation.
+  - **Phone:** a compact header (Menu button, logo, site, avatar); the Menu button opens the sidebar list in a left panel.
 - **Operator Home** (owner's choice, Option A "Status first", 18 Nov 2026; `src/components/operator-home/`). One
   column, `max-w-4xl`, top to bottom:
   - **Greeting:** serif display "Good morning, Name. Your water is *running well.*" The status words are in italic:
@@ -207,7 +214,7 @@ summary first, full text one tap away, and **one button**.
     still requires sign-in.
   - The page content (`LegalDoc`, `LegalHub`) has no chrome of its own.
 - **Back** returns to the previous in-app screen (with its state), or to Home or sign-in when the page was opened directly.
-- **Entry points:** sidebar *Programme*, the account menu (works on phones), search, the links under the sign-in card and the public footer.
+- **Entry points:** sidebar *Settings → Trust & legal*, the account menu (works on phones), search, the links under the sign-in card and the public footer.
 - **Language:** English · Kiswahili text toggle, kept in the URL (`?lang=sw`) on every page.
 - **Print** (browser print): navigation and buttons are hidden, and every section prints expanded.
 
