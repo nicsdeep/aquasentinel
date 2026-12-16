@@ -28,7 +28,9 @@ export async function proxy(request: NextRequest) {
   const onSignIn = request.nextUrl.pathname === "/sign-in";
 
   if (!signedIn && !onSignIn) return redirect(request, "/sign-in", response);
-  if (signedIn && onSignIn) return redirect(request, "/dashboard", response);
+  // The browser reports its session ended (`?ended=1`, sent by the app shell): show sign-in instead of bouncing back,
+  // so a session the browser cannot use never causes a redirect loop. Signing in again replaces it.
+  if (signedIn && onSignIn && !request.nextUrl.searchParams.has("ended")) return redirect(request, "/dashboard", response);
   return response;
 }
 

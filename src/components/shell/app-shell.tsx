@@ -121,7 +121,8 @@ function SignedOutGate({ status, children }: { status: "loading" | "signed_out" 
   const router = useRouter();
   const publicPage = isLegalPath(usePathname());
   useEffect(() => {
-    if (status === "signed_out" && !publicPage) router.replace("/sign-in");
+    // `?ended=1` tells the server to show sign-in even if it still holds a session this browser could not use.
+    if (status === "signed_out" && !publicPage) router.replace("/sign-in?ended=1");
   }, [status, router, publicPage]);
   if (publicPage && status !== "loading") return <LegalChrome>{children}</LegalChrome>;
   return <Waiting unconfigured={status === "unconfigured"} />;
