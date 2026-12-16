@@ -100,5 +100,5 @@ sets them once in the Supabase dashboard:
    and paste the body from `supabase/templates/magic_link.html`. It shows `{{ .Token }}`, the 6-digit code. The same
    template is used locally (`supabase/config.toml`).
 3. **Users.** Under *Authentication → Users → Invite user*, add each person's email. Only invited users receive codes.
-4. **Mobile codes (later).** Choose an SMS provider under *Authentication → Providers → Phone* (Twilio, Vonage or
-   MessageBird work natively). Until then the sign-in page shows "Mobile sign-in is coming soon".
+4. **Mobile codes.** SMS goes through Africa's Talking via the Supabase Auth *Send SMS hook* (no built-in provider);
+   the exact settings and where to paste each key are in `docs/ENVIRONMENTS.md`.
