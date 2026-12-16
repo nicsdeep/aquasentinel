@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, LoaderCircle, Pencil, ShieldCheck, X } from "lucide-react";
+import { Check, LoaderCircle, Pencil, ShieldCheck, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmIdentity } from "@/components/auth/confirm-identity";
+import { AddUserPanel } from "./add-user-panel";
 import { ROLE_LABEL, useSession, type Role } from "@/lib/auth/session";
 import { formatAge, secondsSince } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase/client";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/cn";
 interface Person {
   user_id: string;
   full_name: string;
-  email: string;
+  email: string | null;
   role: Role;
   last_sign_in_at: string | null;
   phone_masked: string;
@@ -43,6 +44,7 @@ export function PeopleConsole({ siteId, siteName }: { siteId: string; siteName: 
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   /** A change the database refused for want of a recent sign-in code; retried once the administrator confirms. */
   const [retry, setRetry] = useState<(() => void) | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
     const { data, error } = await getSupabase()!.rpc("admin_list_members", { p_site: siteId });
@@ -106,9 +108,26 @@ export function PeopleConsole({ siteId, siteName }: { siteId: string; siteName: 
           again?.();
         }}
       />
-      <div>
-        <h1 className="font-serif text-[clamp(34px,4vw,52px)] leading-[1.05] tracking-[-0.02em] text-ink">People</h1>
-        <p className="mt-2 text-[15px] text-ink-muted">Everyone on {siteName}, their role and when they last signed in.</p>
+      <AddUserPanel
+        open={adding}
+        onClose={() => setAdding(false)}
+        siteId={siteId}
+        siteName={siteName}
+        onReauth={(again) => setRetry(() => again)}
+        onAdded={(name) => {
+          setAdding(false);
+          void load();
+          notify("success", `${name} added. They can sign in with their number.`);
+        }}
+      />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-[clamp(34px,4vw,52px)] leading-[1.05] tracking-[-0.02em] text-ink">People</h1>
+          <p className="mt-2 text-[15px] text-ink-muted">Everyone on {siteName}, their role and when they last signed in.</p>
+        </div>
+        <Button variant="primary" onClick={() => setAdding(true)}>
+          <UserPlus className="size-4" aria-hidden /> Add user
+        </Button>
       </div>
 
       {failed && <Card className="p-5 font-medium text-crit" role="alert">The list could not be loaded. Check your connection and try again.</Card>}
@@ -144,7 +163,7 @@ export function PeopleConsole({ siteId, siteName }: { siteId: string; siteName: 
                     </button>
                   </p>
                 )}
-                <p className="mt-0.5 truncate text-sm text-ink-muted">{p.email}</p>
+                <p className="mt-0.5 truncate text-sm text-ink-muted">{p.email ?? "No email"}</p>
                 <p className="mt-0.5 text-xs text-ink-subtle">
                   {p.last_sign_in_at ? `Last signed in ${formatAge(secondsSince(p.last_sign_in_at))}` : "Has not signed in yet"} · Phone {p.phone_masked}
                 </p>
@@ -167,7 +186,6 @@ export function PeopleConsole({ siteId, siteName }: { siteId: string; siteName: 
           ))}
         </Card>
       )}
-      <p className="text-sm text-ink-muted">To add someone new, invite their email in Supabase (Authentication → Users), then set their role here.</p>
     </div>
   );
 }
