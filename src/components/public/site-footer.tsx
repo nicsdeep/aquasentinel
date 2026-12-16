@@ -53,7 +53,7 @@ function Group({ title, items }: { title: string; items: { href: string; label: 
 export function SiteFooter() {
   return (
     <footer className="relative mt-auto bg-lp-ink text-white">
-      <svg className="absolute inset-x-0 -top-px h-6 w-full -translate-y-full md:h-10" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden>
+      <svg className="absolute inset-x-0 top-px h-6 w-full -translate-y-full md:h-10" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden>
         <path d="M0 34C240 6 480 6 720 26s480 30 720 4V60H0Z" fill="var(--color-lp-cyan)" opacity="0.55" />
         <path d="M0 46C260 22 500 22 740 38s460 22 700 0V60H0Z" fill="var(--color-lp-ink)" />
       </svg>

@@ -278,12 +278,14 @@ own pages (progressive disclosure).
   - **Drawer:** a native modal dialog (focus trapped and returned, Escape closes it, closes on navigation). It matches the
     approved reference: logo and close button; The Challenge, Our Approach, Pilot in Ngomano, About and Contact, each with
     a cyan icon, a divider and a chevron; a navy Sign In button; water waves at the bottom.
-  - **Footer** (14 Dec 2026):
-    - logo, a description that matches the real system, the verified email and one *Explore* list (collapsible on
-      phones);
-    - a deep-navy bottom strip with "© 2026 AquaSentinel" and the policy links (Trust & legal · Privacy · Terms ·
-      Cookies · Security, each 44 px high);
-    - no wave edge and no separate Legal column. No social icons until accounts exist.
+  - **Footer** (restored 16 Dec 2026 to the pre-14 Dec design, owner's request; changes only on the owner's explicit
+    request, design lock):
+    - a water wave edge (cyan over ink) sitting flush on the footer;
+    - logo, "A proposed tool to help communities monitor, respond to and maintain their water systems. It would never
+      control pumps." and the verified email;
+    - **Explore** and **Legal** columns (Privacy Policy, Terms of Service, Cookie Policy, Security), collapsible on phones;
+    - a deep-navy bottom strip: "© 2026 AquaSentinel. All rights reserved." · "Ngomano, Makueni County".
+      No social icons until accounts exist.
 - **Every content page:** eyebrow, serif title, one short lead, hairline-separated subsections, open icon rows (no boxed
   cards), `<details>` for optional depth, and a **Next** link so no page is a dead end.
 - **Honesty:** Ngomano facts come only from IFSL §3.2. Capabilities are written as "would", the pilot as "proposed", and
