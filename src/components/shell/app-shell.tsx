@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Eye, LoaderCircle, ShieldCheck, Users, X } from "lucide-react";
+import { Eye, LoaderCircle, LogOut, ShieldCheck, Users, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { ReportProblemDialog } from "@/components/actions/report-problem";
 import { RoutineCheckDialog } from "@/components/actions/routine-check";
@@ -142,7 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const membership = session.memberships[0];
   return (
     <SiteDataProvider siteId={membership?.siteId}>
-      <Frame name={session.profile?.fullName ?? session.user.email ?? "User"} membership={membership} platformAdmin={!!session.profile?.isPlatformAdmin} userId={session.user.id} locale={session.profile?.locale ?? "en"} onSignOut={async () => { await session.signOut(); router.replace("/"); }}>
+      <Frame name={session.profile?.fullName ?? session.user.email ?? "User"} membership={membership} platformAdmin={!!session.profile?.isPlatformAdmin} userId={session.user.id} locale={session.profile?.locale ?? "en"} onSignOut={async () => { await session.signOut(); router.replace("/sign-in"); }}>
         {children}
       </Frame>
     </SiteDataProvider>
@@ -217,6 +217,17 @@ function Frame({
                 <ProgrammeLink href="/console" icon={Users} label="People" active={pathname === "/console"} />
               </>
             )}
+            {/* Sign out sits at the bottom of the sidebar and returns to the sign-in page. */}
+            <div className="mt-auto border-t border-line pt-3">
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+              >
+                <LogOut className="size-[18px] text-ink-subtle" aria-hidden />
+                Sign out
+              </button>
+            </div>
           </div>
         </aside>
 

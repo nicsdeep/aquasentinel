@@ -30,3 +30,11 @@ test("sign-in page renders on desktop and mobile", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
 });
+
+test("signed-out visitors to the app land on sign-in", async ({ page }) => {
+  // Needs Supabase Auth (the deployed site); a build without it shows "not connected" instead.
+  test.skip(!requireSupabase, "needs Supabase");
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/sign-in/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
