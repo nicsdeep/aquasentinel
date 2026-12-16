@@ -147,7 +147,8 @@ early and helps local people respond and repair. It never replaces the system an
 - Supabase Auth creates, sends (Twilio SMS / Gmail SMTP), expires and checks every code; `shouldCreateUser: false`
   and the same screen for unregistered addresses (no enumeration). No passwords, role picker or sign-up link;
 - **server-side session check** `src/proxy.ts`: `/dashboard` and `/console` need a valid session (checked with
-  Supabase Auth), `/sign-in` sends signed-in people to `/dashboard`. Sign out ends the session.
+  Supabase Auth), `/sign-in` sends signed-in people to `/dashboard` (the server is the only place that redirects; stale browser sign-in data is
+  cleared on the sign-in page, so the two can never loop). Sign out ends the session.
 - Email template: `supabase/templates/magic_link.html`. Hosted Auth settings: `docs/ENVIRONMENTS.md`.
 
 **Signed-in app** (route group `(app)`): `/dashboard` is **Operator Home** (Option A "Status first",
@@ -274,6 +275,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 16 Dec 2026 | (this PR) | Fix: sign-in could loop between `/sign-in` and `/dashboard` when the browser held stale sign-in data from an earlier session (found live by the owner; Incognito worked). The server (`src/proxy.ts`) is now the only place that redirects signed-in people; the sign-in page clears stale browser sign-in data, and the app shell sends a lost session to `/sign-in?ended=1`, which the server shows instead of bouncing back. |
 | 16 Dec 2026 | #56 | Sign out at the bottom of the laptop sidebar (owner's request); every sign-out returns to `/sign-in` instead of the homepage. |
 | 15 Dec 2026 | #55 | Passwordless OTP sign-in by SMS (Twilio) and email (Gmail SMTP) to the owner's mockups, EN + SW; server-side session check (`src/proxy.ts`); verified-phone sync and 15-minute recent-code check for admin changes (migration `auth_otp_hardening`, pgTAP 005); Switch Workspace preview replaces "View as"; add mobile number; Privacy v1.5 and data protection policy (Twilio, Google). |
 | 14 Dec 2026 | #54 | Homepage: "One connected platform" (Option D3 engineering drawing with selectable stages and honest statuses) under the River Athi hero. Removed the problem section, principles band, pilot strip, hero and footer waves, and the duplicate hero video/`h1`. Footer: honest description, one Explore list, policies in the bottom strip. Search entry for the section. Unit tests for the content's honesty. |

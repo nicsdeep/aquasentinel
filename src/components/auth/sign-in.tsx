@@ -53,12 +53,12 @@ function SignInScreen() {
   const lang: Lang = useSearchParams().get("lang") === "sw" ? "sw" : "en";
   const t = COPY[lang];
 
-  // The server already sends signed-in people to their workspace (src/proxy.ts); this covers a session restored in the browser.
+  // The server alone decides where signed-in people go (src/proxy.ts). If this page is showing, the server found no
+  // valid session, so any sign-in data left in this browser is stale: clear it here rather than redirect, so the
+  // browser and the server can never send each other back and forth.
   useEffect(() => {
-    getSupabase()?.auth.getUser().then(({ data }) => {
-      if (data.user) router.replace("/dashboard");
-    });
-  }, [router]);
+    void getSupabase()?.auth.signOut({ scope: "local" });
+  }, []);
 
   return (
     <div lang={lang} className="min-h-dvh bg-lp-band lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
