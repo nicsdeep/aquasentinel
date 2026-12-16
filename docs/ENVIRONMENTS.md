@@ -12,19 +12,46 @@ and this table in the same pull request.
 
 `NEXT_PUBLIC_*` values are compiled into browser code. **Never** put a secret key, database password or token in one,
 and do not store database credentials in Vercel at all: the app does not use them, and migrations run from GitHub Actions.
-The Supabase **secret** key (`sb_secret_…`) is not used yet; when server-only code needs it, it will be added as a
-non-public, Production-only variable and documented here.
+The Supabase **secret** key (`sb_secret_…`) is used only by the server-side SMS routes (`SUPABASE_SECRET_KEY`, below):
+a non-public, Production-only variable.
 
-## SMS sign-in codes: Africa's Talking (server-only Vercel variables, Production)
+## SMS: Africa's Talking for sign-in codes and alerts (server-only Vercel variables, Production)
+All SMS goes through Africa's Talking (owner decision, 16 Dec 2026): sign-in codes via the Supabase Send SMS hook
+(`/api/auth/send-sms`), and alerts for real (non-demo) sites via `/api/sms/dispatch`, which the database calls each
+minute (pg_cron + pg_net) only while alerts are queued. Delivery reports come back to `/api/sms/delivery`; only a
+"Success" report marks a message **Delivered**. Demo-site alerts are recorded as "Sent" and never texted.
+
 | Name | Value | Notes |
 |---|---|---|
-| `AFRICASTALKING_USERNAME` | the **live** app's username | Not `sandbox`: Sandbox messages never reach real phones. |
-| `AFRICASTALKING_API_KEY` | API key from Africa's Talking → Settings → API Key | Secret. Never `NEXT_PUBLIC_`. |
-| `AFRICASTALKING_SENDER_ID` | approved alphanumeric sender ID, e.g. `AQUASENTINEL` | Optional; without it Africa's Talking uses its default sender. |
+| `AFRICASTALKING_USERNAME` | `sandbox` (now); the live app's username later | `sandbox` sends only to the Africa's Talking simulator, never a real phone. |
+| `AFRICASTALKING_API_KEY` | API key from the same Africa's Talking app → Settings → API Key | Secret. Never `NEXT_PUBLIC_`. The sandbox and live apps have different keys. |
+| `AFRICASTALKING_SENDER_ID` | approved alphanumeric sender ID, e.g. `AQUASENTINEL` | Optional, live only. |
+| `SMS_LIVE_APPROVED` | `false` (now); `true` only after the owner approves texting real people | With a live username and anything but `true`, nothing is sent ("Live SMS not approved yet"). |
 | `SEND_SMS_HOOK_SECRET` | `v1,whsec_…` generated in Supabase → Auth Hooks → Send SMS hook | Secret. The route refuses any request not signed with it. |
+| `SMS_CALLBACK_TOKEN` | long random text you make up (e.g. 40 letters and digits) | Secret. Also at the end of the delivery-report URL; reports without it are refused. |
+| `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → Secret key (`sb_secret_…`) | Secret. Used only by the SMS routes, only to call the `sms_*` database functions. |
 
-Read only through `getSmsHookConfig()` in `src/lib/env.ts`. Without all required values the route answers 503 and no
-SMS is sent. Top up the Africa's Talking SMS balance; an empty balance makes the route report "could not be sent".
+Read only through `src/lib/env.ts` (`getAfricasTalkingConfig`, `getSmsHookSecret`, `getSmsCallbackToken`,
+`getServerSupabaseConfig`). Without them the routes answer 503 and nothing is sent; queued alerts wait (alerts older than
+24 hours are never sent). After changing any variable, **Redeploy** the latest production deployment in Vercel.
+
+### Where to paste each value (sandbox first)
+1. **Africa's Talking** → https://account.africastalking.com → open the **Sandbox** app (its username is literally
+   `sandbox`) → **Settings → API Key** → enter your password → **Generate**. Copy the key (it is shown once).
+2. **Vercel** → project **aquasentinel** → **Settings → Environment Variables** → for **Production** add:
+   `AFRICASTALKING_USERNAME` = `sandbox`; `AFRICASTALKING_API_KEY` = the key from step 1; `SMS_LIVE_APPROVED` = `false`;
+   `SMS_CALLBACK_TOKEN` = your random text; `SUPABASE_SECRET_KEY` = the Supabase secret key.
+3. **Supabase** → Authentication → **Auth Hooks** → **Send SMS hook** → type **HTTPS** → URL
+   `https://ifsl.vercel.app/api/auth/send-sms` → **Generate secret** → copy it into Vercel as `SEND_SMS_HOOK_SECRET`.
+   In Authentication → Sign In / Providers → **Phone**, keep the provider on and **clear any Twilio fields**.
+4. **Vercel** → Deployments → the latest production deployment → **⋯ → Redeploy** (variables apply only after this).
+5. **Africa's Talking** (Sandbox app) → **SMS → SMS Callback URLs → Delivery Reports** →
+   `https://ifsl.vercel.app/api/sms/delivery?token=<your SMS_CALLBACK_TOKEN>`.
+6. **Test** at https://developers.africastalking.com/simulator: launch the simulator with your number; sign-in codes and
+   alerts appear on the simulated phone only.
+
+**Going live (only after the owner approves):** the live app's username and API key, top up the SMS balance, optional
+sender ID, `SMS_LIVE_APPROVED` = `true`, the delivery-report URL on the live app, then Redeploy.
 
 ## Hosted Supabase Auth settings (set by the owner in the Supabase dashboard)
 The release pipeline pushes database migrations only, not Auth settings, so these are set by hand in the AquaSentinel
@@ -37,7 +64,7 @@ dashboard. SMS codes go through **Africa's Talking** via a Supabase Auth **Send 
 |---|---|---|
 | Authentication → Sign In / Providers | Allow new users to sign up | **Off** (invite-only) |
 | Authentication → Sign In / Providers → Email | Email OTP expiration / length | 300 s / 6 |
-| Authentication → Sign In / Providers → Phone | Enable phone provider; phone confirmations | On; On (the provider fields are not used while the Send SMS hook is on) |
+| Authentication → Sign In / Providers → Phone | Enable phone provider; phone confirmations | On; On (no Twilio or other provider fields: the Send SMS hook sends every code) |
 | Authentication → Sign In / Providers → Phone | SMS OTP expiry / length | 300 s / 6 (the wording is set in `src/lib/sms/send-sms-hook.ts`, EN + SW) |
 | Authentication → Auth Hooks → Send SMS hook | HTTPS | URL `https://ifsl.vercel.app/api/auth/send-sms`; **Generate secret** and copy it into Vercel `SEND_SMS_HOOK_SECRET` |
 | Authentication → Emails → SMTP Settings | Custom SMTP | `smtp.gmail.com`, port 465, the admin Gmail address and its app password, sender name AquaSentinel |

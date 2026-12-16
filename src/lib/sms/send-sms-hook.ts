@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * Supabase Auth "Send SMS" hook → Africa's Talking.
+ * Supabase Auth "Send SMS" hook → Africa's Talking (sender in ./africas-talking.ts).
  * Supabase Auth creates, expires and checks every sign-in code; this module only proves the request came from
  * Supabase (Standard Webhooks signature) and hands the code to Africa's Talking for delivery.
  * Never log the code, the API key or the full phone number.
@@ -52,18 +52,6 @@ export function readPayload(payload: HookPayload): { to: string; otp: string } |
   const otp = payload.sms?.otp ?? "";
   if (!/^\d{8,15}$/.test(phone) || !/^\d{4,10}$/.test(otp)) return null;
   return { to: `+${phone}`, otp };
-}
-
-interface AtRecipient {
-  status?: string;
-  statusCode?: number;
-}
-
-/** Africa's Talking reports each recipient; only "Success" (status code 100–102) counts as handed over for delivery. */
-export function atAccepted(response: unknown): boolean {
-  const recipients = (response as { SMSMessageData?: { Recipients?: AtRecipient[] } })?.SMSMessageData?.Recipients;
-  if (!Array.isArray(recipients) || recipients.length === 0) return false;
-  return recipients.every((r) => r.status === "Success" || (typeof r.statusCode === "number" && r.statusCode >= 100 && r.statusCode <= 102));
 }
 
 /** The JSON error shape Supabase Auth hooks expect. */

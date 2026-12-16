@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { atAccepted, readPayload, smsMessage, verifySignature } from "@/lib/sms/send-sms-hook";
+import { atAccepted } from "@/lib/sms/africas-talking";
+import { readPayload, smsMessage, verifySignature } from "@/lib/sms/send-sms-hook";
 
 const KEY = Buffer.from("test-signing-key-for-unit-tests-only");
 const SECRET = `v1,whsec_${KEY.toString("base64")}`;
@@ -56,9 +57,9 @@ describe("POST /api/auth/send-sms", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
-  async function call(body: string, signature: string) {
+  async function call(body: string, signature: string, username = "sandbox") {
     vi.stubEnv("SEND_SMS_HOOK_SECRET", SECRET);
-    vi.stubEnv("AFRICASTALKING_USERNAME", "aquasentinel");
+    vi.stubEnv("AFRICASTALKING_USERNAME", username);
     vi.stubEnv("AFRICASTALKING_API_KEY", "test-key");
     const now = Math.floor(Date.now() / 1000);
     const { POST } = await import("@/app/api/auth/send-sms/route");
@@ -68,13 +69,13 @@ describe("POST /api/auth/send-sms", () => {
       headers: { "webhook-id": "m1", "webhook-timestamp": String(now), "webhook-signature": signature || sign("m1", now, body) },
     }));
   }
-  it("hands a signed request to Africa's Talking and answers Supabase with {}", async () => {
+  it("hands a signed request to the Africa's Talking sandbox and answers Supabase with {}", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ SMSMessageData: { Recipients: [{ status: "Success", statusCode: 101 }] } }, { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
     const res = await call(JSON.stringify({ sms: { otp: "123456", phone: "254700000001" } }), "");
     expect(res.status).toBe(200);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://api.africastalking.com/version1/messaging");
+    expect(url).toBe("https://api.sandbox.africastalking.com/version1/messaging");
     expect(init.headers.apiKey).toBe("test-key");
     expect(String(init.body)).toContain("to=%2B254700000001");
   });
@@ -90,5 +91,12 @@ describe("POST /api/auth/send-sms", () => {
     const res = await call(JSON.stringify({ sms: { otp: "123456", phone: "254700000001" } }), "");
     expect(res.status).toBe(502);
     expect((await res.json()).error.message).toBe("The SMS could not be sent");
+  });
+  it("sends nothing through a live account until the owner approves live SMS", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await call(JSON.stringify({ sms: { otp: "123456", phone: "254700000001" } }), "", "aquasentinel");
+    expect(res.status).toBe(502);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

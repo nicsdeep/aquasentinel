@@ -29,13 +29,36 @@ export function getBuildInfo() {
 }
 
 /**
- * Server-only settings for sending sign-in codes by SMS through Africa's Talking (Supabase Auth "Send SMS" hook).
- * Never NEXT_PUBLIC_: these are secrets and are read only in src/app/api/auth/send-sms/route.ts.
+ * Africa's Talking, for all SMS (sign-in codes and alerts). Server-only, never NEXT_PUBLIC_.
+ * Username "sandbox" sends to the Africa's Talking simulator only; a live username sends nothing until
+ * SMS_LIVE_APPROVED=true (owner's approval).
  */
-export function getSmsHookConfig() {
-  const hookSecret = process.env.SEND_SMS_HOOK_SECRET;
+export function getAfricasTalkingConfig() {
   const username = process.env.AFRICASTALKING_USERNAME;
   const apiKey = process.env.AFRICASTALKING_API_KEY;
-  if (!hookSecret || !username || !apiKey) return null;
-  return { hookSecret, username, apiKey, senderId: process.env.AFRICASTALKING_SENDER_ID || undefined };
+  if (!username || !apiKey) return null;
+  return {
+    username,
+    apiKey,
+    senderId: process.env.AFRICASTALKING_SENDER_ID || undefined,
+    liveApproved: process.env.SMS_LIVE_APPROVED === "true",
+  };
+}
+
+/** Secret Supabase signs the Send SMS hook with (`v1,whsec_…`). */
+export function getSmsHookSecret() {
+  return process.env.SEND_SMS_HOOK_SECRET || null;
+}
+
+/** Token Africa's Talking must send back on delivery reports (`?token=`); it does not sign its callbacks. */
+export function getSmsCallbackToken() {
+  return process.env.SMS_CALLBACK_TOKEN || null;
+}
+
+/** Server-only Supabase access for the SMS routes (secret key; bypasses RLS, used only for the sms_* functions). */
+export function getServerSupabaseConfig() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !secretKey) return null;
+  return { url, secretKey };
 }

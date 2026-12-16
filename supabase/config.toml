@@ -301,18 +301,21 @@ max_frequency = "60s"
 # enabled = true
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
-# Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-# Hosted SMS goes through Africa's Talking via the Send SMS hook (owner decision, 16 Dec 2026; docs/ENVIRONMENTS.md):
-# Authentication → Auth Hooks → Send SMS hook → https://ifsl.vercel.app/api/auth/send-sms. Locally only the test numbers
-# above receive codes (no SMS is sent); this placeholder provider just keeps local phone sign-in switched on.
-# To try the hook locally, add [auth.hook.send_sms] with uri = "http://host.docker.internal:3000/api/auth/send-sms"
-# and a generated secrets = "v1,whsec_…" (never commit a real secret).
-[auth.sms.twilio]
+# SMS goes through Africa's Talking via the Send SMS hook, never a built-in provider (owner decision, 16-16 Dec 2026;
+# docs/ENVIRONMENTS.md). Hosted: Authentication → Auth Hooks → Send SMS hook → https://ifsl.vercel.app/api/auth/send-sms,
+# with its own generated secret (only in Supabase and Vercel). Locally the hook points at the app on port 3000 and the
+# test numbers above get their fixed code without sending anything. The secret below is a LOCAL-ONLY signing key
+# (it decodes to "local-development-only-not-a-secret-aquasentinel"); it has no power anywhere else.
+[auth.hook.send_sms]
 enabled = true
-account_sid = "local-placeholder"
-message_service_sid = "local-placeholder"
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+uri = "http://host.docker.internal:3000/api/auth/send-sms"
+secrets = "v1,whsec_bG9jYWwtZGV2ZWxvcG1lbnQtb25seS1ub3QtYS1zZWNyZXQtYXF1YXNlbnRpbmVs"
+# The CLI only switches local phone sign-in on when a built-in provider is named. This placeholder never sends:
+# with the Send SMS hook enabled, Supabase Auth hands every code to the hook instead of any provider.
+[auth.sms.messagebird]
+enabled = true
+originator = "local-placeholder"
+access_key = "local-placeholder"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]

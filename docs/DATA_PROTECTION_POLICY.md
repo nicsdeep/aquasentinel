@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 1.6 · 16 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 1.7 · 16 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -17,7 +17,7 @@ update all three together.
 |---|---|---|
 | Data controller | AquaSentinel | Decides purposes and means; answers requests; notifies breaches. |
 | Data protection contact | info@aquasentinel.com | Receives privacy questions and data-subject requests. |
-| Processors | Supabase (database, auth; EU, France), Vercel (web hosting), Africa's Talking (SMS sign-in codes; Kenya), Google Gmail SMTP (email sign-in codes), licensed SMS provider (alerts, when SMS is enabled) | Process data under contract, for AquaSentinel only. |
+| Processors | Supabase (database, auth; EU, France), Vercel (web hosting), Africa's Talking (SMS sign-in codes and SMS alerts; Kenya), Google Gmail SMTP (email sign-in codes) | Process data under contract, for AquaSentinel only. |
 | Site partners | Water committee / county office for each site | Agree who joins the team; use data only for that water system. **Before pilot:** confirm in a short written agreement whether they act as joint controller. |
 
 ## 2. Data inventory (what the system actually stores)
@@ -30,7 +30,7 @@ update all three together.
 | Platform administrator flag | `profiles.is_platform_admin` | Yes | Lets the platform administrator manage team access (People console: name, email, role, last sign-in) and preview other workspaces (screen only); every change is audited | Performance of the service; security |
 | Action trail | `audit_log` (actor, action, channel, time, details) | Yes | Accountability, maintenance history | Legitimate interest (reliable water supply); security |
 | Reports and notes | `incidents.evidence` (`reported_by`, `note`), work records | Yes (free text) | Fault response | Legitimate interest |
-| SMS log | `sms_messages` (masked number, body, status) | Yes | Delivery and audit of alerts | Performance of the service |
+| SMS log | `sms_messages` (masked number, body, status, Africa's Talking message id, send attempts) | Yes | Delivery and audit of alerts; alerts are sent through Africa's Talking by our server route, and "delivered" is set only by Africa's Talking's delivery report | Performance of the service |
 | Readings | `readings` | No | Monitoring | n/a |
 | Device keys | `devices.key_hash` | No | Device identity | n/a |
 | Sign-in cookie | Browser (Supabase Auth, `sb-…-auth-token`) | Technical | Keep a session | Strictly necessary |
@@ -98,8 +98,8 @@ manual deletion in the audit log.
 5. Record the incident, its cause and the fix; review this policy.
 
 ## 8. Cross-border transfer (Act s.48–50)
-The database is in the EU (France) and web hosting is global (Vercel). Sign-in codes: mobile numbers go to Africa's Talking
-(Kenya) and email addresses to Google (Gmail SMTP) only to deliver the code. Safeguards: providers' data processing terms
+The database is in the EU (France) and web hosting is global (Vercel). Sign-in codes and SMS alerts: mobile numbers (and alert text) go to Africa's Talking
+(Kenya), and email addresses to Google (Gmail SMTP), only to deliver the message. Safeguards: providers' data processing terms
 and security certifications. **Before pilot:** keep copies of the providers' data processing agreements, and confirm
 with the county whether EU hosting is acceptable or whether an African region is preferred.
 
@@ -125,4 +125,4 @@ script requires updating this policy and the notice first, and a consent mechani
 - [ ] Automated, tested retention job (§5).
 - [ ] Security and privacy review signed off; exposed credentials rotated.
 - [ ] info@aquasentinel.com mailbox live and monitored.
-- [x] Email sender (Gmail SMTP) and SMS sender for sign-in codes chosen and added to the Privacy Notice as processors (15 Dec 2026); SMS sender changed from Twilio to Africa's Talking (16 Dec 2026, Privacy v1.6).
+- [x] Email sender (Gmail SMTP) and SMS sender for sign-in codes chosen and added to the Privacy Notice as processors (15 Dec 2026); SMS sender changed from Twilio to Africa's Talking (16 Dec 2026, Privacy v1.6); Africa's Talking also sends SMS alerts (16 Dec 2026, Privacy v1.7).

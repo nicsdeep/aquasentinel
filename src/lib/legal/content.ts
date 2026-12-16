@@ -29,7 +29,7 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "1.6";
+export const VERSION = "1.7";
 export const UPDATED: Record<Lang, string> = { en: "16 December 2026", sw: "16 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
@@ -141,7 +141,7 @@ const PRIVACY_EN: LegalDoc = {
           list: [
             "Members of your own water system's team, according to their role. The database blocks everyone else.",
             "The AquaSentinel platform administrator, who manages team access: they can see each team member's name, email address, role and last sign-in, and change roles. Otherwise only when needed to support or secure the service.",
-            "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes by SMS, through the mobile networks), Google (sends sign-in codes by email from our Gmail account) and, when SMS alerts are enabled for a site, a licensed SMS provider and the mobile networks. Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
+            "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes and, when SMS alerts are enabled for a site, water alerts by SMS, through the mobile networks) and Google (sends sign-in codes by email from our Gmail account). Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
             "Microsoft (PowerPoint viewer), only if you choose to open the demo presentation on our Demo PPT page.",
             "Authorities, only when the law requires it.",
           ],
@@ -154,7 +154,7 @@ const PRIVACY_EN: LegalDoc = {
       heading: "Where your data is stored",
       short: "In the European Union (France), with security and contractual safeguards.",
       blocks: [
-        { p: "Our database is hosted by Supabase in the European Union (France), and the website is served by Vercel. To send a sign-in code, your mobile number goes to Africa's Talking in Kenya and the mobile networks, or your email address to Google. This means your data is transferred outside Kenya. We use only providers that protect data with strong security and contractual safeguards, as the Kenya Data Protection Act requires for transfers abroad." },
+        { p: "Our database is hosted by Supabase in the European Union (France), and the website is served by Vercel. To send a sign-in code or an SMS alert, your mobile number (and, for an alert, the alert text) goes to Africa's Talking in Kenya and the mobile networks; to send an email code, your email address goes to Google. This means your data is transferred outside Kenya. We use only providers that protect data with strong security and contractual safeguards, as the Kenya Data Protection Act requires for transfers abroad." },
       ],
     },
     {
@@ -295,7 +295,7 @@ const PRIVACY_SW: LegalDoc = {
           list: [
             "Wanatimu wa mfumo wako wa maji, kulingana na wadhifa wao. Hifadhidata huzuia wengine wote.",
             "Msimamizi mkuu wa jukwaa la AquaSentinel, anayesimamia ufikiaji wa timu: anaweza kuona jina, barua pepe, wadhifa na mara ya mwisho ya kuingia ya kila mwanatimu, na kubadilisha wadhifa. Vinginevyo pale tu inapohitajika kusaidia au kulinda huduma.",
-            "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma misimbo ya kuingia kwa SMS, kupitia mitandao ya simu), Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail) na, tahadhari za SMS zinapowashwa kwa eneo fulani, mtoa huduma wa SMS mwenye leseni na mitandao ya simu. Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
+            "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma kwa SMS misimbo ya kuingia na, tahadhari za SMS zinapowashwa kwa eneo fulani, tahadhari za maji, kupitia mitandao ya simu) na Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail). Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
             "Microsoft (kitazamaji cha PowerPoint), pale tu unapochagua kufungua wasilisho la maonyesho kwenye ukurasa wetu wa Demo PPT.",
             "Mamlaka za serikali, pale tu sheria inapolazimu.",
           ],
@@ -308,7 +308,7 @@ const PRIVACY_SW: LegalDoc = {
       heading: "Data yako inahifadhiwa wapi",
       short: "Katika Umoja wa Ulaya (Ufaransa), kwa kinga za usalama na za kimkataba.",
       blocks: [
-        { p: "Hifadhidata yetu inapangishwa na Supabase katika Umoja wa Ulaya (Ufaransa), na tovuti inahudumiwa na Vercel. Ili kutuma msimbo wa kuingia, nambari yako ya simu huenda kwa Africa's Talking nchini Kenya na mitandao ya simu, au barua pepe yako kwa Google. Hii ina maana kuwa data yako inahamishiwa nje ya Kenya. Tunatumia tu watoa huduma wanaolinda data kwa usalama thabiti na kinga za kimkataba, kama Sheria ya Ulinzi wa Data ya Kenya inavyotaka kwa uhamisho nje ya nchi." },
+        { p: "Hifadhidata yetu inapangishwa na Supabase katika Umoja wa Ulaya (Ufaransa), na tovuti inahudumiwa na Vercel. Ili kutuma msimbo wa kuingia au tahadhari ya SMS, nambari yako ya simu (na, kwa tahadhari, maandishi yake) huenda kwa Africa's Talking nchini Kenya na mitandao ya simu; ili kutuma msimbo kwa barua pepe, barua pepe yako huenda kwa Google. Hii ina maana kuwa data yako inahamishiwa nje ya Kenya. Tunatumia tu watoa huduma wanaolinda data kwa usalama thabiti na kinga za kimkataba, kama Sheria ya Ulinzi wa Data ya Kenya inavyotaka kwa uhamisho nje ya nchi." },
       ],
     },
     {
@@ -454,7 +454,7 @@ const TERMS_EN: LegalDoc = {
       heading: "SMS alerts",
       short: "Alerts are sent through a licensed provider; \"Delivered\" is shown only when the provider confirms it.",
       blocks: [
-        { p: "When SMS alerts are enabled for your site, you may receive alerts about your water system and can reply to acknowledge them. Messages are sent through a licensed SMS provider and the mobile networks; delivery cannot be guaranteed. A message shows as \"Delivered\" only when the provider confirms delivery. You can ask to stop SMS alerts at any time." },
+        { p: "When SMS alerts are enabled for your site, you may receive alerts about your water system and can reply to acknowledge them. Messages are sent through Africa's Talking (Kenya) and the mobile networks; delivery cannot be guaranteed. A message shows as \"Delivered\" only when the provider confirms delivery. You can ask to stop SMS alerts at any time." },
       ],
     },
     {
@@ -544,7 +544,7 @@ const TERMS_SW: LegalDoc = {
       heading: "Tahadhari za SMS",
       short: "Tahadhari hutumwa kupitia mtoa huduma mwenye leseni; \"Umefika\" huonyeshwa tu mtoa huduma anapothibitisha.",
       blocks: [
-        { p: "Tahadhari za SMS zinapowashwa kwa eneo lako, unaweza kupokea tahadhari kuhusu mfumo wako wa maji na kujibu ili kuzikiri. Ujumbe hutumwa kupitia mtoa huduma wa SMS mwenye leseni na mitandao ya simu; kufikishwa hakuwezi kuhakikishwa. Ujumbe huonyeshwa \"Umefika\" tu pale mtoa huduma anapothibitisha kufikishwa. Unaweza kuomba kusitisha tahadhari za SMS wakati wowote." },
+        { p: "Tahadhari za SMS zinapowashwa kwa eneo lako, unaweza kupokea tahadhari kuhusu mfumo wako wa maji na kujibu ili kuzikiri. Ujumbe hutumwa kupitia Africa's Talking (Kenya) na mitandao ya simu; kufikishwa hakuwezi kuhakikishwa. Ujumbe huonyeshwa \"Umefika\" tu pale mtoa huduma anapothibitisha kufikishwa. Unaweza kuomba kusitisha tahadhari za SMS wakati wowote." },
       ],
     },
     {
