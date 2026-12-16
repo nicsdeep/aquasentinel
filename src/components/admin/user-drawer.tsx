@@ -71,7 +71,7 @@ export function UserDrawer({
       setName(editing.full_name);
       setEmail(editing.email ?? "");
       setHadEmail(!!editing.email);
-      setRole(editing.role);
+      setRole(editing.role ?? "technician");
       setPhone("");
       setLoading(true);
       const { data, error } = await getSupabase()!.rpc("admin_get_user", { p_user: editing.user_id });

@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { parseAddUser } from "@/lib/admin/add-user";
-import { answer, isUuid, openAdminRequest, readUser, statusFor } from "@/lib/admin/admin-route";
+import { answer, isUuid, openAdminRequest, readUser, statusFor, syncAuthMirror } from "@/lib/admin/admin-route";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -41,27 +41,39 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (r.error || r.data !== "ok") return answer(r.error ? 500 : statusFor(String(r.data)), r.error ? "failed" : String(r.data), { saved });
     saved.push("name");
   }
+  // Supabase Auth: email and phone are its own facts; the display name mirrors the profile. Compare with what Auth
+  // holds now (not with the old profile), so repeating a half-finished edit repairs it.
+  const auth = await admin.auth.admin.getUserById(id);
+  if (auth.error || !auth.data.user) return answer(502, "auth_sync_failed", { saved });
+  const authUser = auth.data.user;
+  const authPhone = authUser.phone ? `+${authUser.phone.replace(/^\+/, "")}` : null;
   const contact: string[] = [];
-  if (before.phone !== phone) contact.push("phone");
-  if (email && before.email !== email) contact.push("email");
-  if (contact.length) {
-    const u = await admin.auth.admin.updateUserById(id, {
-      ...(contact.includes("phone") ? { phone: phone.slice(1), phone_confirm: true } : {}),
-      ...(contact.includes("email") ? { email: email!, email_confirm: true } : {}),
-    });
+  if (authPhone !== phone) contact.push("phone");
+  if (email && authUser.email !== email) contact.push("email");
+  const update: Record<string, unknown> = {};
+  if ((authUser.user_metadata?.full_name ?? "") !== name) update.user_metadata = { ...(authUser.user_metadata ?? {}), full_name: name };
+  if (contact.includes("phone")) Object.assign(update, { phone: phone.slice(1), phone_confirm: true });
+  if (contact.includes("email")) Object.assign(update, { email, email_confirm: true });
+  if (Object.keys(update).length) {
+    const u = await admin.auth.admin.updateUserById(id, update);
     if (u.error) {
       const taken = u.error.status === 422 || /already|exists|registered/i.test(u.error.message);
       return answer(taken ? 409 : 502, taken ? "already_registered" : "auth_sync_failed", { saved });
     }
-    await caller.rpc("admin_record_contact_change", { p_user: id, p_fields: contact });
-    saved.push(...contact);
+    if (contact.length) {
+      await caller.rpc("admin_record_contact_change", { p_user: id, p_fields: contact });
+      saved.push(...contact.filter((c) => !saved.includes(c)));
+    }
   }
 
-  // Verify what the database now holds.
-  const after = await readUser(caller, id);
-  const ok = after && after.fullName === name && after.phone === phone && (!email || after.email === email);
+  // Verify what the database and Supabase Auth now hold.
+  const [after, authAfter] = await Promise.all([readUser(caller, id), admin.auth.admin.getUserById(id)]);
+  const a = authAfter.data?.user;
+  const ok =
+    after && a && after.fullName === name && after.phone === phone && (!email || after.email === email) &&
+    (a.user_metadata?.full_name ?? "") === name;
   if (!ok) return answer(500, "not_saved", { saved });
-  return answer(200, saved.length ? "ok" : "unchanged", { saved });
+  return answer(200, saved.length || Object.keys(update).length ? "ok" : "unchanged", { saved });
 }
 
 /**
@@ -79,6 +91,11 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   const r = await caller.rpc("admin_delete_user", { p_user: id });
   if (r.error) return answer(500, "failed");
   if (r.data !== "ok") return answer(statusFor(String(r.data)), String(r.data));
+  // The Auth display name mirrors the anonymised profile before the account is soft-deleted.
+  if (!(await syncAuthMirror(admin, id, { fullName: "Deleted user", blocked: true }))) {
+    const gone = await admin.auth.admin.getUserById(id);
+    if (!(gone.data?.user as { deleted_at?: string | null } | null)?.deleted_at) return answer(502, "auth_sync_failed", { saved: ["database"] });
+  }
 
   const del = await admin.auth.admin.deleteUser(id, true);
   if (del.error) {

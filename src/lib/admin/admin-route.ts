@@ -25,7 +25,8 @@ export interface AdminContext {
  * (`admin_can_add_people`: platform administrator, active, code sign-in in the last 15 minutes).
  * Returns a Response to send back when the request may not continue.
  */
-export async function openAdminRequest(request: NextRequest): Promise<AdminContext | Response> {
+/** The signed-in caller (their session cookie) plus the server-only Auth client. No permission check yet. */
+export async function openCaller(request: NextRequest): Promise<AdminContext | Response> {
   const config = getPublicSupabaseConfig();
   const admin = getServerAdminSupabase();
   if (!config || !admin) return answer(503, "not_configured");
@@ -34,10 +35,42 @@ export async function openAdminRequest(request: NextRequest): Promise<AdminConte
   });
   const { data: who } = await caller.auth.getUser();
   if (!who.user) return answer(401, "signed_out");
-  const allowed = await caller.rpc("admin_can_add_people");
+  return { caller, admin, callerId: who.user.id };
+}
+
+/**
+ * Opens an administrator request: the caller's own session from cookies, then the database's own check
+ * (`admin_can_add_people`: platform administrator, active, code sign-in in the last 15 minutes).
+ * Returns a Response to send back when the request may not continue.
+ */
+export async function openAdminRequest(request: NextRequest): Promise<AdminContext | Response> {
+  const ctx = await openCaller(request);
+  if (ctx instanceof Response) return ctx;
+  const allowed = await ctx.caller.rpc("admin_can_add_people");
   if (allowed.error) return answer(500, "failed");
   if (allowed.data !== "ok") return answer(403, String(allowed.data));
-  return { caller, admin, callerId: who.user.id };
+  return ctx;
+}
+
+/**
+ * Supabase Auth mirrors two AquaSentinel facts: the display name (user_metadata.full_name) and the ban that matches a
+ * non-active account. Writes them through the Auth Admin API when they differ; returns false if Auth refused.
+ */
+export async function syncAuthMirror(admin: SupabaseClient, userId: string, want: { fullName?: string; blocked?: boolean }) {
+  const { data, error } = await admin.auth.admin.getUserById(userId);
+  if (error || !data.user) return false;
+  const user = data.user as typeof data.user & { banned_until?: string | null };
+  const update: Record<string, unknown> = {};
+  if (want.fullName !== undefined && (user.user_metadata?.full_name ?? "") !== want.fullName) {
+    update.user_metadata = { ...(user.user_metadata ?? {}), full_name: want.fullName };
+  }
+  if (want.blocked !== undefined) {
+    const banned = !!user.banned_until && Date.parse(user.banned_until) > Date.now();
+    if (banned !== want.blocked) update.ban_duration = want.blocked ? BAN_FOREVER : "none";
+  }
+  if (!Object.keys(update).length) return true;
+  const res = await admin.auth.admin.updateUserById(userId, update);
+  return !res.error;
 }
 
 /** Maps a database refusal code to an HTTP status. */

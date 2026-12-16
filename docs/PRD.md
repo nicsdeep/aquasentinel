@@ -42,6 +42,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 16 Dec 2026 | **All SMS through Africa's Talking: sign-in codes and alerts; sandbox first.** Keys only in server-only Vercel variables. Username `sandbox` sends to the Africa's Talking simulator only; a live account sends nothing until `SMS_LIVE_APPROVED=true`, set only after the owner approves texting real people. Twilio settings removed. Demo-site alerts stay recorded, never texted. |
 | 16 Dec 2026 | **Add user from the People console** (owner's choice: side panel "Add user" with Name, Email, Tel). The mobile number is the main identifier (many community users have no email); email is optional. Platform administrator only, recent code required, audited. Supersedes "adding new people stays in Supabase" (18 Nov). |
 | 16 Dec 2026 | **User management in the app** (owner's brief and mockup): the "People" console becomes **Users** (sidebar Admin → Users only; the rest of the sidebar unchanged). One orange **Add user**; drawer for add and edit; ellipsis menu for secondary actions; confirmation dialogs for suspend, make inactive and delete. States: Active, Pending invitation (derived: never signed in), Suspended, Inactive, Deleted. **Phone required, email optional**; numbers **masked** in the list, full number only in the edit drawer. Suspension/inactivity/deletion are enforced in the database (RLS helpers require an active account) and by a Supabase Auth ban; deletion is a soft delete that keeps history. Nobody can change their own account or remove the last active administrator. Invitations are an SMS with the sign-in link through Africa's Talking (sandbox until approved). |
+| 16 Dec 2026 | **Database consistency rules** (owner's request after a rename did not reach the Supabase Auth display name): one fact, one owner; Auth display name and ban are mirrors written through the Auth Admin API; write-then-verify; partial failures reported; drift checked in the database (`admin_identity_drift`) and repaired automatically. Applies to every module (`AQUASENTINEL_ENGINEERING_DOCTRINE.md`). Supabase Auth accounts on no site are shown in Users as **No site access** (add to site or delete; never deleted automatically). |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -187,7 +188,10 @@ the session and returns to `/sign-in`; Back does not reopen the app.
     `/:id/status`, `/:id/invite`: the database decides and audits first, Supabase Auth follows (ban/unban, soft delete,
     contact change), the final state is read back, and a half-finished sync is reported, never shown as success;
   - a suspended, inactive or deleted person's open app signs out live with "Your account is not active" (EN + SW);
-  - the list updates live (Realtime on `site_members`, `profiles`, `audit_log`).
+  - the list updates live (Realtime on `site_members`, `profiles`, `audit_log`);
+  - **consistency** (16 Dec): every edit, delete and status change mirrors the Supabase Auth display name and ban
+    through the Admin API and verifies both sides; opening Users repairs name and ban drift automatically
+    (`/api/admin/people/reconcile`); accounts on no site show as **No site access** with **Add to site**.
 - *Previous People console (superseded 16 Dec by Users):*
   - lists everyone on the site with name, email, role, last sign-in and masked phone;
   - **Add user** (16 Dec): a side panel with Name, Email (optional), Tel (+254) and Role; the server route
@@ -235,6 +239,9 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   `admin_invitation_check` / `admin_record_invitation` (one a minute, audited), `admin_record_contact_change`;
   `admin_set_member_role` keeps one active administrator per site; `profiles` added to Realtime. pgTAP 008.
   `admin_list_members` is no longer used by the app: revoke it in a follow-up migration (contract step).
+- **Identity consistency** (`20261216223426_identity_consistency.sql`, 16 Dec 2026, expand-only): backfills a profile
+  for any Auth account without one; `admin_identity_drift()` (missing profile, name, ban, phone, no membership; platform
+  admin only); `admin_list_users` also returns accounts on no site (role null). pgTAP 009.
 - **Adding people** (`20261216210703_admin_add_people.sql`, 16 Dec 2026): `admin_can_add_people()` (checked before an
   account is created) and `admin_add_member(site, user, role)`, both platform admin + recent code; pgTAP 007.
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
@@ -319,6 +326,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 16 Dec 2026 | #64 | Identity consistency: the Supabase Auth display name now mirrors the AquaSentinel name on every edit and delete (Admin API, verified both sides; retry repairs a partial failure); automatic drift repair when Users opens; accounts on no site shown as "No site access" with Add to site; migration `identity_consistency` + pgTAP 009; permanent database consistency rules in the engineering doctrine. |
 | 16 Dec 2026 | #63 | **Users** (user management, owner's mockup): add with invitation, view/edit, role, resend invitation, suspend, make inactive, reactivate, safe soft delete; search, status/role filters, sort, pages; access blocked in the database and by a Supabase Auth ban, open sessions signed out live; self and last-administrator guards; migration `user_management` + pgTAP 008; 12 unit tests; Privacy v1.9 (account status, full number for the administrator, invitation SMS). |
 | 16 Dec 2026 | #62 | People console **Add user** side panel (owner's choice): Name, Email (optional), Tel, Role; server route `/api/admin/people` (secret key creates the account; rolled back if the membership fails); migration `admin_add_people` + pgTAP 007; Privacy v1.8 (the administrator may add your number); 7 unit tests. |
 | 16 Dec 2026 | #61 | Footer fix: the wave sat 1 px above the footer, showing a thin white line (present in the original design too); it now sits flush. `DESIGN_SYSTEM.md` footer spec updated to the restored design. |
