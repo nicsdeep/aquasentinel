@@ -40,6 +40,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 15 Dec 2026 | **Passwordless OTP sign-in by SMS and email** (owner's brief and desktop/iPhone mockups). SMS codes through **Twilio** (*superseded 16 Dec: Africa's Talking*) (owner changed from Africa's Talking; Supabase supports Twilio natively, so no hook, server route or app secret); email codes through **Gmail SMTP**. Invite-only, sign-ups disabled, 5-minute codes. The mockups replace the 18 Nov sign-in Option A. |
 | 16 Dec 2026 | **SMS sign-in codes through Africa's Talking** (owner's request; supersedes Twilio, whose trial account refused a number, Messaging Service and Verify without an upgrade). Supabase Auth still creates, expires and checks every code; a Supabase **Send SMS hook** calls our route `/api/auth/send-sms`, which checks Supabase's signature and sends through Africa's Talking (justified exception to "no server route": Supabase has no built-in Africa's Talking provider; no Edge Function, no table). |
 | 16 Dec 2026 | **All SMS through Africa's Talking: sign-in codes and alerts; sandbox first.** Keys only in server-only Vercel variables. Username `sandbox` sends to the Africa's Talking simulator only; a live account sends nothing until `SMS_LIVE_APPROVED=true`, set only after the owner approves texting real people. Twilio settings removed. Demo-site alerts stay recorded, never texted. |
+| 16 Dec 2026 | **Add user from the People console** (owner's choice: side panel "Add user" with Name, Email, Tel). The mobile number is the main identifier (many community users have no email); email is optional. Platform administrator only, recent code required, audited. Supersedes "adding new people stays in Supabase" (18 Nov). |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -47,7 +48,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 18 Nov 2026 | Trust & legal pages simplified for judges: small centred page, summary rows with the full text on tap, one button (Email us) (Option A). Legal text unchanged. |
 | 18 Nov 2026 | Same light water theme on every device; the device's dark mode never changes colours (laptop = phone). |
 | 18 Nov 2026 | Demo PPT: homepage link (Option B) to `/demoppt`; the Microsoft viewer loads only on tap, so no third-party cookies by default (Cookies/Privacy v1.4). |
-| 18 Nov 2026 | Owner's account is the **platform administrator**: holds every role, switches role for real ("View as" in the account menu, Option A; *superseded 15 Dec by the Switch Workspace preview*), and manages people in the People console (sidebar → Admin → People). The owner's email is recognised by a SHA-256 hash, never written in the public repo. Adding new people stays in Supabase for now; removing people needs owner approval (destructive SQL). |
+| 18 Nov 2026 | Owner's account is the **platform administrator**: holds every role, switches role for real ("View as" in the account menu, Option A; *superseded 15 Dec by the Switch Workspace preview*), and manages people in the People console (sidebar → Admin → People). The owner's email is recognised by a SHA-256 hash, never written in the public repo. Adding new people stays in Supabase for now (*superseded 16 Dec: Add user in the console*); removing people needs owner approval (destructive SQL). |
 | 18 Nov 2026 | Sign-in page shows only the logo, the sign-in card and the Trust & legal links (Option A). The product explanation lives on the public website, not repeated here. *Superseded 15 Dec by the owner's sign-in mockups.* |
 | 18 Nov 2026 | One journey, no duplication (see §4a). |
 | 18 Nov 2026 | Operator Home: owner chose Option A "Status first" from three screenshot options. |
@@ -176,6 +177,9 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 - **Confirm it's you:** People console changes refused for want of a recent code ask for a fresh code, then retry.
 - **People console** `/console` (sidebar → Admin → People; also "Open People console" in the account menu):
   - lists everyone on the site with name, email, role, last sign-in and masked phone;
+  - **Add user** (16 Dec): a side panel with Name, Email (optional), Tel (+254) and Role; the server route
+    `/api/admin/people` creates the sign-in account with the secret key, the database adds the membership
+    (`admin_add_member`, recent code, audited `member_added`); people without email show "No email";
   - inline role change and name edit, each with a spinner, a green "Saved" check and a success toast;
   - updates live; non-admins are redirected to Home.
 
@@ -210,6 +214,8 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   - column `profiles.is_platform_admin`;
   - trigger `on_auth_user_owner` grants it, plus admin on every site, to the owner's email (matched by hash);
   - RPCs `switch_my_role`, `admin_list_members`, `admin_set_member_role`, `admin_update_profile`, all audited.
+- **Adding people** (`20261216210703_admin_add_people.sql`, 16 Dec 2026): `admin_can_add_people()` (checked before an
+  account is created) and `admin_add_member(site, user, role)`, both platform admin + recent code; pgTAP 007.
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
   `maintenance_history`, `site_status`. New read needs are met with views first.
 - **OTP hardening** (`20261215003929_auth_otp_hardening.sql`, 15 Dec 2026): trigger `on_auth_user_phone_verified`
@@ -245,7 +251,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 3. Technician jobs.
 4. Site readings.
 5. Committee reports.
-6. Admin and user management: People console v1 done (18 Nov). Still to come: adding and removing people from the console.
+6. Admin and user management: People console v1 done (18 Nov); Add user done (16 Dec). Still to come: removing people.
 
 ## 7. Open owner actions
 - **Sign-in go-live (15 Dec):** the Supabase dashboard settings in `docs/ENVIRONMENTS.md` (sign-ups off, Phone +
@@ -292,6 +298,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 16 Dec 2026 | #62 | People console **Add user** side panel (owner's choice): Name, Email (optional), Tel, Role; server route `/api/admin/people` (secret key creates the account; rolled back if the membership fails); migration `admin_add_people` + pgTAP 007; Privacy v1.8 (the administrator may add your number); 7 unit tests. |
 | 16 Dec 2026 | #61 | Footer fix: the wave sat 1 px above the footer, showing a thin white line (present in the original design too); it now sits flush. `DESIGN_SYSTEM.md` footer spec updated to the restored design. |
 | 16 Dec 2026 | #60 | Footer restored exactly to its design before PR #54 (owner's request): wave, Explore + Legal columns, original description, place name in the bottom strip. |
 | 16 Dec 2026 | #59 | All SMS through Africa's Talking, sandbox first: one shared sender (`src/lib/sms/africas-talking.ts`, sandbox endpoint for username `sandbox`, live gate `SMS_LIVE_APPROVED`) for sign-in codes and alerts; alert dispatch `/api/sms/dispatch` (pg_cron + pg_net, claim/lock/retry) and delivery reports `/api/sms/delivery` (token, "Delivered" only on provider confirmation); migration `sms_africas_talking` (3 columns, 3 service-role functions, pgTAP 006); local Twilio placeholder replaced by the Send SMS hook; Privacy v1.7 and data protection policy name Africa's Talking for alerts too; where-to-paste guide in `docs/ENVIRONMENTS.md`. |

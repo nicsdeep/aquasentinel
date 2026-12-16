@@ -29,7 +29,7 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "1.7";
+export const VERSION = "1.8";
 export const UPDATED: Record<Lang, string> = { en: "16 December 2026", sw: "16 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
@@ -105,7 +105,7 @@ const PRIVACY_EN: LegalDoc = {
             head: ["Data", "Why we need it"],
             rows: [
               ["Name and email address (you sign in with a one-time code sent to your email or mobile number; no password is used)", "To sign you in and show who did what"],
-              ["Mobile number (added to your account only after you confirm a code sent to it)", "To sign you in by SMS code, send you water alerts and confirm an SMS reply really comes from you. Never shown in full on screens"],
+              ["Mobile number (added by you after you confirm a code sent to it, or by the site administrator when they add you to a site)", "To sign you in by SMS code, send you water alerts and confirm an SMS reply really comes from you. Never shown in full on screens"],
               ["Role and site (e.g. operator of a named water system)", "So you see your own site and can do your role's actions"],
               ["Language (English or Kiswahili)", "To send SMS alerts in your language"],
               ["Activity records: what you did on an incident, when, and by web or SMS", "Accountability and the water system's maintenance history"],
@@ -259,7 +259,7 @@ const PRIVACY_SW: LegalDoc = {
             head: ["Data", "Kwa nini tunaihitaji"],
             rows: [
               ["Jina na barua pepe (unaingia kwa msimbo wa mara moja unaotumwa kwenye barua pepe au simu yako; hakuna nenosiri)", "Kukuingiza kwenye akaunti na kuonyesha nani alifanya nini"],
-              ["Nambari ya simu (huongezwa kwenye akaunti yako tu baada ya kuthibitisha msimbo uliotumwa kwake)", "Kukuingiza kwa msimbo wa SMS, kukutumia tahadhari za maji na kuthibitisha kuwa jibu la SMS limetoka kwako kweli. Haionyeshwi kamili kwenye skrini"],
+              ["Nambari ya simu (huongezwa na wewe baada ya kuthibitisha msimbo uliotumwa kwake, au na msimamizi wa eneo anapokuongeza kwenye eneo)", "Kukuingiza kwa msimbo wa SMS, kukutumia tahadhari za maji na kuthibitisha kuwa jibu la SMS limetoka kwako kweli. Haionyeshwi kamili kwenye skrini"],
               ["Wadhifa na eneo (k.m. mwendeshaji wa mfumo fulani wa maji)", "Ili uone eneo lako na ufanye shughuli za wadhifa wako"],
               ["Lugha (Kiingereza au Kiswahili)", "Kutuma tahadhari za SMS kwa lugha yako"],
               ["Kumbukumbu za shughuli: ulichofanya kwenye tukio, lini, na kwa tovuti au SMS", "Uwajibikaji na historia ya matengenezo ya mfumo wa maji"],
