@@ -55,10 +55,20 @@ export async function sendSms(config: AtConfig, to: string, message: string): Pr
       body: form,
       signal: AbortSignal.timeout(8000),
     });
-    const data: unknown = await res.json().catch(() => null);
+    // Some Africa's Talking errors are plain text, not JSON (e.g. "The supplied authentication is invalid").
+    const text = await res.text().catch(() => "");
+    let data: unknown = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
     if (!res.ok || !atAccepted(data)) {
-      const status = recipients(data)[0]?.status;
-      return { ok: false, error: `Africa's Talking did not accept the message (${status ?? `HTTP ${res.status}`})` };
+      const reason =
+        recipients(data)[0]?.status ??
+        (data as { SMSMessageData?: { Message?: string } } | null)?.SMSMessageData?.Message ??
+        `HTTP ${res.status}${text && !data ? `: ${text.slice(0, 120)}` : ""}`;
+      return { ok: false, error: `Africa's Talking did not accept the message (${reason})` };
     }
     return { ok: true, messageId: recipients(data)[0]?.messageId ?? null };
   } catch {
