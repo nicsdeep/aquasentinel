@@ -117,13 +117,14 @@ function Waiting({ unconfigured = false }: { unconfigured?: boolean }) {
  * Not signed in (or still checking). Trust & legal pages are public: visitors read them in the public layout.
  * Every other app route sends visitors to sign in.
  */
-function SignedOutGate({ status, children }: { status: "loading" | "signed_out" | "unconfigured"; children: React.ReactNode }) {
+function SignedOutGate({ status, reason, children }: { status: "loading" | "signed_out" | "unconfigured"; reason?: "inactive"; children: React.ReactNode }) {
   const router = useRouter();
   const publicPage = isLegalPath(usePathname());
   useEffect(() => {
     // `?ended=1` tells the server to show sign-in even if it still holds a session this browser could not use.
-    if (status === "signed_out" && !publicPage) router.replace("/sign-in?ended=1");
-  }, [status, router, publicPage]);
+    // `ended=inactive` also tells the person why: their account is no longer active.
+    if (status === "signed_out" && !publicPage) router.replace(`/sign-in?ended=${reason === "inactive" ? "inactive" : "1"}`);
+  }, [status, reason, router, publicPage]);
   if (publicPage && status !== "loading") return <LegalChrome>{children}</LegalChrome>;
   return <Waiting unconfigured={status === "unconfigured"} />;
 }
@@ -135,7 +136,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (session.status !== "signed_in") {
     return (
       <Suspense fallback={<Waiting />}>
-        <SignedOutGate status={session.status}>{children}</SignedOutGate>
+        <SignedOutGate status={session.status} reason={session.status === "signed_out" ? session.reason : undefined}>
+          {children}
+        </SignedOutGate>
       </Suspense>
     );
   }
@@ -215,7 +218,7 @@ function Frame({
             {platformAdmin && (
               <>
                 <p className="type-eyebrow px-3 pb-2 pt-6 text-[10px] text-ink-subtle">Admin</p>
-                <ProgrammeLink href="/console" icon={Users} label="People" active={pathname === "/console"} />
+                <ProgrammeLink href="/console" icon={Users} label="Users" active={pathname === "/console"} />
               </>
             )}
             {/* Sign out sits at the bottom of the sidebar and returns to the sign-in page. */}

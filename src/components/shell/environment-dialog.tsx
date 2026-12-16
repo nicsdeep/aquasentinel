@@ -29,7 +29,7 @@ export function EnvironmentDialog({
   onDone: () => void;
   account: { name: string; role: string };
   onSignOut: () => void;
-  /** Platform administrator: Switch Workspace (preview only) and the People console. */
+  /** Platform administrator: Switch Workspace (preview only) and the Users screen. */
   admin?: boolean;
 }) {
   return (
@@ -52,7 +52,7 @@ export function EnvironmentDialog({
           </div>
           <WorkspaceSwitch onPicked={onClose} />
           <Link href="/console" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
-            <Users className="size-4" aria-hidden /> Open People console
+            <Users className="size-4" aria-hidden /> Open Users
           </Link>
         </div>
       )}

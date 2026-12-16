@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -50,8 +51,10 @@ function LegalLinks({ lang }: { lang: Lang }) {
 
 function SignInScreen() {
   const router = useRouter();
-  const lang: Lang = useSearchParams().get("lang") === "sw" ? "sw" : "en";
+  const params = useSearchParams();
+  const lang: Lang = params.get("lang") === "sw" ? "sw" : "en";
   const t = COPY[lang];
+  const inactive = params.get("ended") === "inactive";
 
   // The server alone decides where signed-in people go (src/proxy.ts). If this page is showing, the server found no
   // valid session, so any sign-in data left in this browser is stale: clear it here rather than redirect, so the
@@ -106,6 +109,12 @@ function SignInScreen() {
               <Logo height={44} />
             </Link>
             <section className="rounded-3xl bg-surface p-5 shadow-card sm:p-8 lg:border lg:border-line lg:p-10">
+              {inactive && (
+                <p className="mb-5 flex gap-2 rounded-xl bg-warn-soft px-3 py-2 text-sm font-medium text-ink" role="status">
+                  <CircleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
+                  {t.accountInactive}
+                </p>
+              )}
               <OtpSignIn lang={lang} onSignedIn={() => router.replace("/dashboard")} />
             </section>
             <LegalLinks lang={lang} />

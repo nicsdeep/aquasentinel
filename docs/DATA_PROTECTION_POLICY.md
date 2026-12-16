@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 1.8 · 16 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 1.9 · 16 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -25,9 +25,10 @@ update all three together.
 |---|---|---|---|---|
 | Email, verified mobile number; one-time sign-in codes (hashed, expire after 5 minutes, single use) | `auth.users` (Supabase Auth) | Yes | Passwordless sign-in by email or SMS (invite-only); codes sent through Gmail SMTP or Africa's Talking (via our Supabase Auth "Send SMS" hook, which never stores the code) | Performance of the service |
 | Full name, language | `profiles.full_name`, `profiles.locale` | Yes | Show who acted; SMS language | Performance of the service |
-| Mobile number (E.164) | `profiles.phone_e164` | Yes | Sign-in codes, alerts; verify SMS senders. Never shown in full. Added by the person (confirmed by code) or by the platform administrator when adding them to a site (People console → Add user; audited as `member_added`) | Performance of the service; consent when added |
+| Mobile number (E.164) | `profiles.phone_e164` | Yes | Sign-in codes, alerts; verify SMS senders. Masked on every screen except the platform administrator's Edit user drawer (`admin_get_user`). Added by the person (confirmed by code) or by the platform administrator when adding them to a site (Users → Add user; audited as `member_added`) | Performance of the service; consent when added |
 | Role and site | `site_members` | Yes | Access control (RLS) | Performance of the service |
-| Platform administrator flag | `profiles.is_platform_admin` | Yes | Lets the platform administrator manage team access (People console: name, email, role, last sign-in) and preview other workspaces (screen only); every change is audited | Performance of the service; security |
+| Account status | `profiles.account_status`, `status_changed_at` | Yes | Active, suspended, inactive or deleted, set by the platform administrator (Users; audited). Anything but active blocks every protected read and action at once (RLS helpers) and bans the Supabase Auth account. **Deletion** is a soft delete: name set to "Deleted user", number and email removed (Supabase Auth soft delete), records of past work kept and still linked | Performance of the service; security |
+| Platform administrator flag | `profiles.is_platform_admin` | Yes | Lets the platform administrator manage team access (Users screen: name, contact, role, status, last sign-in) and preview other workspaces (screen only); every change is audited | Performance of the service; security |
 | Action trail | `audit_log` (actor, action, channel, time, details) | Yes | Accountability, maintenance history | Legitimate interest (reliable water supply); security |
 | Reports and notes | `incidents.evidence` (`reported_by`, `note`), work records | Yes (free text) | Fault response | Legitimate interest |
 | SMS log | `sms_messages` (masked number, body, status, Africa's Talking message id, send attempts) | Yes | Delivery and audit of alerts; alerts are sent through Africa's Talking by our server route, and "delivered" is set only by Africa's Talking's delivery report | Performance of the service |
@@ -125,4 +126,4 @@ script requires updating this policy and the notice first, and a consent mechani
 - [ ] Automated, tested retention job (§5).
 - [ ] Security and privacy review signed off; exposed credentials rotated.
 - [ ] info@aquasentinel.com mailbox live and monitored.
-- [x] Email sender (Gmail SMTP) and SMS sender for sign-in codes chosen and added to the Privacy Notice as processors (15 Dec 2026); SMS sender changed from Twilio to Africa's Talking (16 Dec 2026, Privacy v1.6); Africa's Talking also sends SMS alerts (16 Dec 2026, Privacy v1.7).
+- [x] Email sender (Gmail SMTP) and SMS sender for sign-in codes chosen and added to the Privacy Notice as processors (15 Dec 2026); SMS sender changed from Twilio to Africa's Talking (16 Dec 2026, Privacy v1.6); Africa's Talking also sends SMS alerts (16 Dec 2026, Privacy v1.7) and invitation SMS when an administrator adds or invites a user (16 Dec 2026, Privacy v1.9).
