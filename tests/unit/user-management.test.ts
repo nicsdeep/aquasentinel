@@ -57,6 +57,8 @@ describe("User list logic", () => {
     expect(actionsFor(rows[1], rows, "a").map((i) => i.action)).toEqual(["edit", "invite", "suspend", "inactive", "delete"]);
     expect(actionsFor(rows[2], rows, "a").map((i) => i.action)).toEqual(["edit", "reactivate", "inactive", "delete"]);
     expect(actionsFor(rows[3], rows, "a")).toEqual([]);
+    expect(actionsFor(row({ role: null }), rows, "a").map((i) => i.action)).toEqual(["assign", "delete"]);
+    expect(userStatus(row({ role: null }))).toBe("no_access");
   });
   it("never words a sandbox invitation as reaching a phone", () => {
     expect(invitationMessage({ sent: true, sandbox: true })).toMatch(/simulator/);
@@ -90,6 +92,7 @@ describe("User management routes", () => {
   it("suspends: database first, then the sign-in ban, then reads the final state back", async () => {
     rpcs({ admin_get_user: [{ account_status: "suspended" }] });
     updateUserById.mockResolvedValue({ error: null });
+    getUserById.mockResolvedValue({ data: { user: { banned_until: "2126-01-01T00:00:00Z" } }, error: null });
     const { POST } = await import("@/app/api/admin/people/[id]/status/route");
     const res = await POST(await req("POST", { status: "suspended" }), params);
     expect(await res.json()).toEqual({ result: "ok" });
@@ -113,10 +116,13 @@ describe("User management routes", () => {
   it("deletes softly and confirms the deleted state", async () => {
     rpcs({ admin_get_user: [{ account_status: "deleted" }] });
     deleteUser.mockResolvedValue({ error: null });
+    getUserById.mockResolvedValue({ data: { user: { user_metadata: { full_name: "Jane" } } }, error: null });
+    updateUserById.mockResolvedValue({ error: null });
     const { DELETE } = await import("@/app/api/admin/people/[id]/route");
     const res = await DELETE(await req("DELETE"), params);
     expect(await res.json()).toEqual({ result: "ok" });
     expect(deleteUser).toHaveBeenCalledWith(ID, true);
+    expect(updateUserById).toHaveBeenCalledWith(ID, expect.objectContaining({ user_metadata: { full_name: "Deleted user" } }));
   });
   it("refuses deleting oneself before the sign-in account is touched", async () => {
     rpcs({ admin_delete_user: "cannot_change_self" });
@@ -124,6 +130,71 @@ describe("User management routes", () => {
     const res = await DELETE(await req("DELETE"), params);
     expect(res.status).toBe(409);
     expect(deleteUser).not.toHaveBeenCalled();
+  });
+  const SITE = "5a1e0000-0000-4000-8000-000000000001";
+  const editBody = { site: SITE, name: "Nicholas Kioko", phone: "0700000555", email: "", role: "admin" };
+  const before = { full_name: "Old", email: null, phone_e164: "+254700000555", locale: "en", account_status: "active", last_sign_in_at: null };
+  const after = { ...before, full_name: "Nicholas Kioko" };
+
+  it("mirrors a renamed user to the Supabase Auth display name and verifies both", async () => {
+    let reads = 0;
+    callerRpc.mockImplementation(async (fn: string) => {
+      if (fn === "admin_get_user") return { data: [reads++ === 0 ? before : after], error: null };
+      if (fn === "admin_list_users") return { data: [{ user_id: ID, role: "admin" }], error: null };
+      return { data: "ok", error: null };
+    });
+    let authName = "";
+    getUserById.mockImplementation(async () => ({ data: { user: { phone: "254700000555", user_metadata: { full_name: authName } } }, error: null }));
+    updateUserById.mockImplementation(async (_id: string, u: { user_metadata?: { full_name: string } }) => {
+      authName = u.user_metadata?.full_name ?? authName;
+      return { error: null };
+    });
+    const { PATCH } = await import("@/app/api/admin/people/[id]/route");
+    const res = await PATCH(await req("PATCH", editBody), params);
+    expect(await res.json()).toMatchObject({ result: "ok" });
+    expect(updateUserById).toHaveBeenCalledWith(ID, { user_metadata: { full_name: "Nicholas Kioko" } });
+  });
+  it("reports a profile saved but Auth refused, and a retry repairs it", async () => {
+    let reads = 0;
+    callerRpc.mockImplementation(async (fn: string) => {
+      if (fn === "admin_get_user") return { data: [reads++ === 0 ? before : after], error: null };
+      if (fn === "admin_list_users") return { data: [{ user_id: ID, role: "admin" }], error: null };
+      return { data: "ok", error: null };
+    });
+    getUserById.mockResolvedValue({ data: { user: { phone: "254700000555", user_metadata: { full_name: "" } } }, error: null });
+    updateUserById.mockResolvedValue({ error: { message: "down", status: 500 } });
+    const { PATCH } = await import("@/app/api/admin/people/[id]/route");
+    const res = await PATCH(await req("PATCH", editBody), params);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ result: "auth_sync_failed", saved: ["name"] });
+    // Retry: the profile already has the new name, but Auth still differs, so the route writes Auth again.
+    reads = 1;
+    let authName = "";
+    getUserById.mockImplementation(async () => ({ data: { user: { phone: "254700000555", user_metadata: { full_name: authName } } }, error: null }));
+    updateUserById.mockImplementation(async (_id: string, u: { user_metadata?: { full_name: string } }) => {
+      authName = u.user_metadata?.full_name ?? authName;
+      return { error: null };
+    });
+    const again = await PATCH(await req("PATCH", editBody), params);
+    expect(await again.json()).toMatchObject({ result: "ok" });
+  });
+  it("reconcile repairs name and ban drift through the Auth Admin API", async () => {
+    let drift = [{ user_id: ID, kind: "name_mismatch" }, { user_id: ID, kind: "no_membership" }];
+    callerRpc.mockImplementation(async (fn: string) => {
+      if (fn === "admin_identity_drift") return { data: drift, error: null };
+      if (fn === "admin_get_user") return { data: [after], error: null };
+      return { data: "ok", error: null };
+    });
+    getUserById.mockResolvedValue({ data: { user: { user_metadata: {} } }, error: null });
+    updateUserById.mockImplementation(async () => {
+      drift = [{ user_id: ID, kind: "no_membership" }];
+      return { error: null };
+    });
+    const { POST } = await import("@/app/api/admin/people/reconcile/route");
+    const { NextRequest } = await import("next/server");
+    const res = await POST(new NextRequest("http://localhost/api/admin/people/reconcile", { method: "POST" }));
+    expect(await res.json()).toEqual({ result: "ok", repaired: 1, remaining: { no_membership: 1 } });
+    expect(updateUserById).toHaveBeenCalledWith(ID, { user_metadata: { full_name: "Nicholas Kioko" } });
   });
   it("does not resend an invitation within a minute", async () => {
     rpcs({ admin_invitation_check: "too_soon" });

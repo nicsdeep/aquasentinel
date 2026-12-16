@@ -1,4 +1,4 @@
-import { CircleCheck, CircleMinus, Clock, Lock, Trash2, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleMinus, Clock, Lock, Trash2, type LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/auth/session";
 import type { Tone } from "@/lib/status";
 
@@ -9,7 +9,8 @@ export interface UserRow {
   email: string | null;
   phone_masked: string | null;
   has_phone: boolean;
-  role: Role;
+  /** Null for a Supabase Auth account that is on no site yet. */
+  role: Role | null;
   account_status: "active" | "suspended" | "inactive" | "deleted";
   last_sign_in_at: string | null;
   created_at: string;
@@ -17,7 +18,7 @@ export interface UserRow {
 }
 
 /** What the screen shows. "Pending invitation" is derived: an active account that has never signed in. */
-export type UserStatus = "active" | "pending" | "suspended" | "inactive" | "deleted";
+export type UserStatus = "active" | "pending" | "suspended" | "inactive" | "deleted" | "no_access";
 
 export const USER_STATUS: Record<UserStatus, { label: string; icon: LucideIcon; tone: Tone }> = {
   active: { label: "Active", icon: CircleCheck, tone: "ok" },
@@ -25,9 +26,12 @@ export const USER_STATUS: Record<UserStatus, { label: string; icon: LucideIcon; 
   suspended: { label: "Suspended", icon: Lock, tone: "warn" },
   inactive: { label: "Inactive", icon: CircleMinus, tone: "off" },
   deleted: { label: "Deleted", icon: Trash2, tone: "off" },
+  no_access: { label: "No site access", icon: CircleDashed, tone: "warn" },
 };
 
-export function userStatus(u: Pick<UserRow, "account_status" | "last_sign_in_at">): UserStatus {
+export function userStatus(u: Pick<UserRow, "account_status" | "last_sign_in_at" | "role">): UserStatus {
+  if (u.account_status === "deleted") return "deleted";
+  if (u.role === null) return "no_access";
   if (u.account_status === "active") return u.last_sign_in_at ? "active" : "pending";
   return u.account_status;
 }
@@ -53,7 +57,7 @@ export const PAGE_SIZE = 10;
 
 /** Counts per status. "All" leaves out deleted accounts, which have their own filter. */
 export function countByStatus(rows: UserRow[]) {
-  const counts: Record<StatusFilter, number> = { all: 0, active: 0, pending: 0, suspended: 0, inactive: 0, deleted: 0 };
+  const counts: Record<StatusFilter, number> = { all: 0, active: 0, pending: 0, suspended: 0, inactive: 0, deleted: 0, no_access: 0 };
   for (const r of rows) {
     const s = userStatus(r);
     counts[s] += 1;
@@ -91,7 +95,7 @@ export function queryUsers(rows: UserRow[], q: UserQuery) {
   return { total: sorted.length, page, pages, from: sorted.length ? start + 1 : 0, to: Math.min(start + PAGE_SIZE, sorted.length), rows: sorted.slice(start, start + PAGE_SIZE) };
 }
 
-export type UserAction = "edit" | "invite" | "suspend" | "inactive" | "reactivate" | "delete";
+export type UserAction = "edit" | "invite" | "suspend" | "inactive" | "reactivate" | "delete" | "assign";
 
 /**
  * Which menu items apply, and why an item is unavailable. The database enforces the same rules (self-change and
@@ -100,6 +104,8 @@ export type UserAction = "edit" | "invite" | "suspend" | "inactive" | "reactivat
 export function actionsFor(row: UserRow, rows: UserRow[], myId: string | null) {
   const s = userStatus(row);
   if (s === "deleted") return [];
+  // An account on no site: give it a role here, or delete it. Nothing is removed automatically.
+  if (s === "no_access") return [{ action: "assign" as UserAction }, { action: "delete" as UserAction, disabled: row.user_id === myId ? "You can't change your own account." : undefined }];
   const self = row.user_id === myId;
   const activeAdmins = rows.filter((r) => r.account_status === "active" && r.role === "admin");
   const activePlatformAdmins = rows.filter((r) => r.account_status === "active" && r.is_platform_admin);
@@ -146,6 +152,7 @@ export const RESULT_MESSAGES: Record<string, string> = {
   sms_failed: "The invitation was not sent: the SMS provider refused it. Try again later.",
   auth_sync_failed: "Saved in AquaSentinel, but the sign-in account was not updated. Try again to finish.",
   not_saved: "The change could not be confirmed. The list shows the current state.",
+  already_member: "This user is already on this site.",
   failed: "Something went wrong. Check your connection and try again.",
 };
 

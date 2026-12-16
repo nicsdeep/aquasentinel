@@ -26,6 +26,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const ban = await admin.auth.admin.updateUserById(id, { ban_duration: status === "active" ? "none" : BAN_FOREVER });
   if (ban.error) return answer(502, "auth_sync_failed", { saved: ["database"] });
+  // Verify Supabase Auth holds the matching ban.
+  const auth = await admin.auth.admin.getUserById(id);
+  const bannedUntil = (auth.data?.user as { banned_until?: string | null } | null)?.banned_until;
+  const banned = !!bannedUntil && Date.parse(bannedUntil) > Date.now();
+  if (auth.error || banned !== (status !== "active")) return answer(502, "auth_sync_failed", { saved: ["database"] });
 
   const after = await readUser(caller, id);
   if (after?.status !== status) return answer(500, "not_saved");

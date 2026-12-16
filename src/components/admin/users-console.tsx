@@ -20,7 +20,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
 const ROLES: Role[] = ["operator", "technician", "committee", "admin"];
-const FILTERS: StatusFilter[] = ["all", "active", "pending", "suspended", "inactive", "deleted"];
+const FILTERS: StatusFilter[] = ["all", "active", "pending", "suspended", "inactive", "no_access", "deleted"];
 const field = "min-h-11 rounded-xl border border-line bg-surface px-3 text-sm";
 
 const ACTION_META: Record<UserAction, { label: string; icon: typeof Pencil; danger?: boolean }> = {
@@ -30,8 +30,10 @@ const ACTION_META: Record<UserAction, { label: string; icon: typeof Pencil; dang
   inactive: { label: "Make inactive", icon: CircleMinus },
   reactivate: { label: "Reactivate account", icon: LockOpen },
   delete: { label: "Delete user", icon: Trash2, danger: true },
+  assign: { label: "Add to site", icon: UserPlus },
 };
 
+type Assign = { user: UserRow; role: Role; busy: boolean };
 type Confirm = { action: "suspend" | "inactive" | "delete"; user: UserRow; footprint?: { incidents: number; sms: number; activity: number } | null };
 
 /** Ellipsis menu for one user: secondary actions, with the reason shown when one is unavailable. */
@@ -124,13 +126,25 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   /** A change refused for want of a recent sign-in code; retried once the administrator confirms. */
   const [retry, setRetry] = useState<(() => void) | null>(null);
+  const [assign, setAssign] = useState<Assign | null>(null);
+  const reconciled = useRef(false);
 
   const load = useCallback(async () => {
     const { data, error } = await getSupabase()!.rpc("admin_list_users", { p_site: siteId });
     if (error) return setFailed(true);
     setFailed(false);
     setRows((data ?? []) as UserRow[]);
-  }, [siteId]);
+    // Once per visit: bring the Supabase Auth mirrors (display name, ban) in line with AquaSentinel's records.
+    if (!reconciled.current) {
+      reconciled.current = true;
+      const drift = await getSupabase()!.rpc("admin_identity_drift");
+      const repairable = ((drift.data ?? []) as Array<{ kind: string }>).some((d) => d.kind === "name_mismatch" || d.kind === "ban_mismatch");
+      if (repairable) {
+        const res = await callUsersApi("/api/admin/people/reconcile", "POST");
+        if (res.result !== "ok") notify("error", "Some accounts could not be brought in line with Supabase Auth. Open Users again to retry.");
+      }
+    }
+  }, [siteId, notify]);
 
   // Live: memberships, profiles (status, name) and this site's audit entries refresh the list in place.
   useEffect(() => {
@@ -173,6 +187,7 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
 
   async function pick(user: UserRow, action: UserAction) {
     if (action === "edit") return setDrawer({ open: true, editing: user });
+    if (action === "assign") return setAssign({ user, role: "technician", busy: false });
     if (action === "invite")
       return run(user, `/api/admin/people/${user.user_id}/invite`, "POST", undefined, (r) => invitationMessage(r.invitation ?? { sent: true }));
     if (action === "reactivate")
@@ -195,6 +210,21 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
     return run(user, `/api/admin/people/${user.user_id}/status`, "POST", { status: action === "suspend" ? "suspended" : "inactive" }, () =>
       action === "suspend" ? `${user.full_name} is suspended and signed out.` : `${user.full_name} is inactive and signed out.`,
     );
+  }
+
+  async function addToSite() {
+    if (!assign || assign.busy) return;
+    const { user, role } = assign;
+    setAssign({ ...assign, busy: true });
+    const { data, error } = await getSupabase()!.rpc("admin_add_member", { p_site: siteId, p_user: user.user_id, p_role: role });
+    if (data === "reauth_required") {
+      setAssign({ ...assign, busy: false });
+      return setRetry(() => () => void addToSite());
+    }
+    setAssign(null);
+    await load();
+    if (!error && data === "ok") return notify("success", `${user.full_name} is now ${ROLE_LABEL[role]} on ${siteName}.`);
+    notify("error", messageFor(error ? "failed" : String(data)));
   }
 
   function drawerDone(r: DrawerResult) {
@@ -260,6 +290,19 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
           <Button variant="danger" onClick={() => void confirmed()} disabled={confirm?.action === "delete" && confirm.footprint === undefined}>
             {confirmCopy?.button}
           </Button>
+        </div>
+      </Dialog>
+
+      <Dialog open={!!assign} onClose={() => setAssign(null)} title={`Add ${assign?.user.full_name ?? ""} to ${siteName}`}
+        description="This account exists in Supabase Auth but is on no site, so it can't see anything yet. Choose a role.">
+        <label htmlFor="assign-role" className="text-sm font-semibold text-ink">Role</label>
+        <select id="assign-role" className={cn(field, "mt-1.5 w-full")} value={assign?.role ?? "technician"}
+          onChange={(e) => assign && setAssign({ ...assign, role: e.target.value as Role })}>
+          {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+        </select>
+        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={() => setAssign(null)}>Cancel</Button>
+          <Button variant="dark" loading={assign?.busy} onClick={() => void addToSite()}>Add to site</Button>
         </div>
       </Dialog>
 
@@ -358,7 +401,7 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
                       {u.user_id === myId && <span className="shrink-0 text-xs font-normal text-ink-subtle">(you)</span>}
                     </p>
                     <p className="truncate text-xs text-ink-muted md:hidden">
-                      {ROLE_LABEL[u.role]} · {u.phone_masked ?? "No number"}
+                      {u.role ? ROLE_LABEL[u.role] : "No site"} · {u.phone_masked ?? "No number"}
                     </p>
                   </div>
                 </div>
@@ -369,7 +412,7 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
                   <p className="truncate text-ink">{u.email ?? "No email"}</p>
                   <p className="truncate text-ink-muted">{u.phone_masked ?? "No number"}</p>
                 </div>
-                <p className="hidden text-sm text-ink md:block">{ROLE_LABEL[u.role]}</p>
+                <p className="hidden text-sm text-ink md:block">{u.role ? ROLE_LABEL[u.role] : "No site"}</p>
                 <div className="col-span-2 flex flex-wrap items-center gap-2 pl-12 md:col-span-1 md:pl-0">
                   <StatusPill user={u} />
                   <span className="text-xs text-ink-subtle md:hidden">

@@ -77,6 +77,46 @@ Automate only processes that have been validated, simplified and proven necessar
 Use **deterministic business logic** for calculations, billing, permissions and safety-critical decisions. Introduce AI
 only where it adds genuine, demonstrable value.
 
+## Database consistency rules (permanent, owner decision 16 Dec 2026)
+These apply to every existing and future module: users, infrastructure, meters, customers, billing, maintenance,
+communications and community services.
+
+1. **Supabase is the single source of truth.** Every screen reads from it; nothing is kept only in the browser.
+2. **One fact, one owner.** Each fact is stored in exactly one place, and anything else is a mirror written from it.
+   - Users:
+     - `profiles` owns name, language and account status;
+     - Supabase Auth owns email, phone and sign-in;
+     - `site_members` owns roles.
+   - Supabase Auth mirrors two facts:
+     - the display name (`user_metadata.full_name`);
+     - the ban that matches a non-active status.
+3. **One identity, one UUID.**
+   - Every Supabase Auth account has exactly one profile with the same UUID.
+   - No duplicate accounts (unique phone and email), no orphaned profiles, no conflicting records.
+4. **Supported APIs only.**
+   - Authentication identity (email, phone, metadata, bans, deletion) changes only through the Supabase Auth Admin API,
+     on the server, after the database has authorised the caller.
+   - Never write to `auth.*` tables from the app.
+5. **Write, then verify.**
+   - A change is successful only when the database (and every mirror) has been read back and matches.
+   - Only then may the screen show success.
+6. **Partial failures are reported, never hidden.**
+   - Example: if the profile saved but Auth refused, the answer says what was saved and what was not.
+   - Retrying the same action repairs the mirror. Every operation compares against the current mirror, not the
+     previous record.
+7. **Never ignore a database error.** Every RPC and Admin API result is checked; errors reach the user as a clear message.
+8. **Detect drift in the database.**
+   - Each module that mirrors data provides a read-only drift check (for users: `admin_identity_drift()`).
+   - A pgTAP regression test proves the check finds every kind of disagreement.
+   - The server repairs repairable drift automatically, and never by deleting records.
+9. **Live updates.**
+   - Authorised database changes reach every open screen through Realtime within about a second, with no page reload.
+   - Tables that feed live screens are in the `supabase_realtime` publication.
+10. **Security is preserved.**
+    - Consistency work never weakens RLS, site isolation or privacy.
+    - Accounts are never deleted automatically.
+    - People from other sites are never exposed.
+
 ## Non-negotiable safeguards
 Elimination, simplification and automation must never compromise:
 - security, RLS and tenant isolation;
