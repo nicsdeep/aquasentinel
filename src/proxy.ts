@@ -42,5 +42,9 @@ function redirect(request: NextRequest, path: string, from: NextResponse) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/console/:path*", "/sign-in"],
+  // Every signed-in module in the sidebar (src/lib/nav/modules.ts; a unit test keeps the two lists in step).
+  matcher: [
+    "/dashboard/:path*", "/users/:path*", "/water-systems", "/infrastructure", "/smart-meters", "/alerts", "/maintenance",
+    "/customers", "/billing", "/communications", "/reports", "/security-audit", "/settings", "/sign-in",
+  ],
 };

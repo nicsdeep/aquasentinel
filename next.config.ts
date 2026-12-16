@@ -11,11 +11,15 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Screens parked while the signed-in experience is rebuilt one dashboard at a time (src/_parked/README.md).
   async redirects() {
-    return ["/site", "/tasks", "/brief", "/incidents", "/incidents/:path*"].map((source) => ({
-      source,
-      destination: "/",
-      permanent: false,
-    }));
+    return [
+      ...["/site", "/tasks", "/brief", "/incidents", "/incidents/:path*"].map((source) => ({
+        source,
+        destination: "/",
+        permanent: false,
+      })),
+      // The People console became Users (16 Dec 2026).
+      { source: "/console", destination: "/users", permanent: true },
+    ];
   },
 };
 

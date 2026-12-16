@@ -43,6 +43,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 16 Dec 2026 | **Add user from the People console** (owner's choice: side panel "Add user" with Name, Email, Tel). The mobile number is the main identifier (many community users have no email); email is optional. Platform administrator only, recent code required, audited. Supersedes "adding new people stays in Supabase" (18 Nov). |
 | 16 Dec 2026 | **User management in the app** (owner's brief and mockup): the "People" console becomes **Users** (sidebar Admin → Users only; the rest of the sidebar unchanged). One orange **Add user**; drawer for add and edit; ellipsis menu for secondary actions; confirmation dialogs for suspend, make inactive and delete. States: Active, Pending invitation (derived: never signed in), Suspended, Inactive, Deleted. **Phone required, email optional**; numbers **masked** in the list, full number only in the edit drawer. Suspension/inactivity/deletion are enforced in the database (RLS helpers require an active account) and by a Supabase Auth ban; deletion is a soft delete that keeps history. Nobody can change their own account or remove the last active administrator. Invitations are an SMS with the sign-in link through Africa's Talking (sandbox until approved). |
 | 16 Dec 2026 | **Database consistency rules** (owner's request after a rename did not reach the Supabase Auth display name): one fact, one owner; Auth display name and ban are mirrors written through the Auth Admin API; write-then-verify; partial failures reported; drift checked in the database (`admin_identity_drift`) and repaired automatically. Applies to every module (`AQUASENTINEL_ENGINEERING_DOCTRINE.md`). Supabase Auth accounts on no site are shown in Users as **No site access** (add to site or delete; never deleted automatically). |
+| 16 Dec 2026 | **Administrator sidebar** (owner's mockup): groups Overview (Dashboard, Water systems), Operations (Infrastructure, Smart meters, Alerts & incidents, Maintenance), Services (Customers, Billing & payments, Communications, Reports & analytics), Administration (Users, Security & audit, Settings → Trust & legal). Unfinished modules open one reusable **Coming soon** page (no fake data, tables or backend). Sign out at the bottom; Switch workspace in the account menu. Collapsible on laptops, hamburger menu on phones. Users moves to `/users` (`/console` redirects). |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -155,7 +156,7 @@ early and helps local people respond and repair. It never replaces the system an
   `src/app/api/auth/send-sms/route.ts` → Africa's Talking (`src/lib/sms/africas-talking.ts`; sandbox simulator until the owner
   approves live SMS; signed requests only, code never logged or stored); `shouldCreateUser: false`
   and the same screen for unregistered addresses (no enumeration). No passwords, role picker or sign-up link;
-- **server-side session check** `src/proxy.ts`: `/dashboard` and `/console` need a valid session (checked with
+- **server-side session check** `src/proxy.ts`: `/dashboard`, `/users` and every sidebar module route need a valid session (checked with
   Supabase Auth), `/sign-in` sends signed-in people to `/dashboard` (the server is the only place that redirects; stale browser sign-in data is
   cleared on the sign-in page, so the two can never loop). Sign out ends the session.
 - Email template: `supabase/templates/magic_link.html`. Hosted Auth settings: `docs/ENVIRONMENTS.md`.
@@ -166,9 +167,35 @@ early and helps local people respond and repair. It never replaces the system an
 - next-action card (most urgent alert, who is responsible, one orange button: Acknowledge / Assign technician /
   Close incident / Take this job, or Report a problem when all is well);
 - four reading tiles (flow, storage, pump, solar).
-Live via Realtime; no reload. Shell: logo, Main → Home, Programme → Trust & legal, site chip, account/environment menu,
-and **Sign out** at the bottom of the laptop sidebar (16 Dec, owner's request). Sign out (sidebar or account menu) ends
+Live via Realtime; no reload. Shell: sidebar (below), site chip, account/environment menu,
+and **Sign out** at the bottom of the sidebar (16 Dec, owner's request). Sign out (sidebar or account menu) ends
 the session and returns to `/sign-in`; Back does not reopen the app.
+
+**Sidebar architecture** (16 Dec, owner's mockup; registry `src/lib/nav/modules.ts`, shell
+`src/components/shell/app-shell.tsx`, page `src/components/shell/coming-soon.tsx`):
+- one registry lists every module (group, label, Lucide icon, route, status, one-line description, admin only); the
+  sidebar, the routes, the proxy matcher and a unit test (`tests/unit/nav-modules.test.ts`) all follow it;
+- sentence-case group labels; the active item highlighted; unfinished modules carry a small Info marker ("Coming soon"
+  for screen readers);
+- laptop: collapse to an icon rail (PanelLeftClose / PanelLeftOpen), remembered in the browser; phone: a Menu button
+  opens the same list in a left panel; all links are client-side (no full reloads);
+- admin-only items are hidden from others; the database still enforces access.
+
+| Group | Module | Route | Status |
+|---|---|---|---|
+| Overview | Dashboard | `/dashboard` | Live (Operator Home) |
+| Overview | Water systems | `/water-systems` | Coming soon |
+| Operations | Infrastructure | `/infrastructure` | Coming soon |
+| Operations | Smart meters | `/smart-meters` | Coming soon |
+| Operations | Alerts & incidents | `/alerts` | Coming soon (open alerts are handled on the Dashboard today) |
+| Operations | Maintenance | `/maintenance` | Coming soon |
+| Services | Customers | `/customers` | Coming soon |
+| Services | Billing & payments | `/billing` | Coming soon |
+| Services | Communications | `/communications` | Coming soon |
+| Services | Reports & analytics | `/reports` | Coming soon |
+| Administration | Users | `/users` | Live, platform admin only (`/console` redirects) |
+| Administration | Security & audit | `/security-audit` | Coming soon, platform admin only |
+| Administration | Settings | `/settings` | Coming soon; its sub-item **Trust & legal** (`/legal`) is live |
 
 **Platform admin (owner only):**
 - **Switch Workspace** (account menu, 15 Dec): System Administrator, Owner / Operator, Technician, Registered Customer,
@@ -177,7 +204,7 @@ the session and returns to `/sign-in`; Back does not reopen the app.
   a service notice, an SMS on a basic phone and a noticeboard notice (EN + SW); no customer records exist or are shown.
 - **Mobile number for sign-in** (account menu, everyone): add or change a number by entering the code sent to it.
 - **Confirm it's you:** People console changes refused for want of a recent code ask for a fresh code, then retry.
-- **Users** `/console` (16 Dec, owner's mockup; sidebar → Admin → Users; also "Open Users" in the account menu;
+- **Users** `/users` (16 Dec, owner's mockup; sidebar → Administration → Users; also "Open Users" in the account menu;
   `src/components/admin/users-console.tsx`, `user-drawer.tsx`, logic `src/lib/admin/users.ts`):
   - status filter buttons with counts (All users, Active, Pending invitation, Suspended, Inactive, Deleted), search by
     name, email or number, role filter, sort by name or last sign-in, 10 per page with chevrons; compact table on
@@ -280,6 +307,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 4. Site readings.
 5. Committee reports.
 6. Admin and user management: People console v1 done (18 Nov); Add user done (16 Dec); full user management (Users: edit, invite, suspend, inactive, reactivate, safe delete) done (16 Dec).
+7. Administrator sidebar with Coming soon pages: done (16 Dec). Each Coming soon module is built later, one PR at a time, from the owner's requirements.
 
 ## 7. Open owner actions
 - **Sign-in go-live (15 Dec):** the Supabase dashboard settings in `docs/ENVIRONMENTS.md` (sign-ups off, Phone +
@@ -326,6 +354,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 16 Dec 2026 | #65 | Administrator sidebar (owner's mockup): module registry, four groups, Coming soon pages for 11 unfinished modules (one reusable component, no fake data), Trust & legal under Settings, collapsible laptop sidebar, phone menu; Users moved to `/users` with a permanent redirect from `/console`; old nav and incident sub-nav removed; unit tests for the registry and routes. |
 | 16 Dec 2026 | #64 | Identity consistency: the Supabase Auth display name now mirrors the AquaSentinel name on every edit and delete (Admin API, verified both sides; retry repairs a partial failure); automatic drift repair when Users opens; accounts on no site shown as "No site access" with Add to site; migration `identity_consistency` + pgTAP 009; permanent database consistency rules in the engineering doctrine. |
 | 16 Dec 2026 | #63 | **Users** (user management, owner's mockup): add with invitation, view/edit, role, resend invitation, suspend, make inactive, reactivate, safe soft delete; search, status/role filters, sort, pages; access blocked in the database and by a Supabase Auth ban, open sessions signed out live; self and last-administrator guards; migration `user_management` + pgTAP 008; 12 unit tests; Privacy v1.9 (account status, full number for the administrator, invitation SMS). |
 | 16 Dec 2026 | #62 | People console **Add user** side panel (owner's choice): Name, Email (optional), Tel, Role; server route `/api/admin/people` (secret key creates the account; rolled back if the membership fails); migration `admin_add_people` + pgTAP 007; Privacy v1.8 (the administrator may add your number); 7 unit tests. |
