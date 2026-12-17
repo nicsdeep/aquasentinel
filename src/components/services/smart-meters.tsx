@@ -150,6 +150,10 @@ function MeterDetail({ meter }: { meter: MeterRow }) {
   const { notify } = useToast();
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Set when the database finds the typed reading unusually high: the figures to show, and the confirmation. */
+  const [high, setHigh] = useState<{ used_m3: number; normal_m3_day: number; value: string } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [reason, setReason] = useState("");
   const { data } = useLive<{ reading_m3: number; read_at: string; source: string }[]>(meter.site_id, ["meter_readings"], async () => {
     const since = new Date(Date.now() - 15 * 864e5).toISOString();
     return must(await getSupabase()!.from("meter_readings").select("reading_m3, read_at, source").eq("meter_id", meter.meter_id)
@@ -158,15 +162,28 @@ function MeterDetail({ meter }: { meter: MeterRow }) {
   const days = data ? dailyUse(data, 14) : [];
   const last = data?.at(-1);
 
+  const confirming = !!high && high.value === value;
   async function record() {
+    if (confirming && (!confirmed || reason.trim().length < 5)) return;
     setBusy(true);
-    const { data: r, error } = await getSupabase()!.rpc("meter_reading_add", { p_meter: meter.meter_id, p_reading: Number(value) });
+    const { data: r, error } = await getSupabase()!.rpc("meter_reading_record", {
+      p_meter: meter.meter_id, p_reading: Number(value), p_confirm_reason: confirming ? reason.trim() : null,
+    });
     setBusy(false);
     if (error) return notify("error", "Could not reach the server. Try again.");
-    if (r === "reading_lower_than_last") return notify("error", "The reading is lower than the last one. Check the meter and try again.");
-    if (r !== "ok") return notify("error", "You cannot record readings on this water system.");
+    const res = r as { result: string; used_m3?: number; normal_m3_day?: number };
+    if (res.result === "unusually_high") {
+      setHigh({ used_m3: res.used_m3 ?? 0, normal_m3_day: res.normal_m3_day ?? 0, value });
+      setConfirmed(false);
+      setReason("");
+      return;
+    }
+    if (res.result === "reading_lower_than_last") return notify("error", "The reading is lower than the last one. Check the meter and try again.");
+    if (res.result === "invalid_reading") return notify("error", "Enter the number shown on the meter, in m³.");
+    if (res.result !== "ok") return notify("error", "You cannot record readings on this water system.");
     notify("success", "Reading recorded.");
     setValue("");
+    setHigh(null);
   }
 
   return (
@@ -202,7 +219,23 @@ function MeterDetail({ meter }: { meter: MeterRow }) {
             <input className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base tabular-nums" inputMode="decimal" type="number" step="0.001" min="0"
               value={value} onChange={(e) => setValue(e.target.value)} required />
           </label>
-          <Button type="submit" variant="secondary" loading={busy}>Record</Button>
+          <Button type="submit" variant="secondary" loading={busy} disabled={confirming && (!confirmed || reason.trim().length < 5)}>
+            {confirming ? "Record anyway" : "Record"}
+          </Button>
+          {confirming && high && (
+            <div role="alert" className="w-full rounded-xl border border-warn/30 bg-warn-soft p-3 text-sm">
+              <p className="flex gap-2 font-medium text-ink"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
+                This reading means {m3(high.used_m3)} used since the last reading. This meter normally uses about {m3(high.normal_m3_day)} a day. Please check the reading.</p>
+              <label className="mt-3 flex items-start gap-2">
+                <input type="checkbox" className="mt-1 size-4" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+                <span>I have checked, this reading is correct</span>
+              </label>
+              <label className="mt-2 block font-medium">Reason (recorded in the audit log)
+                <input className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base font-normal" value={reason}
+                  onChange={(e) => setReason(e.target.value)} placeholder="For example: burst pipe at the customer's home" maxLength={300} />
+              </label>
+            </div>
+          )}
         </form>
       )}
     </div>

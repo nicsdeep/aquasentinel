@@ -40,8 +40,9 @@ repair and pay for the service. It never replaces the system and never controls 
 | Trust & legal: privacy, terms, cookies and security pages (EN + SW), kept true to the system. | `/legal` | Verified |
 | Responsible use of resources: leak detection, protective pump-stop requests, estimated water lost and kept. | Reports → Water conservation and response | Verified logic; simulated readings |
 
-**Remaining gaps:** no independent data-protection review yet. A manual meter reading has no upper plausibility check,
-so a typing error would inflate that customer's bill; the reading is audited and visible.
+**Remaining gaps:** no independent data-protection review yet.
+**Closed (18 Dec):** a manual meter reading far above the meter's normal use is stopped; it is saved only with a confirmation
+and a reason, which are audited, so a typing error cannot silently inflate a bill.
 **Demonstration (1 min):** the incident page's "Automated actions" (request → controller confirms) → View as County
 (no customers or names) → Communications → Delivery history (Sent vs Delivered) → `/legal`.
 
@@ -123,7 +124,7 @@ downtime, repairs completed, water lost and collections.
   - The parts are planned for the Gate C monitoring unit (photos under the simulation): ESP32, ultrasonic level
     sensor, float switch, smart water meter, relay, ADS1115, GSM modem and LoRa.
 - SMS through Africa's Talking (sign-in codes, alerts, invitations). Delivery is confirmed by the provider's report.
-- **Tests** (local run, 18 Dec): 180 unit tests; 336 database assertions in 20 pgTAP files; smoke tests; end-to-end
+- **Tests** (local run, 18 Dec): 180 unit tests; 345 database assertions in 21 pgTAP files; smoke tests; end-to-end
   browser runs of every workflow (below). CI runs lint, types, tests, build, smoke, migration replay and RLS checks on
   every pull request.
 
