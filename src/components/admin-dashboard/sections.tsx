@@ -17,8 +17,8 @@ import { SITE_STATUS, TONE_CLASSES, type Tone } from "@/lib/status";
 import { cn } from "@/lib/cn";
 
 /** SVG cannot read CSS variables reliably; the charts mirror the water theme tokens (as-teal, accent). */
-const AQUA = "#00afce";
-const AQUA_INK = "#00738c";
+export const AQUA = "#00afce";
+export const AQUA_INK = "#00738c";
 const MUTED = "#cfdada";
 
 /** `cn` joins classes without merging, so a card's colours and padding are chosen once, never overridden. */
@@ -220,7 +220,7 @@ export function PumpSolar({ pump, solar, flow }: { pump?: number; solar?: number
 }
 
 /** Water supplied per hour or day, from the flow readings. Consumption is shown only once meters measure it. */
-export function SupplyChart({ supply, timezone = "Africa/Nairobi", height = 200 }: { supply: DashboardSummary["supply"]; timezone?: string; height?: number }) {
+export function SupplyChart({ supply, timezone = "Africa/Nairobi", height = 200, consumedToday = null }: { supply: DashboardSummary["supply"]; timezone?: string; height?: number; consumedToday?: number | null }) {
   const fmt = useMemo(() => new Intl.DateTimeFormat("en-KE", supply.bucket === "hour"
     ? { timeZone: timezone, hour: "2-digit", hour12: false }
     : { timeZone: timezone, weekday: supply.series.length <= 7 ? "short" : undefined, day: supply.series.length > 7 ? "numeric" : undefined, month: supply.series.length > 7 ? "short" : undefined }), [supply.bucket, supply.series.length, timezone]);
@@ -246,7 +246,8 @@ export function SupplyChart({ supply, timezone = "Africa/Nairobi", height = 200 
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
         <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: AQUA_INK }} aria-hidden /> Supplied ({supply.total_m3} m³)</span>
         <Link href="/smart-meters" className="inline-flex items-center gap-1.5 hover:underline">
-          <span className="size-2.5 rounded-sm border border-dashed border-ink-subtle" aria-hidden /> Consumed: not measured yet (no smart meters)
+          <span className="size-2.5 rounded-sm border border-dashed border-ink-subtle" aria-hidden />
+          {consumedToday == null ? "Consumed: not measured yet (no smart meters)" : `Consumed today (smart meters): ${consumedToday.toLocaleString("en-KE", { maximumFractionDigits: 1 })} m³`}
         </Link>
       </div>
     </div>

@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(33);
+-- The demonstration customers (metering_billing) are community contacts too; keep them out of these counts.
+update public.community_contacts set opted_out_at = now() where consent_source = 'Demonstration customer (simulated)';
 
 -- Fixtures --------------------------------------------------------------------------------------------------------
 \set site '5a1e0000-0000-4000-8000-000000000001'

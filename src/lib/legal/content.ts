@@ -29,8 +29,8 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "2.2";
-export const UPDATED: Record<Lang, string> = { en: "17 December 2026", sw: "17 Desemba 2026" };
+export const VERSION = "2.3";
+export const UPDATED: Record<Lang, string> = { en: "18 December 2026", sw: "18 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
   en: {
@@ -116,10 +116,13 @@ const PRIVACY_EN: LegalDoc = {
               ["In-app notifications sent to you, and whether you read, acknowledged or replied to them", "To show your notifications and keep the incident's history"],
               ["Phone notifications: if you turn them on, your browser's push address and keys", "To show alerts on your phone or computer. Turn them off at any time in Notifications; the address is deleted"],
               ["Community contacts without an account: name (optional), mobile number, water system, language and when and how they agreed", "Added by the site's team with the person's agreement, to send water service notices by SMS. Replying STOP (or ACHA) stops all messages at once"],
+              ["Water customers: name, account number, type (household, farm, water point, institution), zone or village, mobile number (optional) and whether they agreed to SMS", "To serve and bill the customer. Seen only by the water company or committee that serves them and the platform administrator, never by county oversight; the number is masked in lists"],
+              ["Meter readings and water use (meter number, reading, time, source)", "To measure water use, bill it, and spot unusually high use that may mean a leak"],
+              ["Bills and payments: period, readings, amount, amount paid, payment method, receipt number, masked M-Pesa number and the provider's reference", "To issue bills and receipts and keep the water system's accounts. Bills and receipts are sent to the customer by SMS if they agreed"],
             ],
           },
         },
-        { note: "We never collect national ID numbers, home locations, payment details, photos of people or sensitive personal data, and we never use your data for advertising." },
+        { note: "We never collect national ID numbers, home locations, M-Pesa PINs, bank or card details, photos of people or sensitive personal data, and we never use your data for advertising. On the demonstration water system, M-Pesa payments go to a simulated provider: no money moves." },
       ],
     },
     {
@@ -177,6 +180,8 @@ const PRIVACY_EN: LegalDoc = {
               ["SMS message log", "Up to 12 months", "Deleted"],
               ["In-app notifications", "Up to 12 months", "Deleted"],
               ["Community contact details", "While you agree to receive notices", "Deleted within 30 days of STOP or your request"],
+              ["Customer details and meter readings", "While you are a customer", "Deleted or anonymised within 30 days of your account closing, except bills and payments"],
+              ["Bills, payments and receipts", "Up to 5 years (the water system's accounts)", "Deleted"],
               ["Phone notification address", "While notifications are on", "Deleted at once when you turn them off"],
               ["Hosting providers' security logs", "A short period", "Deleted by the provider"],
             ],
@@ -279,10 +284,13 @@ const PRIVACY_SW: LegalDoc = {
               ["Arifa ndani ya programu ulizotumiwa, na kama ulizisoma, kuzikiri au kuzijibu", "Kuonyesha arifa zako na kuhifadhi historia ya tukio"],
               ["Arifa za simu: ukiziwasha, anwani ya push ya kivinjari chako na funguo zake", "Kuonyesha tahadhari kwenye simu au kompyuta yako. Zizime wakati wowote kwenye Arifa; anwani hufutwa"],
               ["Wanajamii wasio na akaunti: jina (si lazima), nambari ya simu, mfumo wa maji, lugha na lini na jinsi walivyokubali", "Huongezwa na timu ya eneo kwa idhini ya mtu huyo, ili kutuma taarifa za huduma ya maji kwa SMS. Kujibu ACHA (au STOP) husitisha ujumbe wote mara moja"],
+              ["Wateja wa maji: jina, nambari ya akaunti, aina (nyumba, shamba, kituo cha maji, taasisi), eneo au kijiji, nambari ya simu (si lazima) na kama walikubali SMS", "Kumhudumia mteja na kumtoza bili. Huonekana tu na kampuni ya maji au kamati inayomhudumia na msimamizi wa jukwaa, kamwe si usimamizi wa kaunti; nambari hufichwa kwenye orodha"],
+              ["Usomaji wa mita na matumizi ya maji (nambari ya mita, usomaji, wakati, chanzo)", "Kupima matumizi ya maji, kutoza bili, na kugundua matumizi ya juu yasiyo ya kawaida yanayoweza kuonyesha uvujaji"],
+              ["Bili na malipo: kipindi, usomaji, kiasi, kiasi kilicholipwa, njia ya malipo, nambari ya risiti, nambari ya M-Pesa iliyofichwa na kumbukumbu ya mtoa huduma", "Kutoa bili na risiti na kutunza hesabu za mfumo wa maji. Bili na risiti hutumwa kwa mteja kwa SMS ikiwa alikubali"],
             ],
           },
         },
-        { note: "Hatukusanyi kamwe nambari za vitambulisho, mahali unapoishi, maelezo ya malipo, picha za watu wala data binafsi nyeti, na hatutumii data yako kwa matangazo kamwe." },
+        { note: "Hatukusanyi kamwe nambari za vitambulisho, mahali unapoishi, PIN za M-Pesa, maelezo ya benki au kadi, picha za watu wala data binafsi nyeti, na hatutumii data yako kwa matangazo kamwe. Kwenye mfumo wa maji wa maonyesho, malipo ya M-Pesa huenda kwa mtoa huduma wa kuigiza: hakuna pesa inayohamishwa." },
       ],
     },
     {
@@ -340,6 +348,8 @@ const PRIVACY_SW: LegalDoc = {
               ["Kumbukumbu ya ujumbe wa SMS", "Hadi miezi 12", "Inafutwa"],
               ["Arifa ndani ya programu", "Hadi miezi 12", "Zinafutwa"],
               ["Maelezo ya mwanajamii", "Ukiendelea kukubali kupokea taarifa", "Yanafutwa ndani ya siku 30 baada ya ACHA au ombi lako"],
+              ["Maelezo ya mteja na usomaji wa mita", "Ukiwa mteja", "Yanafutwa au kufanywa yasikutambulishe ndani ya siku 30 baada ya akaunti kufungwa, isipokuwa bili na malipo"],
+              ["Bili, malipo na risiti", "Hadi miaka 5 (hesabu za mfumo wa maji)", "Zinafutwa"],
               ["Anwani ya arifa za simu", "Arifa zikiwa zimewashwa", "Inafutwa mara moja unapozizima"],
               ["Kumbukumbu za usalama za watoa huduma", "Muda mfupi", "Zinafutwa na mtoa huduma"],
             ],

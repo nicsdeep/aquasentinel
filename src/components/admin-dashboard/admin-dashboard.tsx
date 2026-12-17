@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell, Building2, ChartColumn, ChevronDown, CircleCheck, CircleDashed, Droplets, Eye, Gauge, Landmark, MessageCircle,
-  Network, ReceiptText, ShieldCheck, TriangleAlert, UserRound, Users, Wallet, Wrench, type LucideIcon,
+  Network, ShieldCheck, TriangleAlert, UserRound, Users, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 import { WorkspaceSwitch } from "@/components/admin/workspace-switch";
 import { SiteNextAction } from "@/components/operator-home/operator-home";
 import { useAdminScope } from "@/lib/auth/admin-scope";
 import { must, useLive } from "@/lib/comms/use-live";
+import { collectionRate, kes, m3, type BillingSummary } from "@/lib/billing/format";
 import { RANGES, healthChain, insights, parseRange, type DashboardSummary, type Range } from "@/lib/dashboard/summary";
 import { SITE_STATUS, TONE_CLASSES } from "@/lib/status";
 import { getSupabase } from "@/lib/supabase/client";
@@ -60,6 +61,11 @@ export function AdminDashboard({ variant }: { variant: DashboardVariant }) {
     if (result.error) throw new Error(result.error);
     return result;
   });
+  const systemIds = (data?.systems ?? []).map((x) => x.site_id).join(",");
+  const { data: billing } = useLive<BillingSummary | null>(site, ["customers", "meters", "bills", "payments"], async () => {
+    if (!systemIds) return null;
+    return must<BillingSummary | null>(await getSupabase()!.rpc("billing_summary", { p_sites: systemIds.split(",") }));
+  }, systemIds);
   // A new period reloads at once (a new scope remounts this component, so no earlier scope's data is ever shown).
   const first = useRef(true);
   useEffect(() => {
@@ -77,7 +83,7 @@ export function AdminDashboard({ variant }: { variant: DashboardVariant }) {
   if (!data) {
     return <div className="mx-auto max-w-[88rem] space-y-5">{head}{failed ? <LoadError onRetry={() => void reload()} /> : <LoadingGrid />}</div>;
   }
-  const props: ViewProps = { s: data, now, focus: scope.focusSite, reload };
+  const props: ViewProps = { s: data, b: billing ?? null, now, focus: scope.focusSite, reload };
   return (
     <div className={cn("mx-auto max-w-[88rem] space-y-4 transition-opacity", stale && "opacity-60")} aria-busy={!!stale}>
       {head}
@@ -101,10 +107,30 @@ const HEADERS: Record<DashboardVariant, (org: string, system: string) => { title
   site: () => ({ title: "Dashboard", subtitle: "System overview, key indicators and recent activity." }),
 };
 
-interface ViewProps { s: DashboardSummary; now: number; focus: (id: string | null) => void; reload: () => Promise<void> }
+interface ViewProps { s: DashboardSummary; b: BillingSummary | null; now: number; focus: (id: string | null) => void; reload: () => Promise<void> }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const orgCount = (s: DashboardSummary, kind: "county" | "company" | "committee") => s.platform?.organisations.find((o) => o.kind === kind);
+
+/** Customers, meters and collections from `billing_summary`; "Not set up yet" only where there is no data source. */
+function CustomersTile({ b, label = "Customers" }: { b: BillingSummary | null; label?: string }) {
+  if (!b || !b.customers) return <NotSetUpTile icon={UserRound} label={label} href="/customers" why="No customers registered yet" />;
+  return <KpiTile icon={UserRound} label={label} value={b.customers} sub={`${b.meters} meters${b.customers_new_month ? ` · ${b.customers_new_month} new this month` : ""}`} href="/customers" />;
+}
+function RevenueTile({ b, label = "Revenue collected" }: { b: BillingSummary | null; label?: string }) {
+  if (!b || !b.last_month) return <NotSetUpTile icon={Wallet} label={label} href="/billing" why="No bills issued yet" />;
+  const rate = collectionRate(b.last_month.billed, b.last_month.collected);
+  return <KpiTile icon={Wallet} label={label} value={kes(b.last_month.collected)} sub={`${rate ?? 0}% of ${kes(b.last_month.billed)} billed · ${b.last_month.month}`} href="/billing" tone={rate != null && rate >= 80 ? "ok" : "warn"} />;
+}
+function MetersTile({ b }: { b: BillingSummary | null }) {
+  if (!b || !b.meters) return <NotSetUpTile icon={Gauge} label="Active meters" href="/smart-meters" why="No meters registered yet" />;
+  return <KpiTile icon={Gauge} label="Active meters" value={b.meters} sub={b.higher ? `${b.higher} using more than usual` : "All within their usual use"} href="/smart-meters" tone={b.higher ? "warn" : "info"} />;
+}
+function ConsumptionTile({ b }: { b: BillingSummary | null }) {
+  if (!b || !b.meters) return <ConsumptionTile b={b} />;
+  const top = b.by_zone[0];
+  return <KpiTile icon={Droplets} label="Water consumed today" value={m3(b.today_m3)} sub={top ? `Most in ${top.zone} (${m3(top.m3)})` : "From smart meters"} href="/smart-meters" />;
+}
 
 /** View as (Super administrator), in the console header as in the owner's mockup; the same list as the account menu. */
 function ViewAs() {
@@ -158,7 +184,7 @@ function AlertsStrip({ s }: { s: DashboardSummary }) {
   );
 }
 
-function SuperView({ s, now, focus, reload }: ViewProps) {
+function SuperView({ s, b, now, focus, reload }: ViewProps) {
   const counties = orgCount(s, "county"), companies = orgCount(s, "company"), committees = orgCount(s, "committee");
   const perf: { label: string; icon: LucideIcon; done: number; total: number; unit: string }[] = [
     { label: "Counties", icon: Landmark, done: counties?.with_systems ?? 0, total: counties?.total ?? 0, unit: "with water systems" },
@@ -179,14 +205,14 @@ function SuperView({ s, now, focus, reload }: ViewProps) {
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5"><CoverageMap mapClass="h-80" systems={s.systems} canEdit onFocus={focus} onSaved={() => void reload()} /></div>
         <Panel title="Water supply & consumption" icon={Droplets} action={{ href: "/reports", label: "Reports" }} className="lg:col-span-4">
-          <SupplyChart supply={s.supply} />
+          <SupplyChart supply={s.supply} consumedToday={b?.meters ? b.today_m3 : null} />
         </Panel>
         <Panel title="System health" icon={Gauge} className="lg:col-span-3"><HealthRing health={s.health} /></Panel>
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:col-span-7">
-          <NotSetUpTile icon={Wallet} label="Revenue overview" href="/billing" why="Opens with Billing & payments" />
-          <NotSetUpTile icon={UserRound} label="Customers & communities" href="/customers" why="Opens with Customers" />
+          <RevenueTile b={b} label="Revenue overview" />
+          <CustomersTile b={b} label="Customers & communities" />
           <Panel title="Organisation performance" icon={ChartColumn} action={{ href: "/organisations", label: "Organisations" }} className="sm:col-span-2">
             <ul className="space-y-3">
               {perf.map((p) => {
@@ -221,7 +247,7 @@ function SuperView({ s, now, focus, reload }: ViewProps) {
 }
 
 /** County oversight: water-system status, readings and incidents only; never names, contacts, messages or the audit log. */
-function CountyView({ s, now, focus, reload }: ViewProps) {
+function CountyView({ s, b, now, focus, reload }: ViewProps) {
   const reliability = s.health.total ? Math.round((s.health.normal / s.health.total) * 100) : null;
   return (
     <>
@@ -234,7 +260,7 @@ function CountyView({ s, now, focus, reload }: ViewProps) {
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5"><CoverageMap title="County water coverage" systems={s.systems} canEdit={false} onFocus={focus} onSaved={() => void reload()} /></div>
-        <Panel title="Water supply trend" icon={Droplets} action={{ href: "/reports", label: "Reports" }} className="lg:col-span-4"><SupplyChart supply={s.supply} /></Panel>
+        <Panel title="Water supply trend" icon={Droplets} action={{ href: "/reports", label: "Reports" }} className="lg:col-span-4"><SupplyChart supply={s.supply} consumedToday={b?.meters ? b.today_m3 : null} /></Panel>
         <Panel title="Service availability" icon={Gauge} className="lg:col-span-3">
           <Ring value={s.health.normal} total={s.health.total} caption="On service" rows={[
             { label: "Operational", count: s.health.normal, tone: "ok", icon: CircleCheck },
@@ -257,26 +283,26 @@ function CountyView({ s, now, focus, reload }: ViewProps) {
   );
 }
 
-function CompanyView({ s, now, focus }: ViewProps) {
+function CompanyView({ s, b, now, focus }: ViewProps) {
   return (
     <>
       {s.incidents.list[0] && <PriorityAlert incident={s.incidents.list[0]} now={now} />}
       <div className="grid gap-3 min-[420px]:grid-cols-2 lg:grid-cols-5">
         <KpiTile icon={Droplets} label="Total production" value={`${s.supply.total_m3} m³`} sub="From flow readings" href="/reports" />
         <NotSetUpTile icon={Network} label="Total distributed" href="/infrastructure" why="Needs an outlet flow sensor" />
-        <NotSetUpTile icon={UserRound} label="Customers" href="/customers" why="Opens with Customers" />
-        <NotSetUpTile icon={Gauge} label="Active meters" href="/smart-meters" why="Opens with Smart meters" />
+        <CustomersTile b={b} />
+        <MetersTile b={b} />
         <NotSetUpTile icon={Droplets} label="Non-revenue water" href="/billing" why="Needs meters and billing" />
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
-        <Panel title="Production and distribution" icon={ChartColumn} action={{ href: "/reports", label: "View details" }} className="lg:col-span-5"><SupplyChart supply={s.supply} /></Panel>
+        <Panel title="Production and distribution" icon={ChartColumn} action={{ href: "/reports", label: "View details" }} className="lg:col-span-5"><SupplyChart supply={s.supply} consumedToday={b?.meters ? b.today_m3 : null} /></Panel>
         <Panel title={`Assigned water systems (${s.systems.length})`} icon={Network} className="lg:col-span-4"><SystemsList systems={s.systems} now={now} onFocus={focus} /></Panel>
         <Panel title="Water supply status" icon={Gauge} className="lg:col-span-3"><HealthRing health={s.health} /></Panel>
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:col-span-7">
-          <NotSetUpTile icon={ReceiptText} label="Billing and collection" href="/billing" why="Opens with Billing & payments" />
-          <NotSetUpTile icon={Droplets} label="Water consumption" href="/smart-meters" why="Needs smart meters" />
+          <RevenueTile b={b} label="Billing and collection" />
+          <ConsumptionTile b={b} />
         </div>
         <Panel title="Maintenance" icon={Wrench} action={{ href: "/maintenance", label: "View tasks" }} className="lg:col-span-5">
           <StatTriple items={[
@@ -311,7 +337,7 @@ function primary(s: DashboardSummary) {
   };
 }
 
-function CommitteeView({ s, now, focus }: ViewProps) {
+function CommitteeView({ s, b, now, focus }: ViewProps) {
   const p = primary(s);
   const tank = p.value("tank_level");
   const flow = p.value("flow_rate");
@@ -332,11 +358,11 @@ function CommitteeView({ s, now, focus }: ViewProps) {
         <KpiTile icon={Droplets} label="Source (intake)" value={flow ? `${flow.value.toFixed(1)} m³/h` : "–"} sub={flow ? "Flow from the intake" : "No recent reading"} href="/infrastructure" />
         <KpiTile icon={Gauge} label="Storage tank" value={tank ? `${Math.round(tank.value)}%` : "–"} sub={tank ? "Of capacity" : "No recent reading"} href="/infrastructure"
           tone={tank && tank.value < 20 ? "crit" : "info"} />
-        <NotSetUpTile icon={Users} label="Households served" href="/customers" why="Opens with Customers" />
+        <CustomersTile b={b} label="Customers served" />
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
-        <Panel title="Water supply & use" icon={ChartColumn} action={{ href: "/reports", label: "View details" }} className="lg:col-span-5"><SupplyChart supply={s.supply} /></Panel>
-        <div className="min-w-0 lg:col-span-3"><NotSetUpTile icon={Wallet} label="Collections" href="/billing" why="Opens with Billing & payments" /></div>
+        <Panel title="Water supply & use" icon={ChartColumn} action={{ href: "/reports", label: "View details" }} className="lg:col-span-5"><SupplyChart supply={s.supply} consumedToday={b?.meters ? b.today_m3 : null} /></Panel>
+        <div className="min-w-0 lg:col-span-3"><RevenueTile b={b} label="Collections" /></div>
         <Panel title={`Open incidents (${s.incidents.active})`} icon={TriangleAlert} action={{ href: "/alerts", label: "View all" }} className="lg:col-span-4">
           <IncidentList list={s.incidents.list.slice(0, 2)} now={now} showSite={s.systems.length > 1} />
           <Link href="/maintenance" className="mt-2 flex min-h-12 items-center gap-3 rounded-2xl bg-surface-muted px-3">
@@ -382,7 +408,7 @@ function KeyRow({ icon: Icon, label, value, sub, href, muted = false }: {
 }
 
 /** One water system in an administrator's focus ("System overview" mockup). The next action keeps Operator Home's actions. */
-function SystemView({ s, now }: ViewProps) {
+function SystemView({ s, b, now }: ViewProps) {
   const p = primary(s);
   const tank = p.value("tank_level");
   return (
@@ -398,11 +424,11 @@ function SystemView({ s, now }: ViewProps) {
       </div>
       <SystemMap system={p.sys} />
       <div className="grid gap-4 lg:grid-cols-12">
-        <Panel title="Water supply & consumption" icon={Droplets} action={{ href: "/reports", label: "Reports" }} className="lg:col-span-7"><SupplyChart supply={s.supply} /></Panel>
+        <Panel title="Water supply & consumption" icon={Droplets} action={{ href: "/reports", label: "Reports" }} className="lg:col-span-7"><SupplyChart supply={s.supply} consumedToday={b?.meters ? b.today_m3 : null} /></Panel>
         <section className={cn(panel, "min-w-0 lg:col-span-5")} aria-label="Key figures">
           <ul className="divide-y divide-line">
-            <KeyRow icon={UserRound} label="Customers" value="Not set up yet" href="/customers" muted />
-            <KeyRow icon={Wallet} label="Revenue collected" value="Not set up yet" href="/billing" muted />
+            <KeyRow icon={UserRound} label="Customers" value={b?.customers ? `${b.customers}` : "Not set up yet"} sub={b?.customers ? `${b.meters} meters · ${m3(b.today_m3)} used today` : undefined} href="/customers" muted={!b?.customers} />
+            <KeyRow icon={Wallet} label="Revenue collected" value={b?.last_month ? kes(b.last_month.collected) : "Not set up yet"} sub={b?.last_month ? `${collectionRate(b.last_month.billed, b.last_month.collected) ?? 0}% of ${kes(b.last_month.billed)} billed · ${b.last_month.month}` : undefined} href="/billing" muted={!b?.last_month} />
             <KeyRow icon={Wrench} label="Active maintenance" value={`${s.maintenance.in_progress + s.maintenance.awaiting}`}
               sub={`${s.maintenance.in_progress} in progress · ${s.maintenance.awaiting} awaiting a technician`} href="/maintenance" />
             {s.communications && (
@@ -422,7 +448,7 @@ function SystemView({ s, now }: ViewProps) {
 }
 
 /** A site administrator's or committee member's own water system ("Dashboard" mockup). */
-function SiteView({ s, now }: ViewProps) {
+function SiteView({ s, b, now }: ViewProps) {
   const p = primary(s);
   const tank = p.value("tank_level");
   const meta = p.sys ? SITE_STATUS[p.sys.status] : null;
@@ -430,8 +456,8 @@ function SiteView({ s, now }: ViewProps) {
     <>
       <div className="grid gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <KpiTile icon={Droplets} label="Water system" value={meta?.label ?? "–"} sub={p.sys?.name} href="/water-systems" tone={meta?.tone ?? "info"} />
-        <NotSetUpTile icon={UserRound} label="Customers" href="/customers" why="Opens with Customers" />
-        <NotSetUpTile icon={ReceiptText} label="Revenue collected" href="/billing" why="Opens with Billing & payments" />
+        <CustomersTile b={b} />
+        <RevenueTile b={b} />
         <KpiTile icon={Wrench} label="Active maintenance" value={s.maintenance.in_progress + s.maintenance.awaiting}
           sub={`${s.maintenance.in_progress} in progress · ${s.maintenance.awaiting} waiting`} href="/maintenance" />
       </div>
@@ -441,7 +467,7 @@ function SiteView({ s, now }: ViewProps) {
       </div>
       <SystemMap system={p.sys} />
       <div className="grid gap-4 lg:grid-cols-12">
-        <Panel title="Water supply & consumption" icon={Droplets} action={{ href: "/reports", label: "View reports" }} className="lg:col-span-5"><SupplyChart supply={s.supply} /></Panel>
+        <Panel title="Water supply & consumption" icon={Droplets} action={{ href: "/reports", label: "View reports" }} className="lg:col-span-5"><SupplyChart supply={s.supply} consumedToday={b?.meters ? b.today_m3 : null} /></Panel>
         <Panel title="Storage level" icon={Gauge} className="lg:col-span-4">
           <StorageGauge level={tank?.value ?? null} pctPerHour={p.storage?.pct_per_hour ?? null} readings={p.storage?.readings ?? 0} measuredAt={tank?.measured_at} now={now} />
         </Panel>
@@ -450,7 +476,7 @@ function SiteView({ s, now }: ViewProps) {
         </Panel>
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-4"><NotSetUpTile icon={Gauge} label="Smart meters" href="/smart-meters" why="Opens with Smart meters" /></div>
+        <div className="min-w-0 lg:col-span-4"><MetersTile b={b} /></div>
         {s.communications && (
           <Panel title="Communications" icon={MessageCircle} action={{ href: "/communications", label: "View inbox" }} className="lg:col-span-4"><CommsStats c={s.communications} /></Panel>
         )}

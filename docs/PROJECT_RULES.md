@@ -15,6 +15,13 @@ County administrator (read-only oversight of linked water systems, no customer o
 administrator and Water committee administrator. Access follows explicit organisation-to-water-system links enforced in
 the database. This organises who oversees each system; it does not widen AquaSentinel beyond monitoring and maintenance.
 
+**Scope extension (owner decision, 18 Dec 2026, brief "Final system completion"):** the platform covers the whole
+water-service lifecycle: customers, smart meters, consumption, monthly bills at a flat tariff (KSh 100 per m³, editable)
+and payments with receipts. Payments: on demonstration sites a labelled **simulated M-Pesa** provider confirms requests
+(no money moves, never shown as real settlement); real sites record cash only until a real payment provider is approved,
+paid for and configured. Customer, meter and billing records are for the serving water company or committee only, never
+county oversight.
+
 ## 2. The eight KRCS judging criteria are mandatory acceptance gates
 
 | Official criterion | Required project evidence |
