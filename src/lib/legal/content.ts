@@ -29,7 +29,7 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "2.1";
+export const VERSION = "2.2";
 export const UPDATED: Record<Lang, string> = { en: "17 December 2026", sw: "17 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
@@ -111,6 +111,7 @@ const PRIVACY_EN: LegalDoc = {
               ["Language (English or Kiswahili)", "To send SMS alerts in your language"],
               ["Activity records: what you did on an incident, when, and by web or SMS", "Accountability and the water system's maintenance history"],
               ["Reports and notes you write", "To describe faults and repairs. Please don't include other people's personal details"],
+              ["Photos of a fault or a repair that the team adds to an incident, with who added them and when", "Evidence for the repair record. Stored privately: only that water system's team and its administrators can open them, through links that expire after an hour. Please photograph the equipment, not people"],
               ["SMS messages sent to you and your replies, with a masked number", "Delivery records and the incident's history"],
               ["In-app notifications sent to you, and whether you read, acknowledged or replied to them", "To show your notifications and keep the incident's history"],
               ["Phone notifications: if you turn them on, your browser's push address and keys", "To show alerts on your phone or computer. Turn them off at any time in Notifications; the address is deleted"],
@@ -172,7 +173,7 @@ const PRIVACY_EN: LegalDoc = {
             head: ["Data", "Kept for", "Then"],
             rows: [
               ["Account details and phone number", "While you are a team member", "Deleted or anonymised within 30 days of us being told you left"],
-              ["Incident and maintenance records", "Up to 5 years (the water system's repair history)", "Your name is replaced with your role after you leave; deleted after 5 years"],
+              ["Incident and maintenance records, including incident photos", "Up to 5 years (the water system's repair history)", "Your name is replaced with your role after you leave; deleted after 5 years"],
               ["SMS message log", "Up to 12 months", "Deleted"],
               ["In-app notifications", "Up to 12 months", "Deleted"],
               ["Community contact details", "While you agree to receive notices", "Deleted within 30 days of STOP or your request"],
@@ -273,6 +274,7 @@ const PRIVACY_SW: LegalDoc = {
               ["Lugha (Kiingereza au Kiswahili)", "Kutuma tahadhari za SMS kwa lugha yako"],
               ["Kumbukumbu za shughuli: ulichofanya kwenye tukio, lini, na kwa tovuti au SMS", "Uwajibikaji na historia ya matengenezo ya mfumo wa maji"],
               ["Ripoti na maelezo unayoandika", "Kueleza hitilafu na matengenezo. Tafadhali usiandike maelezo binafsi ya watu wengine"],
+              ["Picha za hitilafu au matengenezo ambazo timu huongeza kwenye tukio, pamoja na nani aliziongeza na lini", "Ushahidi wa kumbukumbu ya matengenezo. Huhifadhiwa kwa faragha: timu ya mfumo huo wa maji na wasimamizi wake tu ndio wanaoweza kuzifungua, kupitia viungo vinavyoisha baada ya saa moja. Tafadhali piga picha vifaa, si watu"],
               ["Ujumbe wa SMS uliotumiwa na majibu yako, pamoja na nambari iliyofichwa sehemu", "Kumbukumbu za kufikishwa na historia ya tukio"],
               ["Arifa ndani ya programu ulizotumiwa, na kama ulizisoma, kuzikiri au kuzijibu", "Kuonyesha arifa zako na kuhifadhi historia ya tukio"],
               ["Arifa za simu: ukiziwasha, anwani ya push ya kivinjari chako na funguo zake", "Kuonyesha tahadhari kwenye simu au kompyuta yako. Zizime wakati wowote kwenye Arifa; anwani hufutwa"],
@@ -334,7 +336,7 @@ const PRIVACY_SW: LegalDoc = {
             head: ["Data", "Inahifadhiwa kwa", "Kisha"],
             rows: [
               ["Maelezo ya akaunti na nambari ya simu", "Ukiwa mwanatimu", "Inafutwa au kufanywa isikutambulishe ndani ya siku 30 tangu tujulishwe umeondoka"],
-              ["Kumbukumbu za matukio na matengenezo", "Hadi miaka 5 (historia ya matengenezo ya mfumo wa maji)", "Jina lako hubadilishwa kuwa wadhifa wako ukiondoka; hufutwa baada ya miaka 5"],
+              ["Kumbukumbu za matukio na matengenezo, pamoja na picha za matukio", "Hadi miaka 5 (historia ya matengenezo ya mfumo wa maji)", "Jina lako hubadilishwa kuwa wadhifa wako ukiondoka; hufutwa baada ya miaka 5"],
               ["Kumbukumbu ya ujumbe wa SMS", "Hadi miezi 12", "Inafutwa"],
               ["Arifa ndani ya programu", "Hadi miezi 12", "Zinafutwa"],
               ["Maelezo ya mwanajamii", "Ukiendelea kukubali kupokea taarifa", "Yanafutwa ndani ya siku 30 baada ya ACHA au ombi lako"],

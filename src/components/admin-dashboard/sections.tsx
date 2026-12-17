@@ -121,7 +121,7 @@ export function PriorityAlert({ incident, now, compact = false }: { incident?: I
   }
   const crit = incident.severity === "needs_attention";
   return (
-    <Link href="/alerts" className={cn(card, "group flex items-center gap-4 p-5", crit ? "border-crit/30 bg-crit-soft/60" : "border-warn/30 bg-warn-soft/60")}>
+    <Link href={`/alerts/${incident.reference.toLowerCase()}`} className={cn(card, "group flex items-center gap-4 p-5", crit ? "border-crit/30 bg-crit-soft/60" : "border-warn/30 bg-warn-soft/60")}>
       {crit ? <OctagonAlert className="size-8 shrink-0 text-crit" aria-hidden /> : <TriangleAlert className="size-8 shrink-0 text-warn" aria-hidden />}
       <div className="min-w-0 flex-1">
         {!compact && <p className={cn("text-sm font-semibold", crit ? "text-crit" : "text-warn")}>Priority alert</p>}
@@ -338,7 +338,7 @@ export function IncidentList({ list, now, showSite = true }: { list: IncidentRow
     <ul className="divide-y divide-line">
       {list.map((i) => (
         <li key={i.id}>
-          <Link href="/alerts" className="flex min-h-14 items-center gap-3 rounded-xl px-1 py-2 hover:bg-surface-muted">
+          <Link href={`/alerts/${i.reference.toLowerCase()}`} className="flex min-h-14 items-center gap-3 rounded-xl px-1 py-2 hover:bg-surface-muted">
             {i.severity === "needs_attention" ? <OctagonAlert className="size-5 shrink-0 text-crit" aria-hidden /> : <TriangleAlert className="size-5 shrink-0 text-warn" aria-hidden />}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-ink">{i.title}{showSite ? ` – ${i.site_name}` : ""}</span>

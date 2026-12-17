@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import type { Role } from "@/lib/auth/session";
-import type { IncidentDetail, Technician } from "@/lib/data/use-incident";
 import type { Outcome } from "@/lib/data/types";
-import { OUTCOME_LABEL, resultMessage } from "@/lib/incidents";
+import { OUTCOME_LABEL, resultMessage, type IncidentPageData } from "@/lib/incidents";
 import { getSupabase } from "@/lib/supabase/client";
 
 type Modal = "assign" | "work" | "verify" | "close" | null;
+export interface Technician { user_id: string; full_name: string }
 
 const field = "mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base";
 
@@ -25,12 +25,15 @@ export function IncidentActions({
   userId,
   technicians,
   onDone,
+  extra,
 }: {
-  incident: IncidentDetail;
+  incident: IncidentPageData["incident"];
   role: Role;
   userId: string;
   technicians: Technician[];
   onDone: () => void;
+  /** Further secondary actions shown in the same row (e.g. Add evidence). */
+  extra?: React.ReactNode;
 }) {
   const { notify } = useToast();
   const [modal, setModal] = useState<Modal>(null);
@@ -83,10 +86,11 @@ export function IncidentActions({
     onDone();
   }
 
-  if (s === "closed") return null;
+  if (s === "closed") return extra ? <div className="flex flex-wrap gap-2">{extra}</div> : null;
 
   return (
     <div className="flex flex-wrap gap-2">
+      {extra}
       {s === "open" && (
         <Button variant={v("ack")} onClick={() => call("incident_acknowledge", { p_incident: incident.id }, `${incident.reference} acknowledged.`)} loading={busy}>
           <CircleCheck className="size-4" aria-hidden />
@@ -108,7 +112,7 @@ export function IncidentActions({
       {((role === "technician" && mine) || role === "admin") && (
         <Button variant={v("work")} onClick={openWork} disabled={busy}>
           <ClipboardList className="size-4" aria-hidden />
-          {incident.diagnosis ? "Update work record" : "Record findings and repair"}
+          {incident.diagnosis ? "Update progress" : "Record findings and repair"}
         </Button>
       )}
       {active && (role === "technician" || role === "admin") && (
@@ -119,7 +123,7 @@ export function IncidentActions({
       )}
       {manager && (
         <Button variant={s === "recovered" ? v("close") : "ghost"} onClick={openClose} disabled={busy}>
-          {s === "recovered" ? "Close incident" : "Close as false alarm"}
+          {s === "recovered" ? "Mark as resolved" : "Close as false alarm"}
         </Button>
       )}
 

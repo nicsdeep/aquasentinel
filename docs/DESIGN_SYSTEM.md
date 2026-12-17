@@ -178,6 +178,15 @@ headings and generous space. It replaces the earlier teal sidebar, header illust
       "Not set up yet" tiles in muted ink; status always icon + word; charts in the accent/teal tokens; the map in a
       16 px-radius frame with the map/satellite switch and full screen; one orange action per screen (the next-action
       card, or "Record a location" stays secondary). Phones stack tiles in one column below 420 px.
+    - **incident page** (17 Dec 2026, owner's mockup; `src/components/incidents/incident-page.tsx`, `/alerts/<reference>`):
+      breadcrumb (ChevronLeft "Alerts & incidents" › Incident details); a tinted header card (crit/warn while active,
+      ok once water is restored) with the serif title, reference · asset · detection time and a status pill; status,
+      estimated water loss and priority tiles; reading tiles in L/min, bar and % (change against the pre-alert level as
+      a small pill); the inlet/outlet flow chart (teal pumped in, red arriving, dashed detection line); "Where it is":
+      the asset schematic from the records (affected asset in crit, dashed pipe) plus the shared map only where a
+      location is recorded; Automated actions, Response team, Evidence (private photos) and Notifications cards; a
+      stage timeline (green done, red ring current, grey pending); the actions row with one orange next step; Why
+      this alert and History. Simulated controllers and unsurveyed layouts say so in a quiet line.
     - **search** across open alerts, recent incidents, screens and actions (every result opens something real);
     - *Welcome Name* and a **role chip** in sentence case: the administrator category (e.g. "Super administrator") or
       the site role;

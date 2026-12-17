@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, CircleCheck, Megaphone, OctagonAlert, TriangleAlert, UserRound } from "lucide-react";
 import { useShell } from "@/components/shell/shell-context";
@@ -199,7 +200,8 @@ function NextAction({ data, incident, role, readOnly, userId, now, onDone }: {
           <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{action ? "Do this next" : "In progress"}</p>
           <h2 className="mt-1 text-lg font-semibold text-ink">{i.title}</h2>
           <p className="mt-1 text-sm text-ink-muted">
-            {i.reference} · {STATUS_LABEL[i.status]} · detected {formatAge(secondsSince(i.detected_at, now))}
+            {i.reference} · {STATUS_LABEL[i.status]} · detected {formatAge(secondsSince(i.detected_at, now))} ·{" "}
+            <Link href={`/alerts/${i.reference.toLowerCase()}`} className="font-semibold text-accent hover:underline">Incident details</Link>
           </p>
           <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-ink">
             <UserRound className="size-4 text-ink-subtle" aria-hidden />

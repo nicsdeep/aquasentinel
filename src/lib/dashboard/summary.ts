@@ -230,6 +230,10 @@ export function activityLabel(action: string): string {
     view_as_started: "View as started",
     view_as_ended: "View as ended",
     site_location_set: "Location recorded",
+    control_requested: "Pump request sent to the controller",
+    control_confirmed: "Controller confirmed the pump request",
+    control_expired: "Pump request not confirmed",
+    evidence_added: "Photo added",
     contact_added: "Community contact added",
     contact_updated: "Community contact updated",
     opted_out: "Contact stopped messages",
@@ -246,7 +250,7 @@ export function activityLabel(action: string): string {
 
 /** Where an activity row leads (a real screen, or the module's Coming soon page). */
 export function activityHref(row: ActivityRow): string {
-  if (row.entity === "incident") return "/alerts";
+  if (row.entity === "incident") return row.entity_id ? `/alerts/${row.entity_id}` : "/alerts";
   if (row.entity === "organisation") return "/organisations";
   if (row.entity === "profile") return "/users";
   if (row.entity === "community_contacts") return "/communications/announcements";
