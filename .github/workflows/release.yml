@@ -69,7 +69,7 @@ jobs:
       - name: Deploy to Vercel (production)
         id: deploy
         run: |
-          url="$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}")"
+          url="$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}")"
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - run: npx playwright install --with-deps chromium
