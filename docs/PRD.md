@@ -226,6 +226,8 @@ the session and returns to `/sign-in`; Back does not reopen the app.
   acknowledged, assigned, flow restored, closed); technicians when assigned (then restored and closed for their job);
   committee on opened and flow restored. In the app, by SMS and push. Real people on the demonstration site get real SMS;
   demo accounts and community contacts there are recorded only.
+- **Faults that come back** (17 Dec): a fault after "flow restored" but before closing reopens the same incident and
+  alerts again; each new recovery is announced again (never twice for the same event).
 - **Not yet verified live:** inbound replies and push need the owner's Vercel and Africa's Talking settings (§7).
 
 **Platform admin (owner only):**
@@ -339,6 +341,9 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   queued), `_notify_incident`, `_acknowledge` (new event `incident_acknowledged`), `_assign`, `_mark_recovered`, `_close`
   (audiences above; the assigned technician only). New template rows (acknowledged; administrator wording for assigned
   and restored); administrator and operator rows gain SMS only where they still hold the original wording.
+- **Fault recurrence** (`20261217020000_fault_recurrence_alerts.sql`, 17 Dec 2026, expand-only; pgTAP 012): redefines
+  `_evaluate_rules` (a recovered incident whose fault returns is reopened, audited `recurred`, alerted again) and
+  `_mark_recovered` (each recovery has its own dedupe key).
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
   `maintenance_history`, `site_status`. New read needs are met with views first.
 - **OTP hardening** (`20261215003929_auth_otp_hardening.sql`, 15 Dec 2026): trigger `on_auth_user_phone_verified`
@@ -431,6 +436,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 17 Dec 2026 | #70 | Fault recurrence (owner's report: three pump faults on the "recovered" AS-0019 notified nobody): a fault that returns before the incident is closed reopens the same incident (still one per rule), is audited `recurred` and alerts again (administrators, owner/operator, committee, assigned technician); every recovery is announced again. Each recurrence/recovery has its own dedupe key (its sequence number). Migration `fault_recurrence_alerts`; pgTAP 012. |
 | 17 Dec 2026 | #69 | Unified administration foundation: four administrator categories; migration `organisations` (3 tables, isolation policies, audited View as and management RPCs, simulated demo county and committee) + pgTAP 011 (24 assertions); one dynamic dashboard (scope overview or Operator Home for a focused system); scope chip; category sidebar (`visibleModule`); View as with organisations, audited start/exit; Organisations page; unit tests for the resolver, the sidebar and one dashboard route; doctrine, PROJECT_RULES scope note. |
 | 17 Dec 2026 | #68 | Invitations: Africa's Talking's own refusal status (e.g. `UserInBlacklist`) is kept in the audit log (`invitation_failed`, outcome `sms_failed: <status>`) and the server log (never the number); Add user reports the account and the invitation separately ("… added successfully. SMS invitation failed: <plain reason>. You can resend the invitation from Users."); Resend invitation shows the same plain reason. No database change. |
 | 17 Dec 2026 | #67 | Alert routing by role (owner's choices): administrators and owner/operator on every incident change by app, SMS and push; technicians when assigned; committee on opened and flow restored; new "acknowledged" follow-up; messages with site, status and next action. Real SMS for real people on the demonstration site (demo accounts and contacts recorded only). Migration `alert_routing_real_sms`; pgTAP 010 updated. |
