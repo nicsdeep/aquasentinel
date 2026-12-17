@@ -53,6 +53,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 18 Dec 2026 | **Presentation completion** (owner's brief "Final system completion", answers in chat): every sidebar module built; the demonstration map anchored on the OpenStreetMap Ngomano point with an illustrative layout said once ("not surveyed"); **billing at a flat KSh 100 per m³** (editable) with a **simulated M-Pesa** provider and receipts on demonstration sites only (never shown as real settlement; real sites record cash until a real provider is approved); insights stay deterministic rules titled "Insights" (Lightbulb), no AI claim. |
 | 18 Dec 2026 | **No "not surveyed" line under the map** (owner's request: "when presenting I will later say it's a simulation"). The demonstration layout stays recorded as not surveyed in the database (`is_surveyed` false), and the Infrastructure register still shows "Illustrative"; nothing claims it was surveyed. |
 | 18 Dec 2026 | **Green means okay** (owner's answer in chat): green actions and statuses that confirm a good outcome (for example "Mark as resolved", flow restored) are approved alongside the one orange primary action. **Use the map as it is**: the demonstration map and its location stay unchanged, and agents do not raise the location question again. |
+| 17 Dec 2026 | **Sign-in to the owner's new mockup** ("replace current login page with this, don't touch the functionality, I need it as it is"; no options round, owner's explicit design): River Athi full screen (a frame of the owner's video), one centred card (logo + "Intelligent Water Management Platform", "Intelligent Water Management System", Phone/Email tabs, Kenya flag +254, **Continue**, helper line, "Secure and trusted access" box with Terms and Privacy), three benefits and "River Athi · Makueni County, Kenya" on the left (under the card on phones), a teal wave. The sign-in flow is unchanged. Two honest deviations: the helper says "To sign in, …" (not "or create an account": sign-ups are invite-only) and the logo is the approved artwork (no ® added). Supersedes the 15 Dec sign-in mockups' layout. |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -81,7 +82,8 @@ early and helps local people respond and repair. It never replaces the system an
   - views over duplicated tables (§15);
   - mockups before significant visual change: our ~3 screenshot options satisfy §16.
 - **Known conflicts and gaps, reported for owner decision (not changed silently):**
-  - **Long-stem arrows on calls to action:** `ArrowRight` on "See Our Approach" and the "Read more" links, versus
+  - **Long-stem arrows on calls to action:** `ArrowRight` on "See Our Approach", the "Read more" links and sign-in's
+    **Continue** (owner's mockup, 17 Dec), versus
     §4 "chevrons for sequential navigation".
   - **Two token families:** `lp-*` and `as-*`, versus §3's single set of centralised semantic tokens.
   - **Spacing:** some arbitrary pixel sizes, versus the 4px scale.
@@ -157,9 +159,11 @@ early and helps local people respond and repair. It never replaces the system an
 
 **Sign-in** `/sign-in` (15 Dec, owner's mockups; `src/components/auth/sign-in.tsx`, `otp-sign-in.tsx`, wording EN + SW in
 `src/lib/auth/copy.ts`):
-- laptop: River Athi photo panel with the logo and "Smarter water for our communities · Monitor · Respond · Maintain";
-  phone: the photo on top, the logo, then the card. EN | SW toggle (`?lang=sw`);
-- Phone number (default, `+254`, normalised to E.164) or Email address; "Send verification code"; six code boxes with
+- layout (17 Dec, owner's mockup): River Athi full screen (`public/sign-in/river-athi.jpg`, a frame of the owner's
+  video), one centred card with the logo and "Intelligent Water Management Platform", the title "Intelligent Water
+  Management System", the form, a helper line and the "Secure and trusted access" box (Terms, Privacy); three benefits
+  and the place beside the card on laptops (under it on phones and tablets); a teal wave. EN | SW toggle (`?lang=sw`);
+- Phone number (default, Kenya flag `+254`, normalised to E.164) or Email address; **Continue**; six code boxes with
   autofill and paste; "Code expires in mm:ss" (5 minutes); "Resend code" after 60 s; change number/email; inline errors;
 - Supabase Auth creates, expires and checks every code; email through Gmail SMTP, SMS through the Send SMS hook
   `src/app/api/auth/send-sms/route.ts` → Africa's Talking (`src/lib/sms/africas-talking.ts`; sandbox simulator until the owner
@@ -566,6 +570,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 17 Dec 2026 | #84 | Sign-in page rebuilt to the owner's mockup (River Athi full screen, centred card, Phone/Email tabs, Continue, secure-access box, benefits, place, wave), EN + SW wording; sign-in behaviour unchanged; smoke test heading updated. |
 | 18 Dec 2026 | #83 | IFSL judging readiness (owner's brief: the official rubric, six criteria, target 60/60): `IFSL_JUDGING_READINESS.md` maps each criterion to evidence, verified vs simulated, gaps, test results and the demonstration path. Gaps closed: Reports gains **Water conservation and response** (evidence-based estimates from recorded readings and controller confirmations, with formulas on screen and in the CSV) and a weekly consumption trend; smart meters can now report from field hardware through `ingest_meter_readings` (verified over HTTP). Migration `impact_measures` + pgTAP 020; unit tests for the trend. No new page or table. |
 | 18 Dec 2026 | #82 | Fix (owner's report): signing in again in the same tab, for example by email and then with a different number, no longer hangs. Next.js kept the previous sign-in page alive, so it reopened on the old "Verify" step with the button still spinning, and the cached app then sent the new session back to sign-in. The sign-in form now starts fresh each time it is shown, the app re-checks the session when shown again, and a code check that has not answered in 15 s is reported. Measured locally: code to dashboard 0.06–0.27 s in five sign-in sequences (before: stuck). No database change. |
 | 18 Dec 2026 | #81 | The "Infrastructure layout is illustrative, not surveyed." line under every map is removed (owner's request), and migration `demo_location_source` trims the same words from the demonstration site's recorded location source (now "OpenStreetMap: Ngomano (Kalawa/Kako ward, Makueni County)"); the unused map `note` option and layout flag go with it. |

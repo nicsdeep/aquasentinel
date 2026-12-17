@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Mail, Smartphone } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Clock, Mail, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase/client";
 import {
@@ -163,13 +162,13 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
           <ChevronLeft className="size-5" aria-hidden />
           <span className="sr-only sm:not-sr-only">{t.change}</span>
         </button>
-        <h1 className="mt-3 text-center font-sans lg:text-left text-[28px] font-bold leading-tight tracking-tight text-lp-ink md:text-[32px]">
+        <h1 className="mt-3 text-center font-sans text-[26px] font-bold leading-tight tracking-tight text-lp-ink md:text-[32px]">
           {method === "phone" ? t.verifyPhone : t.verifyEmail}
         </h1>
-        <p className="mt-2 text-center text-[15px] text-lp-body lg:text-left">
+        <p className="mt-2 text-center text-[15px] text-lp-body">
           {t.sentTo} <b className="font-semibold text-lp-ink">{method === "phone" ? formatPhone(destination) : destination}</b>.
         </p>
-        <p className="mt-1 text-center text-sm text-lp-body lg:text-left">{t.ifRegistered}</p>
+        <p className="mt-1 text-center text-sm text-lp-body">{t.ifRegistered}</p>
 
         <div className="mt-6">
           <CodeInput digits={digits} onChange={setDigits} onComplete={verify} disabled={busy || expired} label={t.codeLabel} digitLabel={t.digit} />
@@ -186,7 +185,7 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
           <Button
             variant="dark"
             size="lg"
-            className="w-full rounded-xl bg-as-navy hover:bg-as-night"
+            className="min-h-14 w-full rounded-2xl text-lg bg-[var(--accent-ink)] hover:bg-[color-mix(in_srgb,var(--accent-ink)_82%,black)]"
             loading={busy}
             disabled={expired || digits.some((d) => !d)}
             onClick={() => verify(digits.join(""))}
@@ -210,10 +209,9 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
 
   return (
     <div>
-      <h1 className="text-center font-sans text-[28px] font-bold leading-tight tracking-tight text-lp-ink md:text-[34px] lg:text-left">{t.title}</h1>
-      <p className="mt-2 text-center text-[15px] text-lp-body lg:text-left">{t.lead}</p>
+      <h1 className="text-center font-sans text-[24px] font-bold leading-tight tracking-tight text-lp-ink sm:text-[30px]">{t.title}</h1>
 
-      <div className="mt-6 grid grid-cols-2 rounded-xl border border-line bg-surface p-1" role="tablist" aria-label={t.tabsLabel}>
+      <div className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-sm" role="tablist" aria-label={t.tabsLabel}>
         {(
           [
             ["phone", t.phoneTab, Smartphone],
@@ -232,11 +230,11 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
               setError(null);
             }}
             className={cn(
-              "flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition-colors",
-              method === key ? "bg-as-navy text-white" : "text-lp-ink hover:bg-lp-pill",
+              "flex min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1.5 text-sm font-semibold transition-colors sm:min-h-[52px] sm:gap-2 sm:px-2 sm:text-base",
+              method === key ? "bg-[var(--accent-ink)] text-white" : "text-lp-ink hover:bg-lp-pill",
             )}
           >
-            <Icon className="size-[18px] shrink-0" aria-hidden /> {label}
+            <Icon className="size-[18px] shrink-0 sm:size-5" aria-hidden /> {label}
           </button>
         ))}
       </div>
@@ -254,13 +252,13 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
       >
         {method === "phone" ? (
           <div>
-            <label htmlFor="signin-phone" className="text-sm font-semibold text-lp-ink">{t.phoneLabel}</label>
-            <div className="mt-2 flex min-h-12 rounded-xl border border-line bg-surface focus-within:border-lp-blue">
-              <label className="relative flex shrink-0 items-center gap-2 border-r border-line pl-3 pr-8">
+            <label htmlFor="signin-phone" className="text-base font-semibold text-lp-ink sm:text-[17px]">{t.phoneLabel}</label>
+            <div className="mt-2 flex min-h-14 overflow-hidden rounded-2xl border-2 border-[var(--accent-ink)] bg-surface sm:min-h-[60px]">
+              <label className="relative flex shrink-0 items-center gap-2 bg-surface-muted px-3 sm:px-4">
                 <span className="sr-only">{t.countryLabel}</span>
                 {country.code === "KE" && <KenyaFlag />}
-                <span className="text-base font-medium tabular-nums text-lp-ink">+{country.dial}</span>
-                <ChevronDown className="pointer-events-none absolute right-2.5 size-4 text-lp-ink" aria-hidden />
+                <ChevronDown className="pointer-events-none size-4 text-lp-ink" aria-hidden />
+                <span className="text-lg font-semibold tabular-nums text-lp-ink">+{country.dial}</span>
                 <select
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
@@ -282,13 +280,13 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
                 placeholder={country.placeholder}
                 aria-invalid={!!error || undefined}
                 aria-describedby={error ? "signin-error" : undefined}
-                className="min-w-0 flex-1 rounded-r-xl bg-transparent px-4 text-base tabular-nums text-lp-ink outline-offset-[-2px]"
+                className="min-w-0 flex-1 bg-transparent px-4 text-lg tabular-nums text-lp-ink outline-offset-[-2px] placeholder:text-ink-subtle"
               />
             </div>
           </div>
         ) : (
           <div>
-            <label htmlFor="signin-email" className="text-sm font-semibold text-lp-ink">{t.emailLabel}</label>
+            <label htmlFor="signin-email" className="text-base font-semibold text-lp-ink sm:text-[17px]">{t.emailLabel}</label>
             <input
               id="signin-email"
               type="email"
@@ -299,7 +297,7 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
               placeholder={t.emailPlaceholder}
               aria-invalid={!!error || undefined}
               aria-describedby={error ? "signin-error" : undefined}
-              className="mt-2 block min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-base text-lp-ink focus:border-lp-blue"
+              className="mt-2 block min-h-14 w-full rounded-2xl border-2 border-[var(--accent-ink)] bg-surface px-4 text-lg text-lp-ink placeholder:text-ink-subtle sm:min-h-[60px]"
             />
           </div>
         )}
@@ -309,19 +307,17 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
           type="submit"
           variant="dark"
           size="lg"
-          className="w-full rounded-xl bg-as-navy hover:bg-as-night"
+          className="min-h-14 w-full rounded-2xl text-lg sm:min-h-[60px] bg-[var(--accent-ink)] hover:bg-[color-mix(in_srgb,var(--accent-ink)_82%,black)]"
           loading={busy}
           disabled={!supabase}
         >
-          {t.send} <ChevronRight className="size-5" aria-hidden />
+          {t.send} <ArrowRight className="size-6" aria-hidden />
         </Button>
       </form>
 
-      <div className="mt-6 border-t border-line pt-4 text-center">
-        <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-semibold text-lp-blue hover:underline">
-          <ChevronLeft className="size-5" aria-hidden /> {t.back}
-        </Link>
-      </div>
+      <p className="mt-5 border-t border-line pt-4 text-center text-[15px] text-lp-body">
+        {method === "phone" ? t.helperPhone : t.helperEmail}
+      </p>
     </div>
   );
 }
