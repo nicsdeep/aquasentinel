@@ -83,10 +83,10 @@ function pinHtml(icon: MarkerIcon) {
  * The one AquaSentinel map (owner's choice, 17 Dec 2026): OpenStreetMap or Esri satellite imagery, with markers, lines,
  * circles and geofences from the database only. Leaflet loads in the browser on first use; tiles come from the
  * providers named in the Privacy and Cookie notices (no cookies are set). Coordinates are never invented: callers pass
- * only recorded ones, and say in `note` or `place` where they come from.
+ * only recorded ones, and say in `place` where they come from.
  */
 export function WaterMap({
-  markers, lines = [], areas = [], onSelect, className, label, initialLayer = "satellite", note, place, toolbar, legend = false,
+  markers, lines = [], areas = [], onSelect, className, label, initialLayer = "satellite", place, toolbar, legend = false,
 }: {
   markers: MapMarker[];
   lines?: MapLine[];
@@ -96,8 +96,6 @@ export function WaterMap({
   /** Accessible name for the map region. */
   label: string;
   initialLayer?: keyof typeof LAYERS;
-  /** One honest line under the map (e.g. where the coordinates come from). */
-  note?: string;
   /** Place name and coordinates shown in the bottom-left chip. */
   place?: { name: string; lat: number; lng: number };
   /** Extra controls next to the Map / Satellite switch (e.g. a layer filter). */
@@ -249,7 +247,6 @@ export function WaterMap({
           </div>
         </div>
       )}
-      {note && <p className="border-t border-line bg-surface px-3 py-2 text-xs text-ink-muted">{note}</p>}
     </div>
   );
 }

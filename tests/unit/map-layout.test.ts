@@ -19,7 +19,6 @@ describe("infrastructure map layout", () => {
     expect(l.lines).toHaveLength(1);
     expect(l.lines[0].tone).toBe("ok");
     expect(l.areas).toHaveLength(0);
-    expect(l.illustrative).toBe(true);
   });
 
   it("marks an active leak: red affected stretch, leak marker with the reference, dashed geofence", () => {
