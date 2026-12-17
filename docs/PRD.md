@@ -244,7 +244,7 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 | Services | Customers | `/customers` | Live (18 Dec): search, zone and type filters, add/edit (recent code), meter, bills and payments |
 | Services | Billing & payments | `/billing` | Live (18 Dec): tariff, Generate bills, bills, simulated M-Pesa and cash payments, printable receipts |
 | Services | Communications | `/communications` (+ `/sent`, `/announcements`, `/delivery`, `/templates`) | Live (17 Dec), admin/operator/committee and platform admin |
-| Services | Reports & analytics | `/reports` | Live (18 Dec): supplied vs metered, non-revenue water, consumption by zone, incident response times, collections; 7/30 days; CSV export |
+| Services | Reports & analytics | `/reports` | Live (18 Dec): supplied vs metered, non-revenue water, consumption by zone and weekly trend, incident response times, **water conservation and response** (leaks, water lost, water kept by protective stops, detection → alert and → pump stopped), collections; 7/30 days; CSV export |
 | Administration | Users | `/users` | Live, platform admin only (`/console` redirects) |
 | Administration | Organisations | `/organisations` | Live (17 Dec), Super administrator only |
 | Administration | Security & audit | `/security-audit` | Live (18 Dec), platform admin only: security figures, identity drift, filtered audit log, CSV export |
@@ -452,6 +452,13 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   audit events, sensitive actions, account states, identity drift, failed SMS, administrators). Realtime adds
   `alert_rules`. Non-revenue water is computed in the app from supplied (flow readings) and metered use; on the
   demonstration site both are simulated independently, so the figure is illustrative and says so.
+- **Impact measures and meter gateway** (`20261217140000_impact_measures.sql`, 18 Dec 2026, IFSL judging readiness,
+  expand-only; pgTAP 020, 12 assertions; no new table): `_leak_measures(incident)` (water lost = Σ(inlet − outlet) × time;
+  leak rate; water kept = leak rate × hours the pump stayed off after a confirmed protective stop, until restored);
+  `incident_report` adds `leaks`, `water_lost_m3`, `leak_rate_m3_h`, `water_kept_m3`, `protective_stops`,
+  `mean_minutes_to_alert`, `mean_minutes_to_protective_stop`; `ingest_meter_readings(device_key, readings)` lets a
+  registered meter gateway send readings (`source` 'device') for meters on its own water system, with the device key
+  check and rate limit of `ingest_readings`; readings never go backwards; exact replays ignored.
 - **Operations modules** (`20261217061829_operations_modules.sql`, 18 Dec 2026, expand-only; pgTAP 017): table
   `maintenance_tasks` (planned work on an asset: inspection, service, cleaning, repair; planned → scheduled →
   in progress → done or cancelled), justified because `incidents` are detected faults and `maintenance_history` is a view
@@ -559,6 +566,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 18 Dec 2026 | #83 | IFSL judging readiness (owner's brief: the official rubric, six criteria, target 60/60): `IFSL_JUDGING_READINESS.md` maps each criterion to evidence, verified vs simulated, gaps, test results and the demonstration path. Gaps closed: Reports gains **Water conservation and response** (evidence-based estimates from recorded readings and controller confirmations, with formulas on screen and in the CSV) and a weekly consumption trend; smart meters can now report from field hardware through `ingest_meter_readings` (verified over HTTP). Migration `impact_measures` + pgTAP 020; unit tests for the trend. No new page or table. |
 | 18 Dec 2026 | #82 | Fix (owner's report): signing in again in the same tab, for example by email and then with a different number, no longer hangs. Next.js kept the previous sign-in page alive, so it reopened on the old "Verify" step with the button still spinning, and the cached app then sent the new session back to sign-in. The sign-in form now starts fresh each time it is shown, the app re-checks the session when shown again, and a code check that has not answered in 15 s is reported. Measured locally: code to dashboard 0.06–0.27 s in five sign-in sequences (before: stuck). No database change. |
 | 18 Dec 2026 | #81 | The "Infrastructure layout is illustrative, not surveyed." line under every map is removed (owner's request), and migration `demo_location_source` trims the same words from the demonstration site's recorded location source (now "OpenStreetMap: Ngomano (Kalawa/Kako ward, Makueni County)"); the unused map `note` option and layout flag go with it. |
 | 18 Dec 2026 | #80 | Owner decisions recorded: green means okay (green confirm actions such as "Mark as resolved" are approved); the map is used as it is and the location question is closed. Docs only. |

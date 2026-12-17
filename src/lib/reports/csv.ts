@@ -23,3 +23,12 @@ export function nonRevenueWater(suppliedM3: number, consumedM3: number): number 
   if (!(suppliedM3 > 0) || consumedM3 < 0 || consumedM3 > suppliedM3) return null;
   return Math.round(((suppliedM3 - consumedM3) / suppliedM3) * 100);
 }
+
+/** Last 7 days of metered use against the 7 days before (percent change), from a 14-day series. */
+export function weeklyTrend(c: { series?: { m3: number }[] } | null): number | null {
+  if (!c || !Array.isArray(c.series) || c.series.length < 14) return null;
+  const sum = (xs: { m3: number }[]) => xs.reduce((a, x) => a + Number(x.m3), 0);
+  const before = sum(c.series.slice(0, 7));
+  const last = sum(c.series.slice(-7));
+  return before > 0 ? Math.round(((last - before) / before) * 1000) / 10 : null;
+}
