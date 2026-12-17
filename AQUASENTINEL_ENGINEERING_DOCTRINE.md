@@ -117,6 +117,31 @@ communications and community services.
     - Accounts are never deleted automatically.
     - People from other sites are never exposed.
 
+## Notification architecture (permanent, owner decision 17 Dec 2026)
+One engine for every module: users, infrastructure, meters, customers, billing, maintenance and community services.
+
+1. **One entry point.** Every module notifies people only by calling `public._notify(event_type, site, entity,
+   entity_id, incident, data, audiences, actor, …)` inside its own database function. No module writes
+   `notifications` or `sms_messages` itself, and no app code inserts them (a unit test enforces this).
+2. **One row per recipient per event** in `notifications`, with a unique `dedupe_key`: repeating an event never
+   repeats a message. Channel deliveries hang off that row (`sms_messages.notification_id`, `push_status`).
+3. **Recipients by role, from the database:** admin, operator (operator + committee), technician (the assigned one
+   when known), community (consenting contacts who have not opted out). The actor and inactive accounts are skipped.
+   Community contacts receive service notices only, never technical detail, and can never act on incidents.
+4. **Wording in `notification_templates`** (event × audience × language, `{placeholders}`), English and Kiswahili, edited
+   by the platform administrator and audited. Code never hard-codes message text.
+5. **Honest statuses.** SMS: queued → sent → delivered (only on Africa's Talking's delivery report) or failed; demo
+   sites are recorded as sent and never texted. Push: queued → sent or failed (browsers give no delivery receipt). In
+   app: read and acknowledged are set by the person. Nothing is shown as delivered without provider proof.
+6. **Two-way replies through one handler** (`_handle_reply`), for SMS (`/api/sms/inbound`, token + shortcode check) and
+   in-app replies alike. The sender is identified by the database (verified number or signed-in account); role checks
+   apply to every command; replies never control equipment.
+7. **Exceptions:** sign-in codes (Supabase Send SMS hook) and invitation SMS are synchronous, transactional messages
+   and stay outside the engine.
+8. **Adoption:** incidents, assignment, recovery, closure, problem reports, help requests and announcements use the
+   engine today. Billing, payments, meters and account events join it when those modules are built, by adding an
+   event type, templates and a `_notify` call; never a second engine.
+
 ## Non-negotiable safeguards
 Elimination, simplification and automation must never compromise:
 - security, RLS and tenant isolation;

@@ -1,7 +1,8 @@
 import {
-  Bell, ChartNoAxesCombined, Droplets, FileText, Gauge, LayoutDashboard, MessageCircle, Network, ReceiptText, Settings, ShieldCheck,
-  UserRound, Users, Wrench, type LucideIcon,
+  Bell, ChartNoAxesCombined, Droplets, FileText, Gauge, Inbox, LayoutDashboard, ListChecks, Megaphone, MessageCircle, Network,
+  NotepadText, ReceiptText, Send, Settings, ShieldCheck, UserRound, Users, Wrench, type LucideIcon,
 } from "lucide-react";
+import type { Role } from "@/lib/auth/session";
 
 /**
  * The administrator sidebar (owner's mockup, 16 Dec 2026): one registry for every module, its group, route and
@@ -19,9 +20,22 @@ export interface AppModule {
   /** One honest sentence: what the module will do (shown on its Coming soon page). */
   description: string;
   adminOnly?: boolean;
-  /** Links shown under this item in the sidebar (Settings → Trust & legal). */
+  /** Site roles that see this module (others don't); the database enforces access either way. */
+  roles?: Role[];
+  /** Links shown under this item in the sidebar (Settings → Trust & legal; Communications' tabs). */
   children?: Array<{ href: string; label: string; icon: LucideIcon }>;
+  /** Children shown only while the module is open (Communications), instead of always (Settings). */
+  collapsible?: boolean;
 }
+
+/** Communications' internal tabs (owner's mockup), one route each so links and Back work. */
+export const COMMUNICATIONS_TABS = [
+  { href: "/communications", label: "Inbox", icon: Inbox },
+  { href: "/communications/sent", label: "Sent messages", icon: Send },
+  { href: "/communications/announcements", label: "Announcements", icon: Megaphone },
+  { href: "/communications/delivery", label: "Delivery history", icon: ListChecks },
+  { href: "/communications/templates", label: "Message templates", icon: NotepadText },
+];
 
 export const NAV_GROUPS: Array<{ label: string; modules: AppModule[] }> = [
   {
@@ -52,8 +66,8 @@ export const NAV_GROUPS: Array<{ label: string; modules: AppModule[] }> = [
         description: "Register households, farms and community water points, including people who use ordinary phones without internet." },
       { slug: "billing", href: "/billing", label: "Billing & payments", icon: ReceiptText, status: "soon",
         description: "Set tariffs, issue bills and record payments." },
-      { slug: "communications", href: "/communications", label: "Communications", icon: MessageCircle, status: "soon",
-        description: "Send notices and alerts by SMS in English and Kiswahili, so people with basic phones and community noticeboards are reached too." },
+      { slug: "communications", href: "/communications", label: "Communications", icon: MessageCircle, status: "live",
+        description: "", roles: ["admin", "operator", "committee"], collapsible: true, children: COMMUNICATIONS_TABS },
       { slug: "reports", href: "/reports", label: "Reports & analytics", icon: ChartNoAxesCombined, status: "soon",
         description: "Reports for the water committee and partners, built from verified records." },
     ],

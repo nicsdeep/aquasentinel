@@ -17,7 +17,7 @@ update all three together.
 |---|---|---|
 | Data controller | AquaSentinel | Decides purposes and means; answers requests; notifies breaches. |
 | Data protection contact | info@aquasentinel.com | Receives privacy questions and data-subject requests. |
-| Processors | Supabase (database, auth; EU, France), Vercel (web hosting), Africa's Talking (SMS sign-in codes and SMS alerts; Kenya), Google Gmail SMTP (email sign-in codes) | Process data under contract, for AquaSentinel only. |
+| Processors | Supabase (database, auth; EU, France), Vercel (web hosting), Africa's Talking (SMS sign-in codes, SMS alerts, notices and replies; Kenya), browser push services (Google, Mozilla, Apple: phone notifications, only for people who turn them on), Google Gmail SMTP (email sign-in codes) | Process data under contract, for AquaSentinel only. |
 | Site partners | Water committee / county office for each site | Agree who joins the team; use data only for that water system. **Before pilot:** confirm in a short written agreement whether they act as joint controller. |
 
 ## 2. Data inventory (what the system actually stores)
@@ -35,7 +35,12 @@ update all three together.
 | Readings | `readings` | No | Monitoring | n/a |
 | Device keys | `devices.key_hash` | No | Device identity | n/a |
 | Sign-in cookie | Browser (Supabase Auth, `sb-…-auth-token`) | Technical | Keep a session | Strictly necessary |
-| `as-messages-seen` | Browser localStorage | No | Unread-message dot | Strictly necessary |
+| In-app notifications | `notifications` (recipient, title, text, read / acknowledged time, push status) | Yes | Role-specific messages from the one notification engine (`_notify`); the bell and Communications | Performance of the service |
+| Community contacts | `community_contacts` (name optional, mobile number, site, language, consent time and source, opt-out time) | Yes | SMS water service notices to people without an account. Added by the site's team with the person's agreement (consent source recorded); `STOP`/`ACHA` sets the opt-out at once; never deleted automatically. Full number visible only to the database functions; screens show it masked | Consent |
+| Push subscriptions | `push_subscriptions` (browser push address and keys) | Yes | Phone notifications for people who turn them on; deleted when they turn them off or the push service reports the address gone | Consent |
+| Message templates | `notification_templates` | No | Wording of every message (EN + SW), edited by the platform administrator; every edit audited | n/a |
+| `as-sidebar-collapsed` | Browser localStorage | No | Remembers the collapsed sidebar | Strictly necessary |
+| Notification service worker (`/sw.js`) | Browser | No | Shows phone notifications; installed only when the person turns them on | Consent |
 | Technical logs | Supabase / Vercel (IP, user agent) | Yes | Security, troubleshooting | Legitimate interest; security |
 
 **Not collected:** ID numbers, home locations, payment data, photos of people, sensitive personal data (Act s.2),
@@ -77,6 +82,9 @@ analytics or advertising identifiers. No analytics or tracking scripts; fonts ar
 | Account details, phone | While a team member | Delete or anonymise within **30 days** of being told someone left |
 | Incident and maintenance records | Up to **5 years** | Anonymise (name → role) after the person leaves; delete after 5 years |
 | SMS log | Up to **12 months** | Delete |
+| In-app notifications | Up to **12 months** | Delete |
+| Community contacts | While the person agrees | Delete within **30 days** of an opt-out or request (opt-out itself takes effect at once) |
+| Push subscriptions | While notifications are on | Deleted at once when turned off or reported gone |
 | Provider technical logs | Provider default | Provider deletes |
 
 **Gap (before pilot):** retention is applied by an administrator today. There is no automated job yet. Add a

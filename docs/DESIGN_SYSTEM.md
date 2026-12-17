@@ -159,13 +159,23 @@ headings and generous space. It replaces the earlier teal sidebar, header illust
     Lucide outline icons; the active item is `info-soft` with a teal icon; an unfinished module shows a small Info
     marker. Settings has the indented sub-item **Trust & legal**. **Sign out** sits at the bottom. Collapsed, a
     divider replaces each group label and every icon has a tooltip and accessible name.
+  - **Collapsible module** (Communications): a chevron (ChevronRight closed, ChevronDown open) and indented sub-items,
+    shown while the module is open; only the managing roles see it.
+  - **Communications** (`src/components/comms/`): serif title with the MessageCircle tile, then a tab row (Inbox, Sent
+    messages, Announcements, Delivery history, Message templates; each its own route). One orange action on the whole
+    module: **New announcement**. Lists are rows, not cards; every status is an icon plus a word; "Delivered" appears only
+    for a provider-confirmed SMS. Sheets for compose, contact and template editing; a confirmation dialog for "Stop
+    messages".
   - **Coming soon page** (`src/components/shell/coming-soon.tsx`): serif module title, one card with the module's icon
     tile, "Coming soon" and one line on what the module will do; no fake numbers, tables or buttons.
   - **Top bar card:**
     - the site menu (with a status dot);
     - **search** across open alerts, recent incidents, screens and actions (every result opens something real);
     - *Welcome Name* and a **role chip**;
-    - a **bell** for Messages (orange dot when there are unread messages);
+    - a **notification bell** (17 Dec 2026, every signed-in user; `src/components/notifications/notification-bell.tsx`):
+      a red count badge ("9+" above nine) and the name "Notifications, N unread"; it opens a right-hand sheet with the
+      newest 30 notifications (severity icon + word, title, time, New/Acknowledged), each with Acknowledge (when
+      allowed), Reply (inline field) and Open; "Mark all as read"; a "Phone notifications" card to turn push on or off;
     - an **avatar** that opens the account and environment menu.
   - **Phone:** a compact header (Menu button, logo, site, avatar); the Menu button opens the sidebar list in a left panel.
 - **Operator Home** (owner's choice, Option A "Status first", 18 Nov 2026; `src/components/operator-home/`). One
