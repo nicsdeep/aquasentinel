@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 2.1 · 17 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 2.2 · 18 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -34,6 +34,7 @@ update all three together.
 | SMS log | `sms_messages` (masked number, body, status, Africa's Talking message id, send attempts) | Yes | Delivery and audit of alerts; alerts are sent through Africa's Talking by our server route, and "delivered" is set only by Africa's Talking's delivery report | Performance of the service |
 | Incident photos | Storage bucket `incident-evidence` (private, 8 MB, JPEG/PNG/WebP, path `<site>/<incident>/<file>`) + `incident_evidence` (path, caption, who added it, when) | Yes (may show places or, against guidance, people) | Evidence for the repair record. Added by the site's team (operator, technician, committee, site administrator); readable by the site's members and its company/committee/Super administrators through signed links that expire after one hour; never by county oversight; audited `evidence_added` | Legitimate interest (reliable water supply) |
 | Pump control requests | `control_requests` (action, origin, reason, who asked, controller answer) | Yes (who asked) | Requests to a local pump controller; shown as done only when the controller confirms. No remote actuation is installed on real sites | Legitimate interest; safety |
+| Planned maintenance | `maintenance_tasks` (job, asset, due date, assigned technician, notes, who planned it) | Yes (technician, planner) | Plan and record routine work; the technician is told by the notification engine. County oversight sees no names | Legitimate interest |
 | Readings | `readings` | No | Monitoring | n/a |
 | Device keys | `devices.key_hash` | No | Device identity | n/a |
 | Sign-in cookie | Browser (Supabase Auth, `sb-…-auth-token`) | Technical | Keep a session | Strictly necessary |

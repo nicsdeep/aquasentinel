@@ -6,8 +6,9 @@ import { getSupabase } from "@/lib/supabase/client";
 /**
  * Loads data for one site (or, with siteId null, for a wider scope the database already limits by RLS) and reloads it
  * when any of the given tables changes (Supabase Realtime), with a slow poll only as a safety net. Never needs a reload.
+ * `refreshKey` reloads when what the loader depends on changes (e.g. the water systems in scope).
  */
-export function useLive<T>(siteId: string | null, tables: string[], loader: () => Promise<T>) {
+export function useLive<T>(siteId: string | null, tables: string[], loader: () => Promise<T>, refreshKey = "") {
   const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
   const run = useRef(loader);
@@ -46,7 +47,7 @@ export function useLive<T>(siteId: string | null, tables: string[], loader: () =
       clearInterval(poll);
       db.removeChannel(channel);
     };
-  }, [siteId, key, instance, reload]);
+  }, [siteId, key, instance, reload, refreshKey]);
 
   return { data, failed, reload };
 }
