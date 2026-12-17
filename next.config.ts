@@ -12,11 +12,14 @@ const nextConfig: NextConfig = {
   // Screens parked while the signed-in experience is rebuilt one dashboard at a time (src/_parked/README.md).
   async redirects() {
     return [
-      ...["/site", "/tasks", "/brief", "/incidents", "/incidents/:path*"].map((source) => ({
+      ...["/site", "/tasks", "/brief"].map((source) => ({
         source,
         destination: "/",
         permanent: false,
       })),
+      // Incidents live under Alerts & incidents (17 Dec 2026); an old link by id still opens the incident.
+      { source: "/incidents", destination: "/alerts", permanent: true },
+      { source: "/incidents/:id", destination: "/alerts/:id", permanent: true },
       // The People console became Users (16 Dec 2026).
       { source: "/console", destination: "/users", permanent: true },
     ];

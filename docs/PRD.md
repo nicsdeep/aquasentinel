@@ -49,6 +49,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 17 Dec 2026 | **Dashboard map: Option A, a real satellite map** (owner's choice): Leaflet with Esri satellite and OpenStreetMap, coordinates only from the database, never invented; privacy and cookie pages updated (v2.1). Measures without a data source show "Not set up yet". |
 | 17 Dec 2026 | **Instant, plain SMS; replies when two-way is real** (owner's request): every SMS and push is handed to the sender the moment it is queued (database trigger + pg_net; the once-a-minute job stays only as the retry safety net); each stage is timed (`created_at` queued, `dispatched_at`, `sent_at` accepted by Africa's Talking, `delivered_at`). Messages are short and role-specific (reference, place, problem, status, one action, EN + SW) with **no reply instructions until a two-way number or keyword is live**. Replies show on the incident timeline. No paid shortcode or keyword is requested before the owner approves the cost. |
 | 17 Dec 2026 | **Unified administration** (owner's doctrine and dashboard mockups): four administrator categories (Super, County, Water company, Water committee) on one authentication, one dashboard architecture, one permission framework and one sidebar registry. Access follows explicit organisation-to-water-system links in the database; county administrators get read-only oversight with no customer or personal records. The mockups are **perspectives of one dynamic dashboard**, not alternatives. **View as** (Super administrator): read-only, audited, Exit preview. Delivered in three PRs: foundation, administrator dashboards, incident management. Permanent rules in `AQUASENTINEL_ENGINEERING_DOCTRINE.md`. |
+| 17 Dec 2026 | **Intelligent incident management and pump control requests** (owner's mockup and Option A): one reusable incident page `/alerts/<reference>` for every incident type; a suspected **pipeline leak** (water pumped in not reaching storage) opens an incident on the asset and automatically **requests** a pump stop from the local controller; people request a stop or start in the app (recent code) or by SMS (`STOP PUMP` then `YES`, staff only). A request counts only when the controller confirms; on the demonstration site a labelled **simulated controller** confirms; on real sites nothing is actuated (requests expire, "act at the site") until real actuation is designed, approved, installed and safety-tested. A restart is refused while a leak is unrepaired. Evidence photos are private. Exception recorded in PROJECT_RULES §5. |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -222,7 +223,7 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 | Overview | Water systems | `/water-systems` | Coming soon |
 | Operations | Infrastructure | `/infrastructure` | Coming soon |
 | Operations | Smart meters | `/smart-meters` | Coming soon |
-| Operations | Alerts & incidents | `/alerts` | Coming soon (open alerts are handled on the Dashboard today) |
+| Operations | Alerts & incidents | `/alerts`, `/alerts/<reference>` | Live (17 Dec): incident list and the incident page |
 | Operations | Maintenance | `/maintenance` | Coming soon |
 | Services | Customers | `/customers` | Coming soon |
 | Services | Billing & payments | `/billing` | Coming soon |
@@ -295,8 +296,26 @@ the session and returns to `/sign-in`; Back does not reopen the app.
   - inline role change and name edit, each with a spinner, a green "Saved" check and a success toast;
   - updates live; non-admins are redirected to Home.
 
-**Parked (not routed, kept for reuse)** in `src/_parked/` (excluded from build/lint): old Site, Tasks, Brief,
-Incidents and dashboard screens, and the old Home components (`src/_parked/components/home/`). `/site`, `/tasks`, `/brief`, `/incidents/*` redirect to `/`.
+**Alerts & incidents** (17 Dec 2026, owner's mockup; `src/components/incidents/`):
+- `/alerts`: every incident the person may see (RLS; during View as an organisation, its linked water systems only),
+  Open / Closed tabs in the URL, priority, water system, status; Report a problem for site members;
+- `/alerts/<reference>` (also by id; the bell, the dashboards, Operator Home and activity rows link here): one read,
+  `incident_detail`, live through Realtime. Status, **estimated water loss** (pumped minus arrived, leaks only),
+  priority; inlet/outlet flow (L/min), pressure with its change against the pre-alert level, tank; the flow chart with
+  the detection marker; "Where it is" (asset schematic from the records, the map only where a location is recorded,
+  never a surveyed route); **Automated actions** (detection, alerts, controller requests and confirmations, labelled
+  simulated controller); Response team; **Evidence** (private photos, signed links); Notifications with honest SMS
+  counts; the stage timeline (Detected → Alerts sent → Pump stopped → Technician assigned → Repair recorded → Water
+  restored → Resolved, each from a recorded fact); actions: Acknowledge / Assign / Record findings and repair
+  (Update progress) / Confirm water is flowing / Mark as resolved, Add evidence, Request pump stop or start;
+- county oversight (and View as County) sees no names, photos or messages; organisations not linked to the water
+  system get "Incident not found";
+- demonstration: "Simulate pipeline leak" in the environment dialog; the simulated controller answers within about a
+  minute; restarting after a recorded repair repairs the simulated pipe, readings verify recovery.
+- `/incidents` and `/incidents/<id>` redirect permanently to `/alerts`.
+
+**Parked (not routed, kept for reuse)** in `src/_parked/` (excluded from build/lint): old Site, Tasks, Brief
+and dashboard screens, and the old Home components (`src/_parked/components/home/`). `/site`, `/tasks`, `/brief` redirect to `/`.
 
 ## 4. Design system (locked)
 Water colour theme; tokens are defined in `src/app/globals.css` and documented in `DESIGN_SYSTEM.md`.
@@ -320,7 +339,8 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 - Agents check every new screen and option against this before proposing it.
 
 ## 5. Data model (reuse before adding)
-- **Tables (17):** `alert_rules`, `assets`, `audit_log`, `community_contacts`, `devices`, `incidents`,
+- **Tables (19):** `alert_rules`, `assets`, `audit_log`, `community_contacts`, `control_requests`, `devices`,
+  `incident_evidence`, `incidents`,
   `notification_templates`, `notifications`, `organisation_members`, `organisation_sites`, `organisations`, `profiles`,
   `push_subscriptions`, `readings`, `site_members`, `sites`, `sms_messages`. RLS on all; writes through SECURITY DEFINER
   functions.
@@ -377,6 +397,21 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   decides the scope (platform, organisation or one system) from the caller, aggregates existing tables and views only
   (water supplied = flow m³/h × time to the next reading, at most 15 minutes), and leaves out names, message figures and
   the activity log for county oversight. Repeated faults count new incidents and faults that came back (`recurred`). No new table.
+- **Incidents v2** (`20261217050000_incident_metrics.sql` + `20261217050100_incidents_v2.sql`, 17 Dec 2026,
+  expand-only; pgTAP 015, 25 assertions): metrics `outlet_flow` (m³/h) and `pressure` (bar); rule condition
+  `flow_imbalance`; `alert_rules.asset_id`, `incidents.asset_id`; scenario `pipeline_leak` (check widened);
+  `devices.simulation_pump`. Two tables, justified because no existing table holds them: `control_requests` (a request
+  to a local controller and its answer; one waiting request per site and action) and `incident_evidence` (photo
+  metadata for the private Storage bucket `incident-evidence`, 8 MB, JPEG/PNG/WebP, path `<site>/<incident>/<file>`).
+  Functions: `_control_request` (safety checks: no restart into an unrepaired leak, no duplicates, pump state; audited
+  `control_requested`), `control_request` (operator/technician/site admin, recent code, reason), `_control_controller_tick`
+  (pg_cron `aquasentinel-controller` every minute: simulated sites confirm after 20 s, audit `control_confirmed` and
+  notify through `_notify('control_confirmed')`; real sites expire after 30 min, audit `control_expired`),
+  `incident_evidence_add`, `incident_detail(reference or id)` (scoped like `dashboard_summary`; county: no names,
+  photos, messages or event details). Redefined: `_ingest`, `_simulated_reading_set`, `_simulate_step`,
+  `demo_simulate`, `_evaluate_rules` (leak detection and recovery, readings paired by batch), `_handle_reply`
+  (`STOP PUMP`/`ZIMA PAMPU` + `YES`/`NDIYO`). Realtime adds `control_requests`, `incident_evidence`. A demo leak rule on
+  simulated sites only. Asset coordinates are deferred (no surveyed data).
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
   `maintenance_history`, `site_status`. New read needs are met with views first.
 - **OTP hardening** (`20261215003929_auth_otp_hardening.sql`, 15 Dec 2026): trigger `on_auth_user_phone_verified`
@@ -402,7 +437,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
     `/api/sms/dispatch`; the delivery report arrives at `/api/sms/delivery?token=…`. Local `seed.sql` unschedules it.
   - Server routes use `SUPABASE_SECRET_KEY` (server-only) only for these functions. pgTAP 006.
 - **Edge Functions:** none (`supabase/functions` does not exist). Time-based checks use `pg_cron`.
-- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates` (17 Dec)
+- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates`, `control_requests`, `incident_evidence` (17 Dec)
   (`supabase/migrations/20261113100100_workflow.sql`) and `site_members` (platform admin migration). The client subscribes per site in
   `src/lib/data/site-data.tsx` and refetches in place; a 60 s poll is only a safety net.
 
@@ -417,7 +452,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 8. Unified two-way notifications under Communications: done (17 Dec); live SMS, replies and push await the owner's settings. Each Coming soon module is built later, one PR at a time, from the owner's requirements.
 9. Unified administration (17 Dec): **PR 1 foundation done** (four categories, organisations, database isolation,
    category sidebar, one dashboard, View as); **PR 2 administrator dashboards done** (mockup perspectives, map); PR 3 incident
-   management (pipeline leak, map, control requests).
+   management (pipeline leak, map, control requests): **PR 3 done** (#74).
 
 ## 7. Open owner actions
 - **Notifications go-live (17 Dec):** in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (pair given in
@@ -469,6 +504,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 17 Dec 2026 | #74 | Intelligent incident management (owner's mockup, Option A): Alerts & incidents live (`/alerts` list, one reusable incident page `/alerts/<reference>`); suspected pipeline leak detection (inlet vs outlet flow), protective pump stop **requests** confirmed by a local controller (labelled simulated controller on the demo site; none on real sites), app and SMS (`STOP PUMP` + `YES`) requests with safety checks, private evidence photos, estimated water loss, stage timeline; links from dashboards, Operator Home, activity and the bell; `/incidents` redirects; parked incident routes removed; migrations `incident_metrics`, `incidents_v2` + pgTAP 015 (25); unit tests; PROJECT_RULES §5 exception; Privacy v2.2 and data protection policy v2.1 (incident photos). |
 | 17 Dec 2026 | #72 | Administrator dashboards (owner's mockups as perspectives of one dashboard): Super console, County oversight, Water company, Water committee, System overview and site Dashboard; migration `dashboards` (`dashboard_summary`, recorded site locations, no new table) + pgTAP 014 (21 assertions); reusable Leaflet map (Esri satellite / OpenStreetMap) and shared dashboard sections; period in the URL; deterministic insights; "Not set up yet" for measures without data; Operator Home's next-action card reused; Privacy/Cookies v2.1 and data protection policy v2.0 (map tile providers); unit tests. |
 | 17 Dec 2026 | #71 | Instant SMS and push (trigger + pg_net, minute job as retry net), delivery stage times (`dispatched_at`, `sent_at`), concise role-specific EN + SW templates without reply instructions, replies on the incident timeline, optional shared-shortcode keyword (`AFRICASTALKING_KEYWORD`); migration `instant_sms_dispatch`, pgTAP 013, unit tests. |
 | 17 Dec 2026 | #70 | Fault recurrence (owner's report: three pump faults on the "recovered" AS-0019 notified nobody): a fault that returns before the incident is closed reopens the same incident (still one per rule), is audited `recurred` and alerts again (administrators, owner/operator, committee, assigned technician); every recovery is announced again. Each recurrence/recovery has its own dedupe key (its sequence number). Migration `fault_recurrence_alerts`; pgTAP 012. |

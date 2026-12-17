@@ -44,7 +44,7 @@ function redirect(request: NextRequest, path: string, from: NextResponse) {
 export const config = {
   // Every signed-in module in the sidebar (src/lib/nav/modules.ts; a unit test keeps the two lists in step).
   matcher: [
-    "/dashboard/:path*", "/users/:path*", "/water-systems", "/infrastructure", "/smart-meters", "/alerts", "/maintenance",
+    "/dashboard/:path*", "/users/:path*", "/water-systems", "/infrastructure", "/smart-meters", "/alerts/:path*", "/maintenance",
     "/customers", "/billing", "/communications/:path*", "/reports", "/security-audit", "/settings", "/organisations", "/sign-in",
   ],
 };

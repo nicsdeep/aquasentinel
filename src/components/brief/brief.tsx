@@ -28,7 +28,7 @@ const PROBLEMS = [
   {
     problem: "Limited local technical capacity",
     response: "Every alert says, in plain words, the suspected cause and what to do. A local technician is assigned and guided step by step.",
-    where: "/incidents",
+    where: "/alerts",
   },
   {
     problem: "Remote location, far from service providers",
@@ -38,12 +38,12 @@ const PROBLEMS = [
   {
     problem: "No structure to oversee the infrastructure",
     response: "A water committee role sees every incident, response time and repair. Every action is recorded with who, when and how.",
-    where: "/incidents",
+    where: "/alerts",
   },
   {
     problem: "Neglect and corrosion over time",
     response: "Each fault, finding, repair, cost and recovery becomes a maintenance record, so the next failure can be prevented.",
-    where: "/incidents",
+    where: "/alerts",
   },
 ];
 

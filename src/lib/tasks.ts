@@ -38,7 +38,7 @@ export function deriveTasks(input: TaskInput): Task[] {
   const name = (id: string | null) => members.find((m) => m.user_id === id)?.full_name ?? "the technician";
   const manager = role === "operator" || role === "committee" || role === "admin";
   const tasks: Task[] = [];
-  const href = (i: IncidentSummary) => ({ href: `/incidents/${i.id}` });
+  const href = (i: IncidentSummary) => ({ href: `/alerts/${i.id}` });
   const sorted = [...active].sort((a, b) =>
     a.severity === b.severity ? a.detected_at.localeCompare(b.detected_at) : a.severity === "needs_attention" ? -1 : 1,
   );

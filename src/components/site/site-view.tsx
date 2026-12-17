@@ -156,7 +156,7 @@ export function SiteView() {
           <section className="rounded-2xl border border-line bg-surface shadow-card">
             <div className="flex items-center justify-between px-5 pt-5">
               <h2 className="text-base font-semibold">Recent incidents</h2>
-              <Link href="/incidents?tab=closed" className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">History</Link>
+              <Link href="/alerts?tab=closed" className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">History</Link>
             </div>
             {recent.length === 0 ? (
               <p className="px-5 pb-5 text-sm text-ink-muted">No incidents recorded yet.</p>
@@ -164,7 +164,7 @@ export function SiteView() {
               <ul className="divide-y divide-line px-2 pb-2">
                 {recent.map((i) => (
                   <li key={i.id}>
-                    <Link href={`/incidents/${i.id}`} className="flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 hover:bg-surface-muted">
+                    <Link href={`/alerts/${i.id}`} className="flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 hover:bg-surface-muted">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{i.title}</p>
                         <p className="text-xs text-ink-muted">{i.reference} · {formatSiteTime(i.detected_at, site.timezone)}</p>

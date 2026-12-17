@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Gauge, Waves } from "lucide-react";
+import { Droplets, Gauge, Waves } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
@@ -15,7 +15,7 @@ export function DemoControls({ siteId, onDone }: { siteId: string; onDone: () =>
   const { notify } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
-  async function run(scenario: "pump_fault" | "recovery") {
+  async function run(scenario: "pump_fault" | "pipeline_leak" | "recovery") {
     setBusy(scenario);
     const { data, error } = await getSupabase()!.rpc("demo_simulate", { p_site: siteId, p_scenario: scenario });
     setBusy(null);
@@ -28,7 +28,9 @@ export function DemoControls({ siteId, onDone }: { siteId: string; onDone: () =>
       "success",
       scenario === "pump_fault"
         ? "Pump fault sent: 12 minutes of 'pump on, no flow'. Watch the alert and SMS arrive."
-        : "Flow restored. The system will verify recovery from the readings.",
+        : scenario === "pipeline_leak"
+          ? "Pipeline leak sent: water pumped in no longer reaches storage. Watch the alert and the protective pump stop."
+          : "Flow restored. The system will verify recovery from the readings.",
     );
   }
 
@@ -39,6 +41,10 @@ export function DemoControls({ siteId, onDone }: { siteId: string; onDone: () =>
         <Button variant="dark" onClick={() => run("pump_fault")} loading={busy === "pump_fault"} disabled={busy !== null}>
           <Gauge className="size-4" aria-hidden />
           Trigger pump fault
+        </Button>
+        <Button variant="dark" onClick={() => run("pipeline_leak")} loading={busy === "pipeline_leak"} disabled={busy !== null}>
+          <Droplets className="size-4" aria-hidden />
+          Simulate pipeline leak
         </Button>
         <Button variant="secondary" onClick={() => run("recovery")} loading={busy === "recovery"} disabled={busy !== null}>
           <Waves className="size-4" aria-hidden />

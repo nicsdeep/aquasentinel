@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 2.0 · 17 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 2.1 · 17 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -32,6 +32,8 @@ update all three together.
 | Action trail | `audit_log` (actor, action, channel, time, details) | Yes | Accountability, maintenance history | Legitimate interest (reliable water supply); security |
 | Reports and notes | `incidents.evidence` (`reported_by`, `note`), work records | Yes (free text) | Fault response | Legitimate interest |
 | SMS log | `sms_messages` (masked number, body, status, Africa's Talking message id, send attempts) | Yes | Delivery and audit of alerts; alerts are sent through Africa's Talking by our server route, and "delivered" is set only by Africa's Talking's delivery report | Performance of the service |
+| Incident photos | Storage bucket `incident-evidence` (private, 8 MB, JPEG/PNG/WebP, path `<site>/<incident>/<file>`) + `incident_evidence` (path, caption, who added it, when) | Yes (may show places or, against guidance, people) | Evidence for the repair record. Added by the site's team (operator, technician, committee, site administrator); readable by the site's members and its company/committee/Super administrators through signed links that expire after one hour; never by county oversight; audited `evidence_added` | Legitimate interest (reliable water supply) |
+| Pump control requests | `control_requests` (action, origin, reason, who asked, controller answer) | Yes (who asked) | Requests to a local pump controller; shown as done only when the controller confirms. No remote actuation is installed on real sites | Legitimate interest; safety |
 | Readings | `readings` | No | Monitoring | n/a |
 | Device keys | `devices.key_hash` | No | Device identity | n/a |
 | Sign-in cookie | Browser (Supabase Auth, `sb-…-auth-token`) | Technical | Keep a session | Strictly necessary |
@@ -80,7 +82,7 @@ analytics or advertising identifiers. No analytics or tracking scripts; fonts ar
 | Data | Keep | Then |
 |---|---|---|
 | Account details, phone | While a team member | Delete or anonymise within **30 days** of being told someone left |
-| Incident and maintenance records | Up to **5 years** | Anonymise (name → role) after the person leaves; delete after 5 years |
+| Incident and maintenance records (incl. incident photos and control requests) | Up to **5 years** | Anonymise (name → role) after the person leaves; delete after 5 years |
 | SMS log | Up to **12 months** | Delete |
 | In-app notifications | Up to **12 months** | Delete |
 | Community contacts | While the person agrees | Delete within **30 days** of an opt-out or request (opt-out itself takes effect at once) |

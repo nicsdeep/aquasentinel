@@ -121,8 +121,9 @@ describe("Notification architecture (permanent rule)", () => {
     expect(engine).toBeGreaterThan(-1);
   });
   it("later migrations notify only through _notify(), never by writing messages directly", () => {
-    // Redefining the engine's own internals (_notify, _queue_sms) is engine maintenance, not a module bypassing it.
-    const engineInternals = /create\s+or\s+replace\s+function\s+public\.(_notify|_queue_sms)\([\s\S]*?\n\$\$;/g;
+    // Redefining the engine's own internals (_notify, _queue_sms, and _handle_reply, the one two-way reply handler that
+    // logs each inbound reply) is engine maintenance, not a module bypassing it.
+    const engineInternals = /create\s+or\s+replace\s+function\s+public\.(_notify|_queue_sms|_handle_reply)\([\s\S]*?\n\$(function)?\$;/g;
     for (const f of files.slice(engine + 1)) {
       const sql = readFileSync(join(dir, f), "utf8").toLowerCase().replace(engineInternals, "");
       expect(sql, f).not.toMatch(/_send_sms\(|_queue_sms\(|insert\s+into\s+public\.(sms_messages|notifications)\b/);
