@@ -4,7 +4,7 @@ import { CircleAlert } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { getSupabase } from "@/lib/supabase/client";
 import { COPY, type Lang } from "@/lib/auth/copy";
@@ -59,8 +59,13 @@ function SignInScreen() {
   // The server alone decides where signed-in people go (src/proxy.ts). If this page is showing, the server found no
   // valid session, so any sign-in data left in this browser is stale: clear it here rather than redirect, so the
   // browser and the server can never send each other back and forth.
+  // Next.js keeps a visited page alive in its cache, so returning here after a session would show the last sign-in
+  // still in progress (old code, spinning button). Each time the page is shown, start a fresh form.
+  const [visit, setVisit] = useState(0);
   useEffect(() => {
-    void getSupabase()?.auth.signOut({ scope: "local" });
+    void getSupabase()
+      ?.auth.signOut({ scope: "local" })
+      .finally(() => setVisit((v) => v + 1));
   }, []);
 
   return (
@@ -115,7 +120,7 @@ function SignInScreen() {
                   {t.accountInactive}
                 </p>
               )}
-              <OtpSignIn lang={lang} onSignedIn={() => router.replace("/dashboard")} />
+              <OtpSignIn key={visit} lang={lang} onSignedIn={() => router.replace("/dashboard")} />
             </section>
             <LegalLinks lang={lang} />
           </div>

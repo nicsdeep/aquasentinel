@@ -122,9 +122,13 @@ export function OtpSignIn({ lang, onSignedIn }: { lang: Lang; onSignedIn: () => 
     setBusy(true);
     setError(null);
     setNotice(null);
-    const { error: e } = await supabase.auth.verifyOtp(
-      method === "phone" ? { phone: destination, token: code, type: "sms" } : { email: destination, token: code, type: "email" },
-    );
+    // Never leave the button spinning: a check that has not answered in 15 seconds is reported, and can be retried.
+    const { error: e } = await Promise.race([
+      supabase.auth.verifyOtp(
+        method === "phone" ? { phone: destination, token: code, type: "sms" } : { email: destination, token: code, type: "email" },
+      ),
+      new Promise<{ error: Error }>((done) => setTimeout(() => done({ error: new Error("timeout") }), 15000)),
+    ]);
     if (e) {
       setBusy(false);
       setTries((n) => n + 1);
