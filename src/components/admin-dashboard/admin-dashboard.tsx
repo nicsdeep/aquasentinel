@@ -127,7 +127,7 @@ function MetersTile({ b }: { b: BillingSummary | null }) {
   return <KpiTile icon={Gauge} label="Active meters" value={b.meters} sub={b.higher ? `${b.higher} using more than usual` : "All within their usual use"} href="/smart-meters" tone={b.higher ? "warn" : "info"} />;
 }
 function ConsumptionTile({ b }: { b: BillingSummary | null }) {
-  if (!b || !b.meters) return <ConsumptionTile b={b} />;
+  if (!b || !b.meters) return <NotSetUpTile icon={Droplets} label="Water consumed today" href="/smart-meters" why="No smart meters registered yet" />;
   const top = b.by_zone[0];
   return <KpiTile icon={Droplets} label="Water consumed today" value={m3(b.today_m3)} sub={top ? `Most in ${top.zone} (${m3(top.m3)})` : "From smart meters"} href="/smart-meters" />;
 }
