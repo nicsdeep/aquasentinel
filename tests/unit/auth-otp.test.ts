@@ -43,8 +43,8 @@ describe("sign-in helpers", () => {
 });
 
 describe("workspace preview", () => {
-  it("offers the five workspaces", () =>
-    expect(WORKSPACES.map((w) => w.key)).toEqual(["admin", "operator", "technician", "customer", "community"]));
+  it("offers the four administrator categories, then service and community workspaces", () =>
+    expect(WORKSPACES.map((w) => w.key)).toEqual(["admin", "county", "company", "committee", "operator", "technician", "customer", "community"]));
   it("never maps a preview to the administrator role unless it is the admin's own workspace", () => {
     expect(previewRole("admin", "admin")).toBe("admin");
     expect(previewRole("operator", "admin")).toBe("operator");

@@ -169,9 +169,12 @@ headings and generous space. It replaces the earlier teal sidebar, header illust
   - **Coming soon page** (`src/components/shell/coming-soon.tsx`): serif module title, one card with the module's icon
     tile, "Coming soon" and one line on what the module will do; no fake numbers, tables or buttons.
   - **Top bar card:**
-    - the site menu (with a status dot);
+    - the **scope chip** (17 Dec 2026, `site-menu.tsx`): for administrators "Platform (all organisations)" or the
+      organisation's name (Layers icon), opening the water systems in scope; otherwise the water system with its
+      status dot;
     - **search** across open alerts, recent incidents, screens and actions (every result opens something real);
-    - *Welcome Name* and a **role chip**;
+    - *Welcome Name* and a **role chip** in sentence case: the administrator category (e.g. "Super administrator") or
+      the site role;
     - a **notification bell** (17 Dec 2026, every signed-in user; `src/components/notifications/notification-bell.tsx`):
       a red count badge ("9+" above nine) and the name "Notifications, N unread"; it opens a right-hand sheet with the
       newest 30 notifications (severity icon + word, title, time, New/Acknowledged), each with Acknowledge (when

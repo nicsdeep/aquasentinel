@@ -117,6 +117,32 @@ communications and community services.
     - Accounts are never deleted automatically.
     - People from other sites are never exposed.
 
+## Unified administration doctrine (permanent, owner decision 17 Dec 2026)
+One authentication, one dashboard architecture, one permission framework and one sidebar registry for every
+administrator. Never a separate app, route tree or dashboard per administrator type.
+
+1. **Four administrator categories only**, derived from the database and never stored twice:
+   - **Super administrator:** `profiles.is_platform_admin`;
+   - **County, Water company, Water committee administrator:** an active `organisation_members` row in an
+     organisation of that kind (`organisations.kind`).
+   Site roles (`site_members`: operator, technician, committee, admin) stay as they are for work on a water system.
+2. **Access follows actual relationships.** An organisation sees only the water systems explicitly linked to it
+   (`organisation_sites`). A county administrator never gets unrestricted access to companies, committees or customer
+   records: county oversight reads water-system status, readings, assets and incidents, never contacts, messages, the
+   activity log or personal data. Links and memberships end softly (`ended_at`), so history is kept.
+3. **Enforced in the database.** RLS helpers `_org_site_access`, `_oversight_access` and `site_access` decide reads;
+   every management change is a SECURITY DEFINER function that checks the Super administrator, a recent code and
+   audits. Hiding a sidebar item is never the control.
+4. **One dynamic dashboard** (`/dashboard`): the category and the organisation decide its content; a water system in
+   focus shows that system. Modules declare which categories see them in `src/lib/nav/modules.ts` (`orgs`,
+   `adminOnly`, `roles`), and one pure function (`visibleModule`) filters the sidebar.
+5. **View as** (Super administrator only): screen-only and read-only, with the "Previewing … · Exit preview" bar;
+   starting and ending a View as of an organisation is audited (`admin_view_as`). It never changes a role, never
+   bypasses RLS and limits the screens to the viewed organisation's linked water systems and the category's sidebar.
+6. **One design.** Every category uses the same shell, tokens, components and patterns (design lock).
+7. **Regression tests:** pgTAP isolation per category (011), unit tests for the category resolver, the sidebar
+   filter and "one dashboard route".
+
 ## Notification architecture (permanent, owner decision 17 Dec 2026)
 One engine for every module: users, infrastructure, meters, customers, billing, maintenance and community services.
 

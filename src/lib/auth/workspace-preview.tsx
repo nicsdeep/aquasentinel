@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Role } from "@/lib/auth/session";
+import type { OrgMembership, Role } from "@/lib/auth/session";
 import type { SiteStatus } from "@/lib/status";
 
 /**
@@ -9,21 +9,31 @@ import type { SiteStatus } from "@/lib/status";
  * demonstrations without signing in again. A preview is screen state only: it never changes a role, never writes to
  * the database and shows only data the administrator may already read under RLS (the simulated demonstration site).
  */
-export type Workspace = "admin" | "operator" | "technician" | "customer" | "community";
+export type Workspace = "admin" | "county" | "company" | "committee" | "operator" | "technician" | "customer" | "community";
 
-export const WORKSPACES: { key: Workspace; label: string; hint: string }[] = [
-  { key: "admin", label: "System Administrator", hint: "Your own workspace" },
-  { key: "operator", label: "Owner / Operator", hint: "Water committee and operators" },
-  { key: "technician", label: "Technician", hint: "Repairs and jobs" },
-  { key: "customer", label: "Registered Customer", hint: "Households and farms with an account" },
-  { key: "community", label: "General Community", hint: "SMS and noticeboards, no account needed" },
+/** View as (owner decision, 17 Dec 2026): the four administrator categories, then service delivery and community. */
+export const WORKSPACES: { key: Workspace; label: string; hint: string; group: "admin" | "service" }[] = [
+  { key: "admin", label: "Super administrator", hint: "Your own view: the whole platform", group: "admin" },
+  { key: "county", label: "County administrator", hint: "Oversight of a county's water systems", group: "admin" },
+  { key: "company", label: "Water company administrator", hint: "A company and its water systems", group: "admin" },
+  { key: "committee", label: "Water committee administrator", hint: "A community's water systems", group: "admin" },
+  { key: "operator", label: "Operator", hint: "Runs a water system day to day", group: "service" },
+  { key: "technician", label: "Technician", hint: "Repairs and jobs", group: "service" },
+  { key: "customer", label: "Registered customer", hint: "Households and farms with an account", group: "service" },
+  { key: "community", label: "General community", hint: "SMS and noticeboards, no account needed", group: "service" },
 ];
+
+/** Perspectives that need an organisation chosen (county, company, committee). */
+export const ORG_WORKSPACES = ["county", "company", "committee"] as const;
+export function isOrgWorkspace(w: Workspace | null): w is (typeof ORG_WORKSPACES)[number] {
+  return !!w && (ORG_WORKSPACES as readonly string[]).includes(w);
+}
 
 export const WORKSPACE_LABEL = Object.fromEntries(WORKSPACES.map((w) => [w.key, w.label])) as Record<Workspace, string>;
 
 /** The role whose screens a preview shows; null for workspaces without a signed-in role (customer, community). */
 export function previewRole(workspace: Workspace, actual: Role): Role | null {
-  if (workspace === "admin") return actual;
+  if (workspace === "admin" || isOrgWorkspace(workspace)) return actual;
   if (workspace === "operator") return "operator";
   if (workspace === "technician") return "technician";
   return null;
@@ -55,10 +65,12 @@ export function communityMessage(status: SiteStatus, site: string): { en: string
 export interface WorkspacePreviewState {
   /** The workspace being previewed, or null for the person's own workspace. Always null for non-admins. */
   preview: Workspace | null;
-  setPreview: (w: Workspace | null) => void;
+  /** The organisation viewed as, for the county, company and committee perspectives. */
+  previewOrg: OrgMembership | null;
+  setPreview: (w: Workspace | null, org?: OrgMembership | null) => void;
 }
 
-export const WorkspacePreviewContext = createContext<WorkspacePreviewState>({ preview: null, setPreview: () => {} });
+export const WorkspacePreviewContext = createContext<WorkspacePreviewState>({ preview: null, previewOrg: null, setPreview: () => {} });
 
 export function useWorkspacePreview() {
   return useContext(WorkspacePreviewContext);

@@ -46,6 +46,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 16 Dec 2026 | **Administrator sidebar** (owner's mockup): groups Overview (Dashboard, Water systems), Operations (Infrastructure, Smart meters, Alerts & incidents, Maintenance), Services (Customers, Billing & payments, Communications, Reports & analytics), Administration (Users, Security & audit, Settings → Trust & legal). Unfinished modules open one reusable **Coming soon** page (no fake data, tables or backend). Sign out at the bottom; Switch workspace in the account menu. Collapsible on laptops, hamburger menu on phones. Users moves to `/users` (`/console` redirects). |
 | 17 Dec 2026 | **Unified two-way notifications** (owner's brief and mockups): one engine (`_notify`) for every module, role-specific messages (EN + SW) by in-app notification, SMS (Africa's Talking) and web push; replies by SMS and in the app; managed in the existing **Communications** module (sub-items Inbox, Sent messages, Announcements, Delivery history, Message templates) and a bell for every signed-in user. Owner's choices: **community contacts** list (consent recorded, STOP/ACHA opts out); **web push now**; **email deferred**; Africa's Talking **live with a two-way number** (still gated by `SMS_LIVE_APPROVED`). Permanent architecture in `AQUASENTINEL_ENGINEERING_DOCTRINE.md`. |
 | 17 Dec 2026 | **Alert routing by role, real SMS for real people** (owner's choices in chat, 17 Dec): administrators and the owner/operator hear about **every** incident change (detected, acknowledged, assigned, flow restored, closed) in the app, by SMS and push; technicians only **when assigned**, then flow restored and closed for their job; the water committee only when an incident **opens** and when **flow is restored**. Each message gives the site, the alert, the status and the next action. On a demonstration site, **real people** (accounts not marked demo) with a number now get **real SMS**; demo accounts and community contacts there stay recorded as "Sent" and are never texted, so no real community member is told water is off because of a simulation. Supersedes "Demo-site alerts stay recorded, never texted" (16 Dec) for real people only. Live sending is still gated by `SMS_LIVE_APPROVED`. |
+| 17 Dec 2026 | **Unified administration** (owner's doctrine and dashboard mockups): four administrator categories (Super, County, Water company, Water committee) on one authentication, one dashboard architecture, one permission framework and one sidebar registry. Access follows explicit organisation-to-water-system links in the database; county administrators get read-only oversight with no customer or personal records. The mockups are **perspectives of one dynamic dashboard**, not alternatives. **View as** (Super administrator): read-only, audited, Exit preview. Delivered in three PRs: foundation, administrator dashboards, incident management. Permanent rules in `AQUASENTINEL_ENGINEERING_DOCTRINE.md`. |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -163,7 +164,12 @@ early and helps local people respond and repair. It never replaces the system an
   cleared on the sign-in page, so the two can never loop). Sign out ends the session.
 - Email template: `supabase/templates/magic_link.html`. Hosted Auth settings: `docs/ENVIRONMENTS.md`.
 
-**Signed-in app** (route group `(app)`): `/dashboard` is **Operator Home** (Option A "Status first",
+**Signed-in app** (route group `(app)`): `/dashboard` is one dynamic dashboard (17 Dec, Unified administration,
+`src/components/admin-dashboard/`): administrators see their scope (the Super administrator the platform, an
+organisation administrator their organisation): the water systems in scope with status in words, open alerts and data
+age, plus organisation counts for the Super administrator; choosing a system (or the header **scope chip**: platform or
+organisation, then a water system) focuses it, with a Back link to the scope. A focused system, and everyone who works on one
+water system, see **Operator Home** (Option A "Status first",
 `src/components/operator-home/operator-home.tsx`):
 - greeting with the status in words;
 - next-action card (most urgent alert, who is responsible, one orange button: Acknowledge / Assign technician /
@@ -181,7 +187,10 @@ the session and returns to `/sign-in`; Back does not reopen the app.
   for screen readers);
 - laptop: collapse to an icon rail (PanelLeftClose / PanelLeftOpen), remembered in the browser; phone: a Menu button
   opens the same list in a left panel; all links are client-side (no full reloads);
-- admin-only items are hidden from others; the database still enforces access.
+- admin-only items are hidden from others; the database still enforces access;
+- by administrator category (17 Dec, `visibleModule`): the Super administrator sees every module; county administrators
+  see no Customers, Billing, Smart meters, Communications or administration modules; water companies and committees see
+  their service modules; a site role keeps its own modules.
 
 | Group | Module | Route | Status |
 |---|---|---|---|
@@ -196,6 +205,7 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 | Services | Communications | `/communications` (+ `/sent`, `/announcements`, `/delivery`, `/templates`) | Live (17 Dec), admin/operator/committee and platform admin |
 | Services | Reports & analytics | `/reports` | Coming soon |
 | Administration | Users | `/users` | Live, platform admin only (`/console` redirects) |
+| Administration | Organisations | `/organisations` | Live (17 Dec), Super administrator only |
 | Administration | Security & audit | `/security-audit` | Coming soon, platform admin only |
 | Administration | Settings | `/settings` | Coming soon; its sub-item **Trust & legal** (`/legal`) is live |
 
@@ -219,12 +229,18 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 - **Not yet verified live:** inbound replies and push need the owner's Vercel and Africa's Talking settings (§7).
 
 **Platform admin (owner only):**
-- **Switch Workspace** (account menu, 15 Dec): System Administrator, Owner / Operator, Technician, Registered Customer,
-  General Community. A screen-only preview (`src/lib/auth/workspace-preview.tsx`): a "Previewing …" bar with Exit,
+- **View as** (account menu; 15 Dec Switch Workspace, extended 17 Dec): Super administrator, then **County, Water
+  company and Water committee administrator** (each opens its organisations, with water-system counts; the preview bar
+  names the organisation; starting and ending are audited by `admin_view_as`), then Operator, Technician, Registered
+  customer and General community. A screen-only preview (`src/lib/auth/workspace-preview.tsx`): a "Previewing …" bar with Exit,
   actions off, no role change, no database calls. Customer and Community previews show the demo site's water status as
   a service notice, an SMS on a basic phone and a noticeboard notice (EN + SW); no customer records exist or are shown.
 - **Mobile number for sign-in** (account menu, everyone): add or change a number by entering the code sent to it.
 - **Confirm it's you:** People console changes refused for want of a recent code ask for a fresh code, then retry.
+- **Organisations** `/organisations` (17 Dec; sidebar → Administration; `src/components/admin/organisations-screen.tsx`):
+  counties, water companies and water committees; one orange **Add organisation**; a side panel to rename, set the
+  county, link water systems and add or remove administrators (people from Users). Recent code required, audited,
+  live; links and administrators end softly (history kept).
 - **Users** `/users` (16 Dec, owner's mockup; sidebar → Administration → Users; also "Open Users" in the account menu;
   `src/components/admin/users-console.tsx`, `user-drawer.tsx`, logic `src/lib/admin/users.ts`):
   - status filter buttons with counts (All users, Active, Pending invitation, Suspended, Inactive, Deleted), search by
@@ -276,9 +292,20 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 - Agents check every new screen and option against this before proposing it.
 
 ## 5. Data model (reuse before adding)
-- **Tables (14):** `alert_rules`, `assets`, `audit_log`, `community_contacts`, `devices`, `incidents`,
-  `notification_templates`, `notifications`, `profiles`, `push_subscriptions`, `readings`, `site_members`, `sites`,
-  `sms_messages`. RLS on all; writes through SECURITY DEFINER functions.
+- **Tables (17):** `alert_rules`, `assets`, `audit_log`, `community_contacts`, `devices`, `incidents`,
+  `notification_templates`, `notifications`, `organisation_members`, `organisation_sites`, `organisations`, `profiles`,
+  `push_subscriptions`, `readings`, `site_members`, `sites`, `sms_messages`. RLS on all; writes through SECURITY DEFINER
+  functions.
+- **Organisations** (`20261217013000_organisations.sql`, 17 Dec 2026, expand-only; pgTAP 011). Three tables, justified
+  because `sites` has no parent organisation and `site_members` holds work roles on one system: `organisations`
+  (enum `organisation_kind` county | company | committee, optional parent county), `organisation_sites` (explicit link)
+  and `organisation_members` (administrators). Links and memberships end with `ended_at` (no deletes). Helpers
+  `_org_site_access`, `_oversight_access`, `site_access`, `_is_org_admin`, `_org_visible`; additional read policies on
+  `sites`, `assets`, `devices`, `readings`, `alert_rules`, `incidents` (Super administrator and linked organisations) and
+  `audit_log` (Super administrator, companies, committees; never counties). RPCs `admin_scopes`, `scope_sites`,
+  `admin_view_as`, `admin_org_save`, `admin_org_link_site`, `admin_org_member_set`, `admin_org_members` (management:
+  Super administrator + recent code, audited). Realtime adds the three tables. Demo seed (simulated site only):
+  "Makueni County" and "Ngomano Water Committee", both `is_simulated`; no company invented.
 - **Platform admin** (`20261118100000_platform_admin.sql`):
   - column `profiles.is_platform_admin`;
   - trigger `on_auth_user_owner` grants it, plus admin on every site, to the owner's email (matched by hash);
@@ -350,6 +377,9 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 6. Admin and user management: People console v1 done (18 Nov); Add user done (16 Dec); full user management (Users: edit, invite, suspend, inactive, reactivate, safe delete) done (16 Dec).
 7. Administrator sidebar with Coming soon pages: done (16 Dec).
 8. Unified two-way notifications under Communications: done (17 Dec); live SMS, replies and push await the owner's settings. Each Coming soon module is built later, one PR at a time, from the owner's requirements.
+9. Unified administration (17 Dec): **PR 1 foundation done** (four categories, organisations, database isolation,
+   category sidebar, one dashboard, View as); PR 2 administrator dashboards (mockup perspectives); PR 3 incident
+   management (pipeline leak, map, control requests).
 
 ## 7. Open owner actions
 - **Notifications go-live (17 Dec):** in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (pair given in
@@ -401,6 +431,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 17 Dec 2026 | #69 | Unified administration foundation: four administrator categories; migration `organisations` (3 tables, isolation policies, audited View as and management RPCs, simulated demo county and committee) + pgTAP 011 (24 assertions); one dynamic dashboard (scope overview or Operator Home for a focused system); scope chip; category sidebar (`visibleModule`); View as with organisations, audited start/exit; Organisations page; unit tests for the resolver, the sidebar and one dashboard route; doctrine, PROJECT_RULES scope note. |
 | 17 Dec 2026 | #68 | Invitations: Africa's Talking's own refusal status (e.g. `UserInBlacklist`) is kept in the audit log (`invitation_failed`, outcome `sms_failed: <status>`) and the server log (never the number); Add user reports the account and the invitation separately ("… added successfully. SMS invitation failed: <plain reason>. You can resend the invitation from Users."); Resend invitation shows the same plain reason. No database change. |
 | 17 Dec 2026 | #67 | Alert routing by role (owner's choices): administrators and owner/operator on every incident change by app, SMS and push; technicians when assigned; committee on opened and flow restored; new "acknowledged" follow-up; messages with site, status and next action. Real SMS for real people on the demonstration site (demo accounts and contacts recorded only). Migration `alert_routing_real_sms`; pgTAP 010 updated. |
 | 17 Dec 2026 | #66 | Unified two-way notifications: engine `_notify` with templates (EN + SW), recipients by role, deduplication and honest statuses; Communications live (Inbox, Sent messages, Announcements with community contacts, Delivery history with retry, Message templates); bell for every user with acknowledge/reply and phone notifications (web push); Africa's Talking incoming-message route; migration `notifications` + pgTAP 010; architecture rule and unit tests; Privacy v2.0; old Messages sheet removed. |
