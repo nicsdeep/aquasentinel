@@ -1,32 +1,47 @@
 "use client";
 
+import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
 import { OperatorHome } from "@/components/operator-home/operator-home";
 import { useAdminScope } from "@/lib/auth/admin-scope";
+import { useSession } from "@/lib/auth/session";
+import { isOrgWorkspace, useWorkspacePreview } from "@/lib/auth/workspace-preview";
 import { AdminDashboard } from "./admin-dashboard";
+import { dashboardVariant } from "./variant";
+import { LoadingGrid } from "./sections";
 
 /**
- * One dashboard route for everyone (Unified administration, 17 Dec 2026): administrators see their scope; a water
- * system in focus, and people who work on one water system, see that system (Operator Home).
+ * One dashboard route for everyone (Unified administration, 17 Dec 2026). The perspective decides the layout:
+ * administrators see their scope; a water system in focus shows that system; site administrators and committee
+ * members see their system's dashboard; operators and technicians keep Operator Home.
  */
 export function Dashboard() {
-  const { perspective, category, org, focusSite } = useAdminScope();
-  if (perspective === "site") {
-    return (
-      <>
-        {category && (
-          // Back to the administrator's whole scope (the scope chip does the same on laptops).
-          <div className="mx-auto mb-2 max-w-4xl">
-            <button type="button" onClick={() => focusSite(null)}
-              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline">
-              <ChevronLeft className="size-4" aria-hidden /> {category === "super" ? "Platform overview" : (org?.name ?? "Overview")}
-            </button>
-          </div>
-        )}
-        <OperatorHome />
-      </>
-    );
-  }
-  // A new scope (View as, or another organisation) starts a fresh dashboard: no data from the previous scope is shown.
-  return <AdminDashboard key={`${category}-${org?.id ?? "platform"}`} />;
+  const scope = useAdminScope();
+  const session = useSession();
+  const { preview } = useWorkspacePreview();
+  const role = session.status === "signed_in" ? (session.memberships.find((m) => m.siteId === scope.siteId)?.role ?? null) : null;
+  const variant = dashboardVariant({
+    perspective: scope.perspective,
+    category: scope.category,
+    role,
+    servicePreview: !!preview && preview !== "admin" && !isOrgWorkspace(preview),
+  });
+  if (variant === "operator") return <OperatorHome />;
+  return (
+    <>
+      {variant === "system" && (
+        // Back to the administrator's whole scope (the scope chip does the same).
+        <div className="mx-auto mb-2 max-w-[88rem]">
+          <button type="button" onClick={() => scope.focusSite(null)}
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline">
+            <ChevronLeft className="size-4" aria-hidden /> {scope.category === "super" ? "Platform overview" : (scope.org?.name ?? "Overview")}
+          </button>
+        </div>
+      )}
+      {/* The period is read from the URL; a new scope or system starts a fresh dashboard (no earlier scope's data). */}
+      <Suspense fallback={<LoadingGrid />}>
+        <AdminDashboard key={`${variant}-${scope.org?.id ?? "platform"}-${scope.siteId ?? ""}`} variant={variant} />
+      </Suspense>
+    </>
+  );
 }

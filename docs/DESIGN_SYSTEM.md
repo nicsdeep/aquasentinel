@@ -172,6 +172,12 @@ headings and generous space. It replaces the earlier teal sidebar, header illust
     - the **scope chip** (17 Dec 2026, `site-menu.tsx`): for administrators "Platform (all organisations)" or the
       organisation's name (Layers icon), opening the water systems in scope; otherwise the water system with its
       status dot;
+    - **administrator dashboards** (17 Dec 2026, `src/components/admin-dashboard/sections.tsx`): white cards (24 px
+      radius, line border, card shadow), a serif page title with one line under it, the period select and "Updated …"
+      on the right; KPI tiles (icon chip + label + figure + one line, chevron; one navy highlight tile at most);
+      "Not set up yet" tiles in muted ink; status always icon + word; charts in the accent/teal tokens; the map in a
+      16 px-radius frame with the map/satellite switch and full screen; one orange action per screen (the next-action
+      card, or "Record a location" stays secondary). Phones stack tiles in one column below 420 px.
     - **search** across open alerts, recent incidents, screens and actions (every result opens something real);
     - *Welcome Name* and a **role chip** in sentence case: the administrator category (e.g. "Super administrator") or
       the site role;

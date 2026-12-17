@@ -29,7 +29,7 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "2.0";
+export const VERSION = "2.1";
 export const UPDATED: Record<Lang, string> = { en: "17 December 2026", sw: "17 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
@@ -147,6 +147,7 @@ const PRIVACY_EN: LegalDoc = {
             "The AquaSentinel platform administrator, who manages team access: they can see each team member's name, email address, role and last sign-in, and change roles. Otherwise only when needed to support or secure the service.",
             "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes, invitations when an administrator adds you and, when SMS alerts are enabled for a site, water alerts by SMS, through the mobile networks) and Google (sends sign-in codes by email from our Gmail account). If you turn on phone notifications, the alert title and text pass through your browser maker's push service (for example Google, Mozilla or Apple) to reach your device. Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
             "Microsoft (PowerPoint viewer), only if you choose to open the demo presentation on our Demo PPT page.",
+            "OpenStreetMap and Esri (map and satellite images), only for signed-in administrators who open a dashboard map. Your browser asks them for map images of the area shown, so they see your IP address and browser details, as with any website. No personal data from AquaSentinel is sent to them, and they set no cookies.",
             "Authorities, only when the law requires it.",
           ],
         },
@@ -308,6 +309,7 @@ const PRIVACY_SW: LegalDoc = {
             "Msimamizi mkuu wa jukwaa la AquaSentinel, anayesimamia ufikiaji wa timu: anaweza kuona jina, barua pepe, wadhifa na mara ya mwisho ya kuingia ya kila mwanatimu, na kubadilisha wadhifa. Vinginevyo pale tu inapohitajika kusaidia au kulinda huduma.",
             "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma kwa SMS misimbo ya kuingia, mialiko msimamizi anapokuongeza na, tahadhari za SMS zinapowashwa kwa eneo fulani, tahadhari za maji, kupitia mitandao ya simu) na Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail). Ukiwasha arifa za simu, kichwa na maandishi ya tahadhari hupita kwenye huduma ya push ya mtengenezaji wa kivinjari chako (kwa mfano Google, Mozilla au Apple) ili kufika kwenye kifaa chako. Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
             "Microsoft (kitazamaji cha PowerPoint), pale tu unapochagua kufungua wasilisho la maonyesho kwenye ukurasa wetu wa Demo PPT.",
+            "OpenStreetMap na Esri (picha za ramani na za setilaiti), kwa wasimamizi walioingia tu wanapofungua ramani ya dashibodi. Kivinjari chako huwaomba picha za ramani za eneo linaloonyeshwa, kwa hiyo wanaona anwani yako ya IP na maelezo ya kivinjari, kama ilivyo kwa tovuti yoyote. Hakuna data binafsi kutoka AquaSentinel inayotumwa kwao, na hawaweki vidakuzi.",
             "Mamlaka za serikali, pale tu sheria inapolazimu.",
           ],
         },
@@ -629,6 +631,14 @@ const COOKIES_EN: LegalDoc = {
       ],
     },
     {
+      id: "maps",
+      heading: "Maps in the app",
+      short: "Dashboard maps load map images from OpenStreetMap and Esri, with no cookies.",
+      blocks: [
+        { p: "Signed-in administrators can see water systems on a map. The map images come from OpenStreetMap (map) and Esri (satellite). Your browser requests them directly, so those services see your IP address, as with any website. They set no cookies, and AquaSentinel sends them no personal data." },
+      ],
+    },
+    {
       id: "banner",
       heading: "Why there is no cookie banner",
       short: "Strictly necessary storage doesn't need consent; we will ask before adding anything else.",
@@ -683,6 +693,14 @@ const COOKIES_SW: LegalDoc = {
       short: "Kitazamaji cha PowerPoint cha Microsoft hupakia tu ukigusa “View presentation”.",
       blocks: [
         { p: "Ukurasa wetu wa Demo PPT unaonyesha wasilisho kupitia kitazamaji cha PowerPoint cha Microsoft (OneDrive). Hakuna kitu cha Microsoft kinachopakiwa hadi uguse “View presentation”. Ukigusa, Microsoft inaweza kuweka vidakuzi vyake chini ya sera yake ya faragha. Usipogusa, hakuna maudhui wala vidakuzi vya Microsoft vinavyofika kwenye kivinjari chako." },
+      ],
+    },
+    {
+      id: "maps",
+      heading: "Ramani ndani ya programu",
+      short: "Ramani za dashibodi hupakia picha kutoka OpenStreetMap na Esri, bila vidakuzi.",
+      blocks: [
+        { p: "Wasimamizi walioingia wanaweza kuona mifumo ya maji kwenye ramani. Picha za ramani hutoka OpenStreetMap (ramani) na Esri (setilaiti). Kivinjari chako huziomba moja kwa moja, kwa hiyo huduma hizo huona anwani yako ya IP, kama ilivyo kwa tovuti yoyote. Haziweki vidakuzi, na AquaSentinel haiwatumii data binafsi." },
       ],
     },
     {

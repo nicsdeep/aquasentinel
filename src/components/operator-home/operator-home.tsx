@@ -117,6 +117,24 @@ function Tile({ data, now, metric }: { data: SiteData; now: number; metric: Metr
 }
 
 /** The one thing to do now, with the one orange button that does it. Every button calls a real database function. */
+/**
+ * The next-action card on its own, for the administrator views of one water system (Unified administration): the same
+ * actions, permissions and read-only rules as Operator Home, so nothing is duplicated.
+ */
+export function SiteNextAction() {
+  const session = useSession();
+  const now = useNow();
+  const { data, reload } = useSiteData();
+  const { preview } = useWorkspacePreview();
+  const scope = useAdminScope();
+  if (session.status !== "signed_in" || !data) return <div className="h-32 animate-pulse rounded-3xl bg-surface-muted" aria-label="Loading" />;
+  const membership = session.memberships.find((m) => m.siteId === scope.siteId);
+  return (
+    <NextAction data={data} incident={mostUrgent(data.active)} role={membership?.role ?? null}
+      readOnly={!!preview || scope.readOnly || !membership} userId={session.user.id} now={now} onDone={reload} />
+  );
+}
+
 function NextAction({ data, incident, role, readOnly, userId, now, onDone }: {
   data: SiteData; incident?: IncidentSummary; role: Role | null; readOnly: boolean; userId: string; now: number; onDone: () => void;
 }) {

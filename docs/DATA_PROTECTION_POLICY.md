@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 1.9 · 16 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 2.0 · 17 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -108,7 +108,8 @@ manual deletion in the audit log.
 
 ## 8. Cross-border transfer (Act s.48–50)
 The database is in the EU (France) and web hosting is global (Vercel). Sign-in codes and SMS alerts: mobile numbers (and alert text) go to Africa's Talking
-(Kenya), and email addresses to Google (Gmail SMTP), only to deliver the message. Safeguards: providers' data processing terms
+(Kenya), and email addresses to Google (Gmail SMTP), only to deliver the message. Map images for the administrator dashboards are
+requested by the administrator's browser from OpenStreetMap and Esri (IP address only; no personal data). Safeguards: providers' data processing terms
 and security certifications. **Before pilot:** keep copies of the providers' data processing agreements, and confirm
 with the county whether EU hosting is acceptable or whether an African region is preferred.
 
@@ -121,7 +122,9 @@ with the county whether EU hosting is acceptable or whether an African region is
 ## 10. Cookies
 Only strictly necessary storage (§2). Therefore no consent banner. The `/demoppt` page embeds Microsoft's PowerPoint
 viewer (OneDrive) **only after the visitor taps "View presentation"**. Microsoft may then set its own cookies under its
-own policy, and nothing from Microsoft loads before that tap. Adding any analytics, tracking or third-party
+own policy, and nothing from Microsoft loads before that tap. The administrator dashboards' map (signed-in administrators only) loads map
+images directly from OpenStreetMap and Esri; they see the viewer's IP address like any web request, receive no
+personal data from AquaSentinel and set no cookies (checked 17 Dec 2026). Adding any analytics, tracking or third-party
 script requires updating this policy and the notice first, and a consent mechanism if it is not strictly necessary.
 
 ## 11. Before-pilot checklist
