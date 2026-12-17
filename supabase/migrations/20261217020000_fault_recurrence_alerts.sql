@@ -7,7 +7,8 @@
 --   * a recurrence on a recovered incident reopens that same incident (still one incident per rule) and sends the
 --     "incident detected" alert again to administrators, owner/operator, committee and the assigned technician;
 --   * each recovery is announced again ("flow restored"), once per recovery.
--- Each recurrence and recovery has its own dedupe key (its time), so nothing is ever sent twice for the same event.
+-- Each recurrence and recovery has its own dedupe key (its sequence number from the audit log: 1st, 2nd, …), so nothing
+-- is ever sent twice for the same event.
 
 create or replace function public._evaluate_rules(p_site uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -94,8 +95,8 @@ begin
 
     elsif v_triggered and v_active.status = 'recovered' then
       -- The fault came back after flow was restored (owner decision 17 Dec 2026): reopen the same incident, so there is
-      -- still one incident per rule, and alert again. The dedupe key carries the recurrence time, so every recurrence
-      -- is announced once and never twice.
+      -- still one incident per rule, and alert again. The dedupe key carries the recurrence number (audited just
+      -- above), so every recurrence is announced once and never twice.
       update public.incidents set
         status = case when assigned_to is null then 'open'::public.incident_status else 'assigned'::public.incident_status end,
         recovered_at = null, recovery_method = null,
@@ -106,7 +107,8 @@ begin
         jsonb_build_object('rule', r.name));
       perform public._notify('incident_detected', p_site, 'incident', v_active.id, v_active.id,
         public._incident_data(v_active.id) || jsonb_build_object('technician_id', v_active.assigned_to,
-          'dedupe', 'recurred:' || extract(epoch from v_as_of)::bigint::text),
+          'dedupe', 'recurred:' || (select count(*) from public.audit_log
+                                     where entity_id = v_active.id and action = 'recurred')::text),
         case when v_active.assigned_to is null then array['admin', 'operator', 'committee']
              else array['admin', 'operator', 'committee', 'technician'] end,
         null, r.severity::text);
@@ -149,7 +151,8 @@ begin
     jsonb_build_object('method', p_method, 'note', p_note));
   perform public._notify('incident_recovered', v_inc.site_id, 'incident', v_inc.id, v_inc.id,
     public._incident_data(v_inc.id) || jsonb_build_object('technician_id', v_inc.assigned_to,
-      'dedupe', 'recovered:' || extract(epoch from v_inc.recovered_at)::bigint::text),
+      'dedupe', 'recovered:' || (select count(*) from public.audit_log
+                                  where entity_id = v_inc.id and action = 'recovery_verified')::text),
     case when v_inc.assigned_to is null then array['admin', 'operator', 'committee']
          else array['admin', 'operator', 'committee', 'technician'] end,
     p_actor);
