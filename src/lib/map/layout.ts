@@ -169,6 +169,5 @@ export function infrastructureLayers(assets: GeoAsset[], incidents: MapIncident[
       }
     }
   }
-  const illustrative = assets.some((a) => (a.latitude != null || a.route) && !a.is_surveyed);
-  return { markers, lines, areas, illustrative, hasGeography: markers.length + lines.length > 0 };
+  return { markers, lines, areas, hasGeography: markers.length + lines.length > 0 };
 }

@@ -58,7 +58,6 @@ export function InfrastructureMap({
     const keep = (kind: string) => filter === "all" || (filter === "affected" && kind === "affected")
       || (filter === "sensors" && kind === "sensor") || (filter === "pipelines" && kind !== "sensor");
     return {
-      illustrative: layers.illustrative,
       markers: [...dots, ...layers.markers.filter((m) => keep(m.kind)).map((m) => ({
         ...m, sub: detailed && m.icon !== "sensor" ? m.detail[m.detail.length - 1] : undefined,
       }))] as MapMarker[],
@@ -80,7 +79,6 @@ export function InfrastructureMap({
 
   return (
     <WaterMap label={label} className={className} markers={view.markers} lines={view.lines} areas={view.areas}
-      place={place} toolbar={toolbar} legend={detailed} onSelect={onSelect}
-      note={view.illustrative ? "Infrastructure layout is illustrative, not surveyed." : undefined} />
+      place={place} toolbar={toolbar} legend={detailed} onSelect={onSelect} />
   );
 }
