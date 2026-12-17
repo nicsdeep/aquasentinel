@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { actionsFor, countByStatus, invitationMessage, queryUsers, userStatus, type UserRow } from "@/lib/admin/users";
+import { actionsFor, addedMessage, countByStatus, invitationMessage, queryUsers, userStatus, type UserRow } from "@/lib/admin/users";
 
 const ID = "00000000-0000-4000-8000-0000000000aa";
 const callerRpc = vi.fn();
@@ -63,6 +63,17 @@ describe("User list logic", () => {
   it("never words a sandbox invitation as reaching a phone", () => {
     expect(invitationMessage({ sent: true, sandbox: true })).toMatch(/simulator/);
     expect(invitationMessage({ sent: false, reason: "sms_live_not_approved" })).toMatch(/not sent/);
+    expect(invitationMessage({ sent: false, reason: "sms_failed", provider: "UserInBlacklist" })).toBe(
+      "The invitation was not sent: this number has blocked messages from our SMS sender.");
+    expect(invitationMessage({ sent: false, reason: "sms_failed", provider: "SomethingNew" })).toMatch(/\(SomethingNew\)/);
+  });
+  it("reports the account and the invitation separately after Add user", () => {
+    expect(addedMessage("Charles", { sent: false, reason: "sms_failed", provider: "RiskHold" })).toBe(
+      "Charles added successfully. SMS invitation failed: the provider held the message for a safety review. You can resend the invitation from Users.");
+    expect(addedMessage("Charles", { sent: false, reason: "sms_live_not_approved" })).toBe(
+      "Charles added successfully. SMS invitation failed: live SMS is not approved yet. You can resend the invitation from Users.");
+    expect(addedMessage("Charles")).toBe("Charles added successfully. They can sign in with their number.");
+    expect(addedMessage("Charles", { sent: true })).toMatch(/^Charles added successfully\. Invitation accepted/);
   });
 });
 

@@ -116,7 +116,13 @@ export async function sendInvitation(caller: SupabaseClient, userId: string, pho
     return { sent: false as const, reason: "sms_not_configured" };
   }
   const sent = await sendSms(at, phone, invitationMessage(origin));
-  const reason = sent.ok ? null : /not approved/i.test(sent.error) ? "sms_live_not_approved" : "sms_failed";
-  await caller.rpc("admin_record_invitation", { p_user: userId, p_outcome: sent.ok ? "sent" : reason });
-  return sent.ok ? { sent: true as const, sandbox: isSandbox(at) } : { sent: false as const, reason: reason! };
+  if (sent.ok) {
+    await caller.rpc("admin_record_invitation", { p_user: userId, p_outcome: "sent" });
+    return { sent: true as const, sandbox: isSandbox(at) };
+  }
+  const reason = sent.status === "NotApproved" ? "sms_live_not_approved" : "sms_failed";
+  // The provider's own answer is kept for troubleshooting (audit log + server log); the number is never logged.
+  console.error("invitation: SMS not accepted", sent.status);
+  await caller.rpc("admin_record_invitation", { p_user: userId, p_outcome: `${reason}: ${sent.status}` });
+  return { sent: false as const, reason, provider: sent.status };
 }

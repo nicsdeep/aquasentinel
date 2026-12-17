@@ -26,7 +26,7 @@ describe("Africa's Talking sender", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const res = await sendSms({ username: "aquasentinel", apiKey: "k", liveApproved: false }, "+254700000001", "Hi");
-    expect(res).toEqual({ ok: false, error: "Live SMS not approved yet" });
+    expect(res).toEqual({ ok: false, error: "Live SMS not approved yet", status: "NotApproved" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -41,11 +41,12 @@ describe("Africa's Talking sender", () => {
 
   it("reports a refused message or a network failure as not sent", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ SMSMessageData: { Recipients: [{ status: "InvalidPhoneNumber", statusCode: 403 }] } })));
-    expect(await sendSms({ username: "sandbox", apiKey: "k", liveApproved: false }, "+1", "Hi")).toEqual({ ok: false, error: "Africa's Talking did not accept the message (InvalidPhoneNumber)" });
+    expect(await sendSms({ username: "sandbox", apiKey: "k", liveApproved: false }, "+1", "Hi")).toEqual({ ok: false, error: "Africa's Talking did not accept the message (InvalidPhoneNumber)", status: "InvalidPhoneNumber" });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("The supplied authentication is invalid", { status: 401 })));
     expect(await sendSms({ username: "sandbox", apiKey: "k", liveApproved: false }, "+1", "Hi")).toEqual({
       ok: false,
       error: "Africa's Talking did not accept the message (HTTP 401: The supplied authentication is invalid)",
+      status: "HTTP 401: The supplied authentication is invalid",
     });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect((await sendSms({ username: "sandbox", apiKey: "k", liveApproved: false }, "+1", "Hi")).ok).toBe(false);

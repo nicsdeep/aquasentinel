@@ -235,6 +235,9 @@ the session and returns to `/sign-in`; Back does not reopen the app.
   - server routes `/api/admin/people` (add, optional invitation), `/api/admin/people/:id` (PATCH edit, DELETE),
     `/:id/status`, `/:id/invite`: the database decides and audits first, Supabase Auth follows (ban/unban, soft delete,
     contact change), the final state is read back, and a half-finished sync is reported, never shown as success;
+  - **invitations** (17 Dec): the account is created first and kept even if the SMS fails; the toast reports the account
+    and the invitation separately, with Africa's Talking's refusal in plain words; the provider's status is audited
+    (`invitation_failed`); Resend invitation works from the ellipsis menu while the user is Pending invitation;
   - a suspended, inactive or deleted person's open app signs out live with "Your account is not active" (EN + SW);
   - the list updates live (Realtime on `site_members`, `profiles`, `audit_log`);
   - **consistency** (16 Dec): every edit, delete and status change mirrors the Supabase Auth display name and ban
@@ -398,6 +401,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 17 Dec 2026 | #68 | Invitations: Africa's Talking's own refusal status (e.g. `UserInBlacklist`) is kept in the audit log (`invitation_failed`, outcome `sms_failed: <status>`) and the server log (never the number); Add user reports the account and the invitation separately ("… added successfully. SMS invitation failed: <plain reason>. You can resend the invitation from Users."); Resend invitation shows the same plain reason. No database change. |
 | 17 Dec 2026 | #67 | Alert routing by role (owner's choices): administrators and owner/operator on every incident change by app, SMS and push; technicians when assigned; committee on opened and flow restored; new "acknowledged" follow-up; messages with site, status and next action. Real SMS for real people on the demonstration site (demo accounts and contacts recorded only). Migration `alert_routing_real_sms`; pgTAP 010 updated. |
 | 17 Dec 2026 | #66 | Unified two-way notifications: engine `_notify` with templates (EN + SW), recipients by role, deduplication and honest statuses; Communications live (Inbox, Sent messages, Announcements with community contacts, Delivery history with retry, Message templates); bell for every user with acknowledge/reply and phone notifications (web push); Africa's Talking incoming-message route; migration `notifications` + pgTAP 010; architecture rule and unit tests; Privacy v2.0; old Messages sheet removed. |
 | 16 Dec 2026 | #65 | Administrator sidebar (owner's mockup): module registry, four groups, Coming soon pages for 11 unfinished modules (one reusable component, no fake data), Trust & legal under Settings, collapsible laptop sidebar, phone menu; Users moved to `/users` with a permanent redirect from `/console`; old nav and incident sub-nav removed; unit tests for the registry and routes. |

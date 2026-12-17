@@ -19,5 +19,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const user = await readUser(caller, id);
   if (!user?.phone) return answer(409, "no_phone");
   const sent = await sendInvitation(caller, id, user.phone, new URL(request.url).origin);
-  return sent.sent ? answer(200, "ok", { invitation: sent }) : answer(502, sent.reason);
+  return sent.sent ? answer(200, "ok", { invitation: sent }) : answer(502, sent.reason, { invitation: sent });
 }

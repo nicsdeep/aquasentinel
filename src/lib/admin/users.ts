@@ -164,14 +164,47 @@ export interface InvitationOutcome {
   sent: boolean;
   sandbox?: boolean;
   reason?: string;
+  /** Africa's Talking's own word for a refusal, e.g. "UserInBlacklist". */
+  provider?: string;
+}
+
+/** Africa's Talking refusal statuses in plain words (their documented recipient statuses). */
+const PROVIDER_REASONS: Record<string, string> = {
+  UserInBlacklist: "this number has blocked messages from our SMS sender",
+  InvalidPhoneNumber: "the provider says the number is not valid",
+  InsufficientBalance: "the SMS account has no credit",
+  InvalidSenderId: "the SMS sender name is not approved",
+  RiskHold: "the provider held the message for a safety review",
+  UserInactive: "the SMS account is not active",
+  CouldNotRoute: "the provider could not reach this mobile network",
+  RejectedByGateway: "the mobile network refused the message",
+  DoNotDisturbRejection: "this number does not accept promotional messages",
+  Unreachable: "the SMS provider could not be reached",
+};
+
+function providerWords(provider?: string) {
+  if (!provider) return "the SMS provider refused it";
+  return PROVIDER_REASONS[provider] ?? `the SMS provider refused it (${provider})`;
 }
 
 /** Honest wording for an invitation: "sent" means the SMS provider accepted it, never that the phone received it. */
 export function invitationMessage(inv: InvitationOutcome) {
-  if (!inv.sent) return messageFor(inv.reason ?? "sms_failed");
+  if (!inv.sent) {
+    if (inv.reason && inv.reason !== "sms_failed") return messageFor(inv.reason);
+    return `The invitation was not sent: ${providerWords(inv.provider)}.`;
+  }
   return inv.sandbox
     ? "Invitation sent to the Africa's Talking test simulator (sandbox), not to a real phone."
     : "Invitation accepted by the SMS provider. Delivery is not confirmed yet.";
+}
+
+/** One message after "Add user": the account and the invitation are reported separately and honestly. */
+export function addedMessage(name: string, inv?: InvitationOutcome) {
+  const added = `${name} added successfully.`;
+  if (!inv) return `${added} They can sign in with their number.`;
+  if (inv.sent) return `${added} ${invitationMessage(inv)}`;
+  const why = inv.reason && inv.reason !== "sms_failed" ? messageFor(inv.reason).replace(/^The invitation was not sent: /, "") : providerWords(inv.provider);
+  return `${added} SMS invitation failed: ${why.replace(/\.$/, "")}. You can resend the invitation from Users.`;
 }
 
 /** Calls a user-management route and returns its result code (never throws). */

@@ -12,7 +12,7 @@ import { ConfirmIdentity } from "@/components/auth/confirm-identity";
 import { UserDrawer, type DrawerResult } from "./user-drawer";
 import { ROLE_LABEL, useSession, type Role } from "@/lib/auth/session";
 import {
-  actionsFor, callUsersApi, countByStatus, initials, invitationMessage, messageFor, queryUsers, USER_STATUS, userStatus,
+  actionsFor, addedMessage, callUsersApi, countByStatus, initials, invitationMessage, messageFor, queryUsers, USER_STATUS, userStatus,
   type SortKey, type StatusFilter, type UserAction, type UserQuery, type UserRow,
 } from "@/lib/admin/users";
 import { formatAge, secondsSince } from "@/lib/format";
@@ -182,7 +182,7 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
     if (res.result === "reauth_required") return setRetry(() => () => void run(user, path, method, body, success));
     await load();
     if (res.result === "ok") return notify("success", success(res));
-    notify("error", messageFor(res.result));
+    notify("error", res.invitation ? invitationMessage(res.invitation) : messageFor(res.result));
   }
 
   async function pick(user: UserRow, action: UserAction) {
@@ -234,8 +234,7 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
       if (myId && drawer.editing?.user_id === myId) void session.refresh();
       return notify("success", r.unchanged ? "Nothing to change." : `Saved. ${r.name}'s details are updated.`);
     }
-    notify("success", `${r.name} added. They can sign in with their number.`);
-    if (r.invitation) notify(r.invitation.sent ? "success" : "error", invitationMessage(r.invitation));
+    notify(!r.invitation || r.invitation.sent ? "success" : "error", addedMessage(r.name, r.invitation));
   }
 
   const confirmCopy = confirm && {
