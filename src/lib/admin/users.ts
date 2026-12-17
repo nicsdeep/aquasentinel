@@ -168,11 +168,14 @@ export function messageFor(code: string) {
 }
 
 export interface InvitationOutcome {
+  /** The SMS: accepted by Africa's Talking (never "received by the phone"). */
   sent: boolean;
   sandbox?: boolean;
   reason?: string;
   /** Africa's Talking's own word for a refusal, e.g. "UserInBlacklist". */
   provider?: string;
+  /** The email (Supabase Auth's sign-in email): accepted for sending, refused, or absent when the account has no email. */
+  email?: "sent" | "failed";
 }
 
 /** Africa's Talking refusal statuses in plain words (their documented recipient statuses). */
@@ -191,27 +194,43 @@ const PROVIDER_REASONS: Record<string, string> = {
 
 function providerWords(provider?: string) {
   if (!provider) return "the SMS provider refused it";
+  // A transport error ("HTTP 403: <html>…") is not the provider's verdict on the message: say so plainly.
+  const http = /^HTTP (\d{3})/.exec(provider);
+  if (http) return `the SMS provider could not be reached (error ${http[1]})`;
   return PROVIDER_REASONS[provider] ?? `the SMS provider refused it (${provider})`;
 }
 
-/** Honest wording for an invitation: "sent" means the SMS provider accepted it, never that the phone received it. */
-export function invitationMessage(inv: InvitationOutcome) {
-  if (!inv.sent) {
-    if (inv.reason && inv.reason !== "sms_failed") return messageFor(inv.reason);
-    return `The invitation was not sent: ${providerWords(inv.provider)}.`;
-  }
-  return inv.sandbox
-    ? "Invitation sent to the Africa's Talking test simulator (sandbox), not to a real phone."
-    : "Invitation accepted by the SMS provider. Delivery is not confirmed yet.";
+/** Why the SMS did not go, in plain words without a trailing full stop. */
+function smsWhy(inv: InvitationOutcome) {
+  const why = inv.reason && inv.reason !== "sms_failed" ? messageFor(inv.reason).replace(/^The invitation was not sent: /, "") : providerWords(inv.provider);
+  return why.replace(/\.$/, "");
 }
+
+/** True when the invitation went out on at least one channel. */
+export const invitationWent = (inv: InvitationOutcome) => inv.sent || inv.email === "sent";
+
+/**
+ * Where the invitation went, honestly: "sent" means the SMS provider or the email sender accepted it, never that the
+ * person received it. Each channel is reported on its own (SMS and, when the account has one, email).
+ */
+export function invitationMessage(inv: InvitationOutcome) {
+  const went = [inv.sent && "SMS", inv.email === "sent" && "email"].filter(Boolean) as string[];
+  const failed: string[] = [];
+  if (!inv.sent) failed.push(`SMS failed: ${smsWhy(inv)}`);
+  if (inv.email === "failed") failed.push("email failed: the email could not be sent");
+  if (!went.length) return `The invitation was not sent. ${capital(failed.join("; "))}.`;
+  const sandbox = inv.sent && inv.sandbox ? " The SMS went to the Africa's Talking test simulator (sandbox), not to a real phone." : "";
+  const tail = failed.length ? ` ${capital(failed.join("; "))}.` : "";
+  return `Invitation sent by ${went.join(" and ")}.${tail}${sandbox} Delivery is not confirmed yet.`;
+}
+
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** One message after "Add user": the account and the invitation are reported separately and honestly. */
 export function addedMessage(name: string, inv?: InvitationOutcome) {
   const added = `${name} added successfully.`;
   if (!inv) return `${added} They can sign in with their number.`;
-  if (inv.sent) return `${added} ${invitationMessage(inv)}`;
-  const why = inv.reason && inv.reason !== "sms_failed" ? messageFor(inv.reason).replace(/^The invitation was not sent: /, "") : providerWords(inv.provider);
-  return `${added} SMS invitation failed: ${why.replace(/\.$/, "")}. You can resend the invitation from Users.`;
+  return `${added} ${invitationMessage(inv)}${invitationWent(inv) ? "" : " You can resend the invitation from Users."}`;
 }
 
 /** Calls a user-management route and returns its result code (never throws). */

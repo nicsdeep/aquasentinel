@@ -62,18 +62,30 @@ describe("User list logic", () => {
   });
   it("never words a sandbox invitation as reaching a phone", () => {
     expect(invitationMessage({ sent: true, sandbox: true })).toMatch(/simulator/);
-    expect(invitationMessage({ sent: false, reason: "sms_live_not_approved" })).toMatch(/not sent/);
+    expect(invitationMessage({ sent: false, reason: "sms_live_not_approved" })).toBe(
+      "The invitation was not sent. SMS failed: live SMS is not approved yet.");
     expect(invitationMessage({ sent: false, reason: "sms_failed", provider: "UserInBlacklist" })).toBe(
-      "The invitation was not sent: this number has blocked messages from our SMS sender.");
+      "The invitation was not sent. SMS failed: this number has blocked messages from our SMS sender.");
     expect(invitationMessage({ sent: false, reason: "sms_failed", provider: "SomethingNew" })).toMatch(/\(SomethingNew\)/);
+    expect(invitationMessage({ sent: false, reason: "sms_failed", provider: "HTTP 403: <html> <head>" })).toBe(
+      "The invitation was not sent. SMS failed: the SMS provider could not be reached (error 403).");
+  });
+  it("says where the invitation went: SMS, email or both", () => {
+    expect(invitationMessage({ sent: true, email: "sent" })).toBe("Invitation sent by SMS and email. Delivery is not confirmed yet.");
+    expect(invitationMessage({ sent: false, reason: "sms_failed", provider: "UserInBlacklist", email: "sent" })).toBe(
+      "Invitation sent by email. SMS failed: this number has blocked messages from our SMS sender. Delivery is not confirmed yet.");
+    expect(invitationMessage({ sent: true, email: "failed" })).toBe(
+      "Invitation sent by SMS. Email failed: the email could not be sent. Delivery is not confirmed yet.");
+    expect(invitationMessage({ sent: false, reason: "sms_failed", provider: "RiskHold", email: "failed" })).toBe(
+      "The invitation was not sent. SMS failed: the provider held the message for a safety review; email failed: the email could not be sent.");
   });
   it("reports the account and the invitation separately after Add user", () => {
     expect(addedMessage("Charles", { sent: false, reason: "sms_failed", provider: "RiskHold" })).toBe(
-      "Charles added successfully. SMS invitation failed: the provider held the message for a safety review. You can resend the invitation from Users.");
-    expect(addedMessage("Charles", { sent: false, reason: "sms_live_not_approved" })).toBe(
-      "Charles added successfully. SMS invitation failed: live SMS is not approved yet. You can resend the invitation from Users.");
+      "Charles added successfully. The invitation was not sent. SMS failed: the provider held the message for a safety review. You can resend the invitation from Users.");
+    expect(addedMessage("Charles", { sent: false, reason: "sms_failed", provider: "UserInBlacklist", email: "sent" })).toBe(
+      "Charles added successfully. Invitation sent by email. SMS failed: this number has blocked messages from our SMS sender. Delivery is not confirmed yet.");
     expect(addedMessage("Charles")).toBe("Charles added successfully. They can sign in with their number.");
-    expect(addedMessage("Charles", { sent: true })).toMatch(/^Charles added successfully\. Invitation accepted/);
+    expect(addedMessage("Charles", { sent: true })).toBe("Charles added successfully. Invitation sent by SMS. Delivery is not confirmed yet.");
   });
 });
 

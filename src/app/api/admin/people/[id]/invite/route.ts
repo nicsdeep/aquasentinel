@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { answer, isUuid, openAdminRequest, readUser, sendInvitation, statusFor } from "@/lib/admin/admin-route";
 
 /**
- * POST /api/admin/people/:id/invite — resend the invitation SMS to someone who has never signed in
+ * POST /api/admin/people/:id/invite — resend the invitation (SMS, and email when the account has one) to someone who has never signed in
  * (admin_invitation_check: active, has a number, at most one a minute). The outcome is audited either way.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -18,6 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const user = await readUser(caller, id);
   if (!user?.phone) return answer(409, "no_phone");
-  const sent = await sendInvitation(caller, id, user.phone, new URL(request.url).origin);
-  return sent.sent ? answer(200, "ok", { invitation: sent }) : answer(502, sent.reason, { invitation: sent });
+  const sent = await sendInvitation(caller, id, user.phone, user.email, new URL(request.url).origin);
+  const went = sent.sent || sent.email === "sent";
+  return went ? answer(200, "ok", { invitation: sent }) : answer(502, sent.reason ?? "failed", { invitation: sent });
 }
