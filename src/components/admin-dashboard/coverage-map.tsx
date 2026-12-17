@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { MapPin } from "lucide-react";
 import { ConfirmIdentity } from "@/components/auth/confirm-identity";
-import { WaterMap, type MapMarker } from "@/components/map/water-map";
+import { InfrastructureMap, placeName } from "@/components/map/infrastructure-map";
+import type { MapMarker } from "@/components/map/water-map";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import type { DashboardSummary } from "@/lib/dashboard/summary";
@@ -23,8 +24,8 @@ const ERRORS: Record<string, string> = {
  * Water systems on the map, from coordinates recorded in the database only. A system without recorded coordinates is
  * listed, never placed. The Super administrator records a location with its source (recent code, audited).
  */
-export function CoverageMap({ systems, canEdit, onFocus, title = "Coverage", onSaved }: {
-  systems: DashboardSummary["systems"]; canEdit: boolean; onFocus: (id: string) => void; title?: string; onSaved: () => void;
+export function CoverageMap({ systems, canEdit, onFocus, title = "Coverage", onSaved, mapClass = "h-72" }: {
+  systems: DashboardSummary["systems"]; canEdit: boolean; onFocus: (id: string) => void; title?: string; onSaved: () => void; mapClass?: string;
 }) {
   const placed = systems.filter((s) => s.latitude != null && s.longitude != null);
   const missing = systems.filter((s) => s.latitude == null);
@@ -37,14 +38,19 @@ export function CoverageMap({ systems, canEdit, onFocus, title = "Coverage", onS
     tone: SITE_STATUS[s.status].tone === "info" ? "info" : SITE_STATUS[s.status].tone,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt when the systems change
   })), [systems]);
+  // Infrastructure markers open their own detail card; only a water system's dot focuses the dashboard on it.
+  const onSelect = useCallback((id: string) => { if (systems.some((s) => s.site_id === id)) onFocus(id); }, [systems, onFocus]);
   const [editing, setEditing] = useState(false);
   const sources = [...new Set(placed.map((s) => s.location_source).filter(Boolean))];
 
   return (
     <Panel title={title} icon={MapPin}>
       {placed.length > 0 ? (
-        <WaterMap markers={markers} onSelect={onFocus} className="h-72" label="Water systems map"
-          note={`Locations: ${sources.join("; ") || "recorded by the Super administrator"}.`} />
+        <>
+        <InfrastructureMap siteIds={placed.map((s) => s.site_id)} fallback={markers} onSelect={onSelect} className={mapClass}
+          label="Water systems map" place={placed.length === 1 ? { name: placeName(placed[0].location), lat: placed[0].latitude!, lng: placed[0].longitude! } : undefined} />
+        {sources.length > 0 && <p className="mt-2 text-xs text-ink-subtle">Locations: {sources.join("; ")}.</p>}
+        </>
       ) : (
         <div className="grid min-h-40 place-items-center rounded-2xl bg-surface-muted p-4 text-center">
           <p className="max-w-sm text-sm text-ink-muted">
@@ -112,5 +118,21 @@ function LocationForm({ systems, onDone, onCancel }: { systems: DashboardSummary
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
       </div>
     </form>
+  );
+}
+
+/** One water system's infrastructure map (owner's screenshot: intake, pump, tank, pipeline, a leak in red). */
+export function SystemMap({ system, className }: { system: DashboardSummary["systems"][number] | undefined; className?: string }) {
+  if (!system) return null;
+  if (system.latitude == null || system.longitude == null) {
+    return (
+      <section className={`grid min-h-40 place-items-center rounded-2xl border border-line bg-surface-muted p-4 text-center ${className ?? ""}`} aria-label="Map">
+        <p className="max-w-sm text-sm text-ink-muted">No location is recorded for {system.name} yet, so it is not placed on the map.</p>
+      </section>
+    );
+  }
+  return (
+    <InfrastructureMap siteIds={[system.site_id]} className={className ?? "h-80 lg:h-96"} label={`${system.name} map`}
+      place={{ name: placeName(system.location), lat: system.latitude, lng: system.longitude }} />
   );
 }

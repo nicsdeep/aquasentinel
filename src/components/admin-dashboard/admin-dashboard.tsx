@@ -16,7 +16,7 @@ import { SITE_STATUS, TONE_CLASSES } from "@/lib/status";
 import { getSupabase } from "@/lib/supabase/client";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/cn";
-import { CoverageMap } from "./coverage-map";
+import { CoverageMap, SystemMap } from "./coverage-map";
 import type { DashboardVariant } from "./variant";
 import {
   ActivityList, CommsStats, DashHeader, HealthChain, HealthRing, IncidentList, InsightsPanel, KpiTile, LoadError,
@@ -177,7 +177,7 @@ function SuperView({ s, now, focus, reload }: ViewProps) {
       </div>
       <AlertsStrip s={s} />
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-5"><CoverageMap systems={s.systems} canEdit onFocus={focus} onSaved={() => void reload()} /></div>
+        <div className="min-w-0 lg:col-span-5"><CoverageMap mapClass="h-80" systems={s.systems} canEdit onFocus={focus} onSaved={() => void reload()} /></div>
         <Panel title="Water supply & consumption" icon={Droplets} action={{ href: "/reports", label: "Reports" }} className="lg:col-span-4">
           <SupplyChart supply={s.supply} />
         </Panel>
@@ -396,6 +396,7 @@ function SystemView({ s, now }: ViewProps) {
           <StorageGauge level={tank?.value ?? null} pctPerHour={p.storage?.pct_per_hour ?? null} readings={p.storage?.readings ?? 0} measuredAt={tank?.measured_at} now={now} />
         </Panel>
       </div>
+      <SystemMap system={p.sys} />
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel title="Water supply & consumption" icon={Droplets} action={{ href: "/reports", label: "Reports" }} className="lg:col-span-7"><SupplyChart supply={s.supply} /></Panel>
         <section className={cn(panel, "min-w-0 lg:col-span-5")} aria-label="Key figures">
@@ -438,6 +439,7 @@ function SiteView({ s, now }: ViewProps) {
         <div className="min-w-0 lg:col-span-5"><SiteNextAction /></div>
         <Panel title="Water system health" icon={Network} className="lg:col-span-7"><HealthChain stages={healthChain(p.latest, p.incidents, now)} /></Panel>
       </div>
+      <SystemMap system={p.sys} />
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel title="Water supply & consumption" icon={Droplets} action={{ href: "/reports", label: "View reports" }} className="lg:col-span-5"><SupplyChart supply={s.supply} /></Panel>
         <Panel title="Storage level" icon={Gauge} className="lg:col-span-4">
