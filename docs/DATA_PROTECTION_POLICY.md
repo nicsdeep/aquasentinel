@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 2.2 · 18 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 2.3 · 18 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -35,6 +35,9 @@ update all three together.
 | Incident photos | Storage bucket `incident-evidence` (private, 8 MB, JPEG/PNG/WebP, path `<site>/<incident>/<file>`) + `incident_evidence` (path, caption, who added it, when) | Yes (may show places or, against guidance, people) | Evidence for the repair record. Added by the site's team (operator, technician, committee, site administrator); readable by the site's members and its company/committee/Super administrators through signed links that expire after one hour; never by county oversight; audited `evidence_added` | Legitimate interest (reliable water supply) |
 | Pump control requests | `control_requests` (action, origin, reason, who asked, controller answer) | Yes (who asked) | Requests to a local pump controller; shown as done only when the controller confirms. No remote actuation is installed on real sites | Legitimate interest; safety |
 | Planned maintenance | `maintenance_tasks` (job, asset, due date, assigned technician, notes, who planned it) | Yes (technician, planner) | Plan and record routine work; the technician is told by the notification engine. County oversight sees no names | Legitimate interest |
+| Customers | `customers` (account number, name, type, zone, optional mobile number, link to the SMS contact, who added them) | Yes | Serve and bill water customers. Read only by providers (`_can_manage_site`: Super administrator, water company and committee administrators, site administrator, operator, committee member); never county oversight or technicians. Added and edited through `customer_save` (recent code, audited); SMS only with recorded consent (a `community_contacts` row; withdrawing consent opts the contact out) | Performance of a contract (water service); consent for SMS |
+| Meter readings | `meters`, `meter_readings` (meter number, reading, time, source simulated / manual / device, who read it) | Yes (linked to a customer) | Measure and bill water use; flag use above twice the 7-day average (`meter_status` view) | Performance of a contract |
+| Bills, tariffs and payments | `tariffs`, `bills`, `payments` (amount, method, masked M-Pesa number, provider reference, receipt number, who recorded it) | Yes | Monthly bills (`bills_generate`, idempotent; automatic on the 1st), receipts, collections. Demonstration site: a labelled simulated M-Pesa provider (`mpesa_simulated`) confirms after about 10 seconds; no money moves. Real sites: cash only until a real provider is approved (`provider_not_configured`). No PINs, bank or card data | Performance of a contract; legal obligation (accounts) |
 | Readings | `readings` | No | Monitoring | n/a |
 | Device keys | `devices.key_hash` | No | Device identity | n/a |
 | Sign-in cookie | Browser (Supabase Auth, `sb-…-auth-token`) | Technical | Keep a session | Strictly necessary |
@@ -88,6 +91,8 @@ analytics or advertising identifiers. No analytics or tracking scripts; fonts ar
 | In-app notifications | Up to **12 months** | Delete |
 | Community contacts | While the person agrees | Delete within **30 days** of an opt-out or request (opt-out itself takes effect at once) |
 | Push subscriptions | While notifications are on | Deleted at once when turned off or reported gone |
+| Customer details and meter readings | While a customer | Delete or anonymise within **30 days** of the account closing (bills and payments excepted) |
+| Bills, payments and receipts | Up to **5 years** | Delete |
 | Provider technical logs | Provider default | Provider deletes |
 
 **Gap (before pilot):** retention is applied by an administrator today. There is no automated job yet. Add a

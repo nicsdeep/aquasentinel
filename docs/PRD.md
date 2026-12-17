@@ -50,6 +50,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 17 Dec 2026 | **Instant, plain SMS; replies when two-way is real** (owner's request): every SMS and push is handed to the sender the moment it is queued (database trigger + pg_net; the once-a-minute job stays only as the retry safety net); each stage is timed (`created_at` queued, `dispatched_at`, `sent_at` accepted by Africa's Talking, `delivered_at`). Messages are short and role-specific (reference, place, problem, status, one action, EN + SW) with **no reply instructions until a two-way number or keyword is live**. Replies show on the incident timeline. No paid shortcode or keyword is requested before the owner approves the cost. |
 | 17 Dec 2026 | **Unified administration** (owner's doctrine and dashboard mockups): four administrator categories (Super, County, Water company, Water committee) on one authentication, one dashboard architecture, one permission framework and one sidebar registry. Access follows explicit organisation-to-water-system links in the database; county administrators get read-only oversight with no customer or personal records. The mockups are **perspectives of one dynamic dashboard**, not alternatives. **View as** (Super administrator): read-only, audited, Exit preview. Delivered in three PRs: foundation, administrator dashboards, incident management. Permanent rules in `AQUASENTINEL_ENGINEERING_DOCTRINE.md`. |
 | 17 Dec 2026 | **Intelligent incident management and pump control requests** (owner's mockup and Option A): one reusable incident page `/alerts/<reference>` for every incident type; a suspected **pipeline leak** (water pumped in not reaching storage) opens an incident on the asset and automatically **requests** a pump stop from the local controller; people request a stop or start in the app (recent code) or by SMS (`STOP PUMP` then `YES`, staff only). A request counts only when the controller confirms; on the demonstration site a labelled **simulated controller** confirms; on real sites nothing is actuated (requests expire, "act at the site") until real actuation is designed, approved, installed and safety-tested. A restart is refused while a leak is unrepaired. Evidence photos are private. Exception recorded in PROJECT_RULES §5. |
+| 18 Dec 2026 | **Presentation completion** (owner's brief "Final system completion", answers in chat): every sidebar module built; the demonstration map anchored on the OpenStreetMap Ngomano point with an illustrative layout said once ("not surveyed"); **billing at a flat KSh 100 per m³** (editable) with a **simulated M-Pesa** provider and receipts on demonstration sites only (never shown as real settlement; real sites record cash until a real provider is approved); insights stay deterministic rules titled "Insights" (Lightbulb), no AI claim. |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
 | 12 Dec 2026 | Device photos on the simulation page: Option A "Photo grid" (8 parts, role + credit only). Free-licence photos only, credited; no BenchTwin 3D models or stock photos. BenchTwin share link and recording to be added once the owner has a BenchTwin project. |
@@ -183,9 +184,10 @@ early and helps local people respond and repair. It never replaces the system an
   administrators and committee members): Operator Home's next-action card (same actions), the water journey
   (source → pumping → storage → distribution → metering, each in words), storage with an estimated supply, supply chart,
   pumps & solar, key figures, activity and insights;
-- **Not set up yet:** customers, revenue, collections, meters, distributed volume and non-revenue water have no data
-  source; their tiles say so and open the module's Coming soon page (no figures from the mockups). "Consumed" is shown as
-  "not measured yet (no smart meters)";
+- **Customers, meters and collections** (18 Dec, #77): from `billing_summary` (providers only): customers and meters,
+  water consumed today with the busiest zone, revenue collected against the amount billed for last month; the supply chart
+  adds "Consumed today (smart meters)". **Not set up yet:** distributed volume and non-revenue water (and every measure
+  where a water system has no customers, meters or bills yet);
 - **Insights** (Lightbulb, "rules, not AI"): storage falling below 30% within 72 hours at the last 24 hours' rate,
   repeated faults, systems not reporting, each with its evidence;
 - **Period** Last 24 hours / 7 days / 30 days kept in the URL (`?range=`); live via Realtime (readings, incidents, audit
@@ -233,11 +235,11 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 | Overview | Dashboard | `/dashboard` | Live (Operator Home) |
 | Overview | Water systems | `/water-systems` | Live (18 Dec): systems in scope on the map and in a list |
 | Operations | Infrastructure | `/infrastructure` | Live (18 Dec): asset register, map, add and edit |
-| Operations | Smart meters | `/smart-meters` | Coming soon |
+| Operations | Smart meters | `/smart-meters` | Live (18 Dec): meters, today's use, 7-day average, "Higher than usual", 14-day chart, manual reading |
 | Operations | Alerts & incidents | `/alerts`, `/alerts/<reference>` | Live (17 Dec): incident list and the incident page |
 | Operations | Maintenance | `/maintenance` | Live (18 Dec): planned work, repairs from incidents, history |
-| Services | Customers | `/customers` | Coming soon |
-| Services | Billing & payments | `/billing` | Coming soon |
+| Services | Customers | `/customers` | Live (18 Dec): search, zone and type filters, add/edit (recent code), meter, bills and payments |
+| Services | Billing & payments | `/billing` | Live (18 Dec): tariff, Generate bills, bills, simulated M-Pesa and cash payments, printable receipts |
 | Services | Communications | `/communications` (+ `/sent`, `/announcements`, `/delivery`, `/templates`) | Live (17 Dec), admin/operator/committee and platform admin |
 | Services | Reports & analytics | `/reports` | Coming soon |
 | Administration | Users | `/users` | Live, platform admin only (`/console` redirects) |
@@ -350,8 +352,8 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 - Agents check every new screen and option against this before proposing it.
 
 ## 5. Data model (reuse before adding)
-- **Tables (20):** `alert_rules`, `assets`, `audit_log`, `community_contacts`, `control_requests`, `devices`,
-  `incident_evidence`, `incidents`, `maintenance_tasks`,
+- **Tables (26):** `alert_rules`, `assets`, `audit_log`, `bills`, `community_contacts`, `control_requests`, `customers`, `devices`,
+  `incident_evidence`, `incidents`, `maintenance_tasks`, `meter_readings`, `meters`, `payments`, `tariffs`,
   `notification_templates`, `notifications`, `organisation_members`, `organisation_sites`, `organisations`, `profiles`,
   `push_subscriptions`, `readings`, `site_members`, `sites`, `sms_messages`. RLS on all; writes through SECURITY DEFINER
   functions.
@@ -423,6 +425,21 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   `demo_simulate`, `_evaluate_rules` (leak detection and recovery, readings paired by batch), `_handle_reply`
   (`STOP PUMP`/`ZIMA PAMPU` + `YES`/`NDIYO`). Realtime adds `control_requests`, `incident_evidence`. A demo leak rule on
   simulated sites only.
+- **Metering and billing** (`20261217063405_metering_billing.sql`, 18 Dec 2026, expand-only; pgTAP 018, 18 assertions).
+  Six tables, justified because no existing table can hold them: `customers` (people and water points served; `profiles`
+  needs a sign-in account and `community_contacts` only holds SMS consent), `meters`, `meter_readings` (`readings` are per
+  monitoring device and metric), `tariffs`, `bills` (unique customer + month: never billed twice) and `payments`. Read only
+  by providers (`_can_manage_site`); never county oversight or technicians. View `meter_status` (latest reading, today,
+  7-day average, `higher` above twice the average). Functions: `customer_save` (recent code; consent creates a community
+  contact, withdrawal opts it out), `meter_reading_add`, `tariff_set` (recent code), `bills_generate` (finished months only)
+  and `_bills_monthly_tick` (pg_cron `aquasentinel-billing`, 1st of the month), `payment_request` (simulated sites only,
+  else `provider_not_configured`), `payment_record_cash`, `_payments_simulated_tick` (pg_cron `aquasentinel-payments`
+  every 10 s, labelled simulated provider), `_payment_confirm` (receipt, bill status, audited), `_meters_tick` (pg_cron
+  `aquasentinel-meters`, simulated meters every 15 min), `billing_summary`. Events `bill_issued` and `payment_received`
+  reach the customer by SMS through `_notify` (community audience, one contact; EN + SW templates). Demonstration
+  (simulated site only): 36 customers in four zones, meters, 35 days of readings, KSh 100/m³, last month's bills and about
+  70% paid; their placeholder numbers are recorded, never texted. pgTAP 001 and 010 opt these demo contacts out so their
+  counts stay exact.
 - **Operations modules** (`20261217061829_operations_modules.sql`, 18 Dec 2026, expand-only; pgTAP 017): table
   `maintenance_tasks` (planned work on an asset: inspection, service, cleaning, repair; planned → scheduled →
   in progress → done or cancelled), justified because `incidents` are detected faults and `maintenance_history` is a view
@@ -436,8 +453,8 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   `latitude`, `longitude` (paired), `route` ([[lat, lng], …] for pipelines) and `is_surveyed` (default false; nothing
   is shown as surveyed unless true). Sensors, map labels, the intake point and the simulated leak stretch live in
   `assets.details` (no new table). Demonstration layout on simulated sites only; `assets` added to Realtime.
-- **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
-  `maintenance_history`, `site_status`. New read needs are met with views first.
+- **Views (8):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
+  `maintenance_history`, `meter_status`, `site_status`. New read needs are met with views first.
 - **OTP hardening** (`20261215003929_auth_otp_hardening.sql`, 15 Dec 2026): trigger `on_auth_user_phone_verified`
   copies a phone verified by Supabase Auth to `profiles.phone_e164` (never moves a number another profile holds);
   `_recent_otp_sign_in()` (JWT `amr`, 15 minutes) guards `admin_set_member_role`, `admin_update_profile` and
@@ -461,7 +478,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
     `/api/sms/dispatch`; the delivery report arrives at `/api/sms/delivery?token=…`. Local `seed.sql` unschedules it.
   - Server routes use `SUPABASE_SECRET_KEY` (server-only) only for these functions. pgTAP 006.
 - **Edge Functions:** none (`supabase/functions` does not exist). Time-based checks use `pg_cron`.
-- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates`, `control_requests`, `incident_evidence` (17 Dec), `assets` (18 Dec)
+- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates`, `control_requests`, `incident_evidence` (17 Dec), `assets`, `maintenance_tasks`, `customers`, `meters`, `meter_readings`, `tariffs`, `bills`, `payments` (18 Dec)
   (`supabase/migrations/20261113100100_workflow.sql`) and `site_members` (platform admin migration). The client subscribes per site in
   `src/lib/data/site-data.tsx` and refetches in place; a 60 s poll is only a safety net.
 
@@ -478,7 +495,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
    category sidebar, one dashboard, View as); **PR 2 administrator dashboards done** (mockup perspectives, map); PR 3 incident
    management (pipeline leak, map, control requests): **PR 3 done** (#74).
 10. Presentation completion (18 Dec, owner's brief "complete every sidebar section"): leak map (#75); Water systems,
-   Infrastructure, Maintenance (#76); Customers, Smart meters, Billing & payments; Reports, Security & audit, Settings.
+   Infrastructure, Maintenance (#76); Customers, Smart meters, Billing & payments (#77); Reports, Security & audit, Settings.
 
 ## 7. Open owner actions
 - **Notifications go-live (17 Dec):** in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (pair given in
@@ -530,6 +547,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 18 Dec 2026 | #77 | Customers, Smart meters and Billing & payments live (owner's brief and choices: KSh 100/m³, simulated M-Pesa with receipts): customer register with search, filters, add/edit (recent code, audited) and SMS consent; meters with today's use, 7-day average, "Higher than usual" and a 14-day chart; tariff, idempotent monthly bills (button and automatic on the 1st), simulated M-Pesa (demonstration only) and cash payments, printable receipts, bill and receipt SMS to consenting customers; county oversight sees none of it (database, plus a plain message); dashboard tiles now show customers, meters, consumption and collections; migration `metering_billing` + pgTAP 018; Privacy v2.3, data protection policy v2.3, PROJECT_RULES scope extension. |
 | 18 Dec 2026 | #76 | Water systems, Infrastructure and Maintenance live (owner's brief): systems in scope on the map and list with links to their dashboard, infrastructure and maintenance; asset register with condition, location (surveyed, illustrative or not recorded), open alert and next job, add/edit (recent code, audited); maintenance board with planned work (plan, assign with notification, start, complete, cancel), repairs from incidents and history; county oversight read-only without names; `useLive` refresh key; migration `operations_modules` + pgTAP 017 (12). |
 | 18 Dec 2026 | #75 | Pipeline leak on the map (owner's screenshot): one infrastructure map for the dashboards and the incident page (icon pins, labels, green pipeline, red affected stretch, leak pin, geofence, place and coordinates, scale, layer filter, key), live return to normal after verified restoration; migration `asset_geography` (illustrative demonstration layout around the OpenStreetMap Ngomano point) + pgTAP 016; unit tests for the layout. |
 | 17 Dec 2026 | #74 | Intelligent incident management (owner's mockup, Option A): Alerts & incidents live (`/alerts` list, one reusable incident page `/alerts/<reference>`); suspected pipeline leak detection (inlet vs outlet flow), protective pump stop **requests** confirmed by a local controller (labelled simulated controller on the demo site; none on real sites), app and SMS (`STOP PUMP` + `YES`) requests with safety checks, private evidence photos, estimated water loss, stage timeline; links from dashboards, Operator Home, activity and the bell; `/incidents` redirects; parked incident routes removed; migrations `incident_metrics`, `incidents_v2` + pgTAP 015 (25); unit tests; PROJECT_RULES §5 exception; Privacy v2.2 and data protection policy v2.1 (incident photos). |

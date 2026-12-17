@@ -64,7 +64,7 @@ export const NAV_GROUPS: Array<{ label: string; modules: AppModule[] }> = [
     modules: [
       { slug: "infrastructure", href: "/infrastructure", label: "Infrastructure", icon: Network, status: "live",
         description: "Record intakes, pumps, tanks and pipelines, with their condition and history." },
-      { slug: "smart-meters", href: "/smart-meters", label: "Smart meters", icon: Gauge, status: "soon", orgs: PROVIDERS,
+      { slug: "smart-meters", href: "/smart-meters", label: "Smart meters", icon: Gauge, status: "live", orgs: PROVIDERS,
         description: "Register water meters, monitor automatic readings and track water consumption." },
       { slug: "alerts", href: "/alerts", label: "Alerts & incidents", icon: Bell, status: "live", description: "" },
       { slug: "maintenance", href: "/maintenance", label: "Maintenance", icon: Wrench, status: "live",
@@ -74,9 +74,9 @@ export const NAV_GROUPS: Array<{ label: string; modules: AppModule[] }> = [
   {
     label: "Services",
     modules: [
-      { slug: "customers", href: "/customers", label: "Customers", icon: UserRound, status: "soon", orgs: PROVIDERS,
+      { slug: "customers", href: "/customers", label: "Customers", icon: UserRound, status: "live", orgs: PROVIDERS,
         description: "Register households, farms and community water points, including people who use ordinary phones without internet." },
-      { slug: "billing", href: "/billing", label: "Billing & payments", icon: ReceiptText, status: "soon", orgs: PROVIDERS,
+      { slug: "billing", href: "/billing", label: "Billing & payments", icon: ReceiptText, status: "live", orgs: PROVIDERS,
         description: "Set tariffs, issue bills and record payments." },
       { slug: "communications", href: "/communications", label: "Communications", icon: MessageCircle, status: "live",
         description: "", roles: ["admin", "operator", "committee"], orgs: [], collapsible: true, children: COMMUNICATIONS_TABS },

@@ -208,3 +208,10 @@
 .leaflet-tooltip.as-map-label-crit { background: #dc2626; color: #ffffff; border: 1.5px solid #ffffff; }
 .leaflet-tooltip.as-map-label-crit span { color: #ffffff; }
 .leaflet-control-attribution { font-size: 10px; line-height: 1.4; }
+
+/* Print only the receipt (Billing & payments): everything else on the page is hidden while printing. */
+@media print {
+  body * { visibility: hidden; }
+  .as-print, .as-print * { visibility: visible; }
+  .as-print { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; box-shadow: none; }
+}
