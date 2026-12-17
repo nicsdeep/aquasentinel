@@ -48,7 +48,7 @@ export function InfrastructureMap({
       incidents: (must(incidents) as unknown as Array<Omit<MapIncident, "condition"> & { alert_rules: { condition: string } | null }>)
         .map(({ alert_rules, ...i }) => ({ ...i, condition: alert_rules?.condition ?? null })),
     };
-  });
+  }, key);
   const [filter, setFilter] = useState<Filter>("all");
 
   const view = useMemo(() => {

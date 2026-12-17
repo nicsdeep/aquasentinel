@@ -231,11 +231,11 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 | Group | Module | Route | Status |
 |---|---|---|---|
 | Overview | Dashboard | `/dashboard` | Live (Operator Home) |
-| Overview | Water systems | `/water-systems` | Coming soon |
-| Operations | Infrastructure | `/infrastructure` | Coming soon |
+| Overview | Water systems | `/water-systems` | Live (18 Dec): systems in scope on the map and in a list |
+| Operations | Infrastructure | `/infrastructure` | Live (18 Dec): asset register, map, add and edit |
 | Operations | Smart meters | `/smart-meters` | Coming soon |
 | Operations | Alerts & incidents | `/alerts`, `/alerts/<reference>` | Live (17 Dec): incident list and the incident page |
-| Operations | Maintenance | `/maintenance` | Coming soon |
+| Operations | Maintenance | `/maintenance` | Live (18 Dec): planned work, repairs from incidents, history |
 | Services | Customers | `/customers` | Coming soon |
 | Services | Billing & payments | `/billing` | Coming soon |
 | Services | Communications | `/communications` (+ `/sent`, `/announcements`, `/delivery`, `/templates`) | Live (17 Dec), admin/operator/committee and platform admin |
@@ -350,8 +350,8 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 - Agents check every new screen and option against this before proposing it.
 
 ## 5. Data model (reuse before adding)
-- **Tables (19):** `alert_rules`, `assets`, `audit_log`, `community_contacts`, `control_requests`, `devices`,
-  `incident_evidence`, `incidents`,
+- **Tables (20):** `alert_rules`, `assets`, `audit_log`, `community_contacts`, `control_requests`, `devices`,
+  `incident_evidence`, `incidents`, `maintenance_tasks`,
   `notification_templates`, `notifications`, `organisation_members`, `organisation_sites`, `organisations`, `profiles`,
   `push_subscriptions`, `readings`, `site_members`, `sites`, `sms_messages`. RLS on all; writes through SECURITY DEFINER
   functions.
@@ -423,6 +423,15 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   `demo_simulate`, `_evaluate_rules` (leak detection and recovery, readings paired by batch), `_handle_reply`
   (`STOP PUMP`/`ZIMA PAMPU` + `YES`/`NDIYO`). Realtime adds `control_requests`, `incident_evidence`. A demo leak rule on
   simulated sites only.
+- **Operations modules** (`20261217061829_operations_modules.sql`, 18 Dec 2026, expand-only; pgTAP 017): table
+  `maintenance_tasks` (planned work on an asset: inspection, service, cleaning, repair; planned → scheduled →
+  in progress → done or cancelled), justified because `incidents` are detected faults and `maintenance_history` is a view
+  of closed incidents. `_can_manage_site` (Super administrator, water company or committee administrators, site
+  administrator, operator, committee member; never county oversight), `maintenance_save` (assignment notifies the
+  technician through `_notify('maintenance_assigned')`, EN + SW templates), `maintenance_set_status` (the assigned
+  technician or a manager), `maintenance_board` (tasks, incident repairs and assignable technicians; no names for county
+  oversight), `asset_save` (recent code, audited; `is_surveyed` only when the person says the point was measured).
+  Realtime adds `maintenance_tasks`. Demonstration schedule on simulated sites only.
 - **Asset geography** (`20261217055748_asset_geography.sql`, 18 Dec 2026, expand-only; pgTAP 016): `assets` gain
   `latitude`, `longitude` (paired), `route` ([[lat, lng], …] for pipelines) and `is_surveyed` (default false; nothing
   is shown as surveyed unless true). Sensors, map labels, the intake point and the simulated leak stretch live in
@@ -468,6 +477,8 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 9. Unified administration (17 Dec): **PR 1 foundation done** (four categories, organisations, database isolation,
    category sidebar, one dashboard, View as); **PR 2 administrator dashboards done** (mockup perspectives, map); PR 3 incident
    management (pipeline leak, map, control requests): **PR 3 done** (#74).
+10. Presentation completion (18 Dec, owner's brief "complete every sidebar section"): leak map (#75); Water systems,
+   Infrastructure, Maintenance (#76); Customers, Smart meters, Billing & payments; Reports, Security & audit, Settings.
 
 ## 7. Open owner actions
 - **Notifications go-live (17 Dec):** in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (pair given in
@@ -519,6 +530,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 18 Dec 2026 | #76 | Water systems, Infrastructure and Maintenance live (owner's brief): systems in scope on the map and list with links to their dashboard, infrastructure and maintenance; asset register with condition, location (surveyed, illustrative or not recorded), open alert and next job, add/edit (recent code, audited); maintenance board with planned work (plan, assign with notification, start, complete, cancel), repairs from incidents and history; county oversight read-only without names; `useLive` refresh key; migration `operations_modules` + pgTAP 017 (12). |
 | 18 Dec 2026 | #75 | Pipeline leak on the map (owner's screenshot): one infrastructure map for the dashboards and the incident page (icon pins, labels, green pipeline, red affected stretch, leak pin, geofence, place and coordinates, scale, layer filter, key), live return to normal after verified restoration; migration `asset_geography` (illustrative demonstration layout around the OpenStreetMap Ngomano point) + pgTAP 016; unit tests for the layout. |
 | 17 Dec 2026 | #74 | Intelligent incident management (owner's mockup, Option A): Alerts & incidents live (`/alerts` list, one reusable incident page `/alerts/<reference>`); suspected pipeline leak detection (inlet vs outlet flow), protective pump stop **requests** confirmed by a local controller (labelled simulated controller on the demo site; none on real sites), app and SMS (`STOP PUMP` + `YES`) requests with safety checks, private evidence photos, estimated water loss, stage timeline; links from dashboards, Operator Home, activity and the bell; `/incidents` redirects; parked incident routes removed; migrations `incident_metrics`, `incidents_v2` + pgTAP 015 (25); unit tests; PROJECT_RULES §5 exception; Privacy v2.2 and data protection policy v2.1 (incident photos). |
 | 17 Dec 2026 | #72 | Administrator dashboards (owner's mockups as perspectives of one dashboard): Super console, County oversight, Water company, Water committee, System overview and site Dashboard; migration `dashboards` (`dashboard_summary`, recorded site locations, no new table) + pgTAP 014 (21 assertions); reusable Leaflet map (Esri satellite / OpenStreetMap) and shared dashboard sections; period in the URL; deterministic insights; "Not set up yet" for measures without data; Operator Home's next-action card reused; Privacy/Cookies v2.1 and data protection policy v2.0 (map tile providers); unit tests. |

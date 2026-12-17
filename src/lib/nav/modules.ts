@@ -55,19 +55,19 @@ export const NAV_GROUPS: Array<{ label: string; modules: AppModule[] }> = [
     label: "Overview",
     modules: [
       { slug: "dashboard", href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, status: "live", description: "" },
-      { slug: "water-systems", href: "/water-systems", label: "Water systems", icon: Droplets, status: "soon",
+      { slug: "water-systems", href: "/water-systems", label: "Water systems", icon: Droplets, status: "live",
         description: "See each water system you manage, where it is and how it is doing." },
     ],
   },
   {
     label: "Operations",
     modules: [
-      { slug: "infrastructure", href: "/infrastructure", label: "Infrastructure", icon: Network, status: "soon",
+      { slug: "infrastructure", href: "/infrastructure", label: "Infrastructure", icon: Network, status: "live",
         description: "Record intakes, pumps, tanks and pipelines, with their condition and history." },
       { slug: "smart-meters", href: "/smart-meters", label: "Smart meters", icon: Gauge, status: "soon", orgs: PROVIDERS,
         description: "Register water meters, monitor automatic readings and track water consumption." },
       { slug: "alerts", href: "/alerts", label: "Alerts & incidents", icon: Bell, status: "live", description: "" },
-      { slug: "maintenance", href: "/maintenance", label: "Maintenance", icon: Wrench, status: "soon",
+      { slug: "maintenance", href: "/maintenance", label: "Maintenance", icon: Wrench, status: "live",
         description: "Plan routine checks and repairs, assign technicians and keep the maintenance history." },
     ],
   },

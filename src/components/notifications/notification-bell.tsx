@@ -71,6 +71,7 @@ function timeAgo(iso: string) {
 function linkFor(n: Note) {
   if (n.incident_id) return `/alerts/${n.incident_id}`;
   if (n.event_type === "message_received" || n.event_type === "help_request") return "/communications";
+  if (n.event_type.startsWith("maintenance_")) return "/maintenance";
   return null;
 }
 
