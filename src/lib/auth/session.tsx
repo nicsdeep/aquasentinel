@@ -103,6 +103,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
       sub.subscription.unsubscribe();
+      // Next.js keeps the app alive in its cache after sign-out. When it is shown again (a new sign-in in the same
+      // tab), it must check the new session first, not act on the old "signed out" and send the person back.
+      setState((s) => (s.status === "unconfigured" ? s : { status: "loading" }));
     };
   }, []);
 
