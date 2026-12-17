@@ -16,7 +16,8 @@ export interface AtConfig {
   liveApproved: boolean;
 }
 
-export type SendResult = { ok: true; messageId: string | null } | { ok: false; error: string };
+/** `status` is Africa's Talking's own word for a refusal (e.g. "UserInBlacklist"), or our short reason when it gave none. */
+export type SendResult = { ok: true; messageId: string | null } | { ok: false; error: string; status: string };
 
 export function isSandbox(config: Pick<AtConfig, "username">) {
   return config.username.trim().toLowerCase() === "sandbox";
@@ -45,7 +46,7 @@ export function atAccepted(response: unknown): boolean {
 
 /** Send one SMS. `to` is E.164 (`+2547…`). */
 export async function sendSms(config: AtConfig, to: string, message: string): Promise<SendResult> {
-  if (!isSandbox(config) && !config.liveApproved) return { ok: false, error: "Live SMS not approved yet" };
+  if (!isSandbox(config) && !config.liveApproved) return { ok: false, error: "Live SMS not approved yet", status: "NotApproved" };
   const form = new URLSearchParams({ username: config.username, to, message });
   // Live only (the sandbox uses its own): the two-way shortcode first, so people can reply; otherwise the sender ID.
   const from = config.shortcode ?? config.senderId;
@@ -70,10 +71,10 @@ export async function sendSms(config: AtConfig, to: string, message: string): Pr
         recipients(data)[0]?.status ??
         (data as { SMSMessageData?: { Message?: string } } | null)?.SMSMessageData?.Message ??
         `HTTP ${res.status}${text && !data ? `: ${text.slice(0, 120)}` : ""}`;
-      return { ok: false, error: `Africa's Talking did not accept the message (${reason})` };
+      return { ok: false, error: `Africa's Talking did not accept the message (${reason})`, status: reason.slice(0, 60) };
     }
     return { ok: true, messageId: recipients(data)[0]?.messageId ?? null };
   } catch {
-    return { ok: false, error: "Africa's Talking could not be reached" };
+    return { ok: false, error: "Africa's Talking could not be reached", status: "Unreachable" };
   }
 }
