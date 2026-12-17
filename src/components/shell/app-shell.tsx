@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Eye, Info, LoaderCircle, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, LoaderCircle, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { ReportProblemDialog } from "@/components/actions/report-problem";
 import { RoutineCheckDialog } from "@/components/actions/routine-check";
@@ -30,8 +30,7 @@ function initials(name: string) {
 }
 
 /**
- * The administrator sidebar (owner's mockup, 16 Dec 2026): grouped modules from one registry. Unfinished modules carry
- * a small "Coming soon" marker. Collapsed (laptop) shows icons only, each with its name as a tooltip.
+ * The administrator sidebar (owner's mockup, 16 Dec 2026): grouped modules from one registry. Collapsed (laptop) shows icons only, each with its name as a tooltip.
  */
 function SidebarNav({ category, role, collapsed = false, dense = false, onNavigate }: { category: AdminCategory | null; role?: Role | null; collapsed?: boolean; dense?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -62,18 +61,12 @@ function SidebarNav({ category, role, collapsed = false, dense = false, onNaviga
                 return (
                   <li key={m.slug}>
                     <Link href={m.href} onClick={onNavigate} aria-current={active ? "page" : undefined} title={collapsed ? m.label : undefined}
-                      aria-label={collapsed ? `${m.label}${m.status === "soon" ? " (coming soon)" : ""}` : undefined} className={item(active)}>
+                      aria-label={collapsed ? m.label : undefined} className={item(active)}>
                       <Icon className={cn("size-[18px] shrink-0", active ? "text-accent" : "text-ink-subtle")} aria-hidden />
                       {!collapsed && <span className="flex-1">{m.label}</span>}
                       {!collapsed && m.collapsible && (active
                         ? <ChevronDown className="size-4 text-ink-subtle" aria-hidden />
                         : <ChevronRight className="size-4 text-ink-subtle" aria-hidden />)}
-                      {!collapsed && m.status === "soon" && (
-                        <span title="Coming soon" className="text-ink-subtle">
-                          <Info className="size-3.5" aria-hidden />
-                          <span className="sr-only">Coming soon</span>
-                        </span>
-                      )}
                     </Link>
                     {(!m.collapsible || active) && m.children?.map((c) => {
                       // A tab whose route is the module's own (Inbox at /communications) is active only on that exact route.

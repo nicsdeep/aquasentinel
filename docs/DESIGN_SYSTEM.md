@@ -166,8 +166,8 @@ headings and generous space. It replaces the earlier teal sidebar, header illust
     module: **New announcement**. Lists are rows, not cards; every status is an icon plus a word; "Delivered" appears only
     for a provider-confirmed SMS. Sheets for compose, contact and template editing; a confirmation dialog for "Stop
     messages".
-  - **Coming soon page** (`src/components/shell/coming-soon.tsx`): serif module title, one card with the module's icon
-    tile, "Coming soon" and one line on what the module will do; no fake numbers, tables or buttons.
+  - **Module pages** (18 Dec 2026): every sidebar module is built; each has an eyebrow, a serif title, filters in the
+    URL and at most one orange action (for example **Download report (CSV)**, **Export audit log (CSV)**).
   - **Top bar card:**
     - the **scope chip** (17 Dec 2026, `site-menu.tsx`): for administrators "Platform (all organisations)" or the
       organisation's name (Layers icon), opening the water systems in scope; otherwise the water system with its

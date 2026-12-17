@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { WaterSystems } from "@/components/ops/water-systems";
-import { comingSoonMetadata } from "@/components/shell/coming-soon";
+import { moduleMetadata } from "@/lib/nav/metadata";
 
-export const metadata = comingSoonMetadata("water-systems");
+export const metadata = moduleMetadata("water-systems");
 // Rendered only after the browser session loads, so opt out of instant-navigation checks.
 export const instant = false;
 

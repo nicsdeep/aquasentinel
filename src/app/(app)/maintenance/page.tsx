@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { Maintenance } from "@/components/ops/maintenance";
-import { comingSoonMetadata } from "@/components/shell/coming-soon";
+import { moduleMetadata } from "@/lib/nav/metadata";
 
-export const metadata = comingSoonMetadata("maintenance");
+export const metadata = moduleMetadata("maintenance");
 // Rendered only after the browser session loads, so opt out of instant-navigation checks.
 export const instant = false;
 

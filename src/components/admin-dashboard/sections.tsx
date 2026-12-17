@@ -92,7 +92,7 @@ export function KpiTile({ icon: Icon, label, value, sub, href, tone = "info", hi
   );
 }
 
-/** A measure whose module is not built yet: honest, linked to that module's Coming soon page, never a made-up number. */
+/** A measure with no data source yet: honest, linked to the module that would provide it, never a made-up number. */
 export function NotSetUpTile({ icon: Icon, label, href, why }: { icon: LucideIcon; label: string; href: string; why: string }) {
   return (
     <Link href={href} className={cn(card, "group flex min-h-28 items-center gap-3 border-line bg-surface p-4 hover:border-accent/40")}>

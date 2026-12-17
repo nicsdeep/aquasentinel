@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { SmartMeters } from "@/components/services/smart-meters";
 import { ProviderOnly } from "@/components/services/provider-only";
-import { comingSoonMetadata } from "@/components/shell/coming-soon";
+import { moduleMetadata } from "@/lib/nav/metadata";
 
-export const metadata = comingSoonMetadata("smart-meters");
+export const metadata = moduleMetadata("smart-meters");
 // Rendered only after the browser session loads, so opt out of instant-navigation checks.
 export const instant = false;
 

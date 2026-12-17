@@ -45,7 +45,7 @@ function useRange(): [Range, (r: Range) => void] {
 /**
  * The one administrator dashboard (Unified administration). Every number comes from `dashboard_summary`, which decides
  * the scope and what each perspective may see in the database. Measures without a data source yet say "Not set up
- * yet" and open that module's Coming soon page; nothing is copied from the mockups.
+ * yet" and open the module that would provide it; nothing is copied from the mockups.
  */
 export function AdminDashboard({ variant }: { variant: DashboardVariant }) {
   const scope = useAdminScope();

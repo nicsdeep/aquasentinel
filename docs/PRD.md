@@ -218,11 +218,11 @@ and **Sign out** at the bottom of the sidebar (16 Dec, owner's request). Sign ou
 the session and returns to `/sign-in`; Back does not reopen the app.
 
 **Sidebar architecture** (16 Dec, owner's mockup; registry `src/lib/nav/modules.ts`, shell
-`src/components/shell/app-shell.tsx`, page `src/components/shell/coming-soon.tsx`):
+`src/components/shell/app-shell.tsx`):
 - one registry lists every module (group, label, Lucide icon, route, status, one-line description, admin only); the
   sidebar, the routes, the proxy matcher and a unit test (`tests/unit/nav-modules.test.ts`) all follow it;
-- sentence-case group labels; the active item highlighted; unfinished modules carry a small Info marker ("Coming soon"
-  for screen readers);
+- sentence-case group labels; the active item highlighted; every module is built (18 Dec), so the Coming soon page and
+  marker are removed;
 - laptop: collapse to an icon rail (PanelLeftClose / PanelLeftOpen), remembered in the browser; phone: a Menu button
   opens the same list in a left panel; all links are client-side (no full reloads);
 - admin-only items are hidden from others; the database still enforces access;
@@ -241,11 +241,11 @@ the session and returns to `/sign-in`; Back does not reopen the app.
 | Services | Customers | `/customers` | Live (18 Dec): search, zone and type filters, add/edit (recent code), meter, bills and payments |
 | Services | Billing & payments | `/billing` | Live (18 Dec): tariff, Generate bills, bills, simulated M-Pesa and cash payments, printable receipts |
 | Services | Communications | `/communications` (+ `/sent`, `/announcements`, `/delivery`, `/templates`) | Live (17 Dec), admin/operator/committee and platform admin |
-| Services | Reports & analytics | `/reports` | Coming soon |
+| Services | Reports & analytics | `/reports` | Live (18 Dec): supplied vs metered, non-revenue water, consumption by zone, incident response times, collections; 7/30 days; CSV export |
 | Administration | Users | `/users` | Live, platform admin only (`/console` redirects) |
 | Administration | Organisations | `/organisations` | Live (17 Dec), Super administrator only |
-| Administration | Security & audit | `/security-audit` | Coming soon, platform admin only |
-| Administration | Settings | `/settings` | Coming soon; its sub-item **Trust & legal** (`/legal`) is live |
+| Administration | Security & audit | `/security-audit` | Live (18 Dec), platform admin only: security figures, identity drift, filtered audit log, CSV export |
+| Administration | Settings | `/settings` | Live (18 Dec): water tariff, alert thresholds (audited), notifications; sub-item **Trust & legal** (`/legal`) |
 
 **Notifications and Communications** (17 Dec 2026; engine in the database, see §5):
 - **Bell** in the top bar for every signed-in user: unread count, the newest 30 notifications, Acknowledge, Reply (same
@@ -440,6 +440,14 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   (simulated site only): 36 customers in four zones, meters, 35 days of readings, KSh 100/m³, last month's bills and about
   70% paid; their placeholder numbers are recorded, never texted. pgTAP 001 and 010 opt these demo contacts out so their
   counts stay exact.
+- **Reports and settings** (`20261217065448_reports_settings.sql`, 18 Dec 2026, expand-only; pgTAP 019, 10 assertions;
+  no new table): `consumption_report(sites, days)` (metered use per day, zone and customer type; providers only, null
+  for county oversight), `incident_report(sites, days)` (counts, mean hours to acknowledge and to restore, by rule; no
+  names), `alert_rule_set(rule, threshold, sustain, enabled)` (site administrators and providers, not operators; recent
+  code; validated; audited `alert_rule_updated` with before and after), `security_overview()` (platform admin only:
+  audit events, sensitive actions, account states, identity drift, failed SMS, administrators). Realtime adds
+  `alert_rules`. Non-revenue water is computed in the app from supplied (flow readings) and metered use; on the
+  demonstration site both are simulated independently, so the figure is illustrative and says so.
 - **Operations modules** (`20261217061829_operations_modules.sql`, 18 Dec 2026, expand-only; pgTAP 017): table
   `maintenance_tasks` (planned work on an asset: inspection, service, cleaning, repair; planned → scheduled →
   in progress → done or cancelled), justified because `incidents` are detected faults and `maintenance_history` is a view
@@ -478,7 +486,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
     `/api/sms/dispatch`; the delivery report arrives at `/api/sms/delivery?token=…`. Local `seed.sql` unschedules it.
   - Server routes use `SUPABASE_SECRET_KEY` (server-only) only for these functions. pgTAP 006.
 - **Edge Functions:** none (`supabase/functions` does not exist). Time-based checks use `pg_cron`.
-- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates`, `control_requests`, `incident_evidence` (17 Dec), `assets`, `maintenance_tasks`, `customers`, `meters`, `meter_readings`, `tariffs`, `bills`, `payments` (18 Dec)
+- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates`, `control_requests`, `incident_evidence` (17 Dec), `assets`, `maintenance_tasks`, `customers`, `meters`, `meter_readings`, `tariffs`, `bills`, `payments`, `alert_rules` (18 Dec)
   (`supabase/migrations/20261113100100_workflow.sql`) and `site_members` (platform admin migration). The client subscribes per site in
   `src/lib/data/site-data.tsx` and refetches in place; a 60 s poll is only a safety net.
 
@@ -490,12 +498,12 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
 5. Committee reports.
 6. Admin and user management: People console v1 done (18 Nov); Add user done (16 Dec); full user management (Users: edit, invite, suspend, inactive, reactivate, safe delete) done (16 Dec).
 7. Administrator sidebar with Coming soon pages: done (16 Dec).
-8. Unified two-way notifications under Communications: done (17 Dec); live SMS, replies and push await the owner's settings. Each Coming soon module is built later, one PR at a time, from the owner's requirements.
+8. Unified two-way notifications under Communications: done (17 Dec); live SMS, replies and push await the owner's settings.
 9. Unified administration (17 Dec): **PR 1 foundation done** (four categories, organisations, database isolation,
    category sidebar, one dashboard, View as); **PR 2 administrator dashboards done** (mockup perspectives, map); PR 3 incident
    management (pipeline leak, map, control requests): **PR 3 done** (#74).
 10. Presentation completion (18 Dec, owner's brief "complete every sidebar section"): leak map (#75); Water systems,
-   Infrastructure, Maintenance (#76); Customers, Smart meters, Billing & payments (#77); Reports, Security & audit, Settings.
+   Infrastructure, Maintenance (#76); Customers, Smart meters, Billing & payments (#77); Reports, Security & audit, Settings (#79). Every sidebar module is live.
 
 ## 7. Open owner actions
 - **Notifications go-live (17 Dec):** in Vercel set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (pair given in
@@ -547,6 +555,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 18 Dec 2026 | #79 | Reports & analytics, Security & audit and Settings live; every sidebar module is now built, so the Coming soon page and marker are removed. Reports: supplied vs metered chart, non-revenue water (labelled illustrative on the demonstration site), consumption by zone, incident response, collections, CSV export (formula-safe). Security & audit (platform admin): security figures, identity drift, audit log with filters and CSV. Settings: tariff, alert thresholds (audited, live), notifications, Trust & legal. Activity rows name billing, meter and asset events. Migration `reports_settings` + pgTAP 019; unit tests for the CSV export. |
 | 18 Dec 2026 | #78 | Release fix: production deploys upload one archive (`vercel deploy --archive=tgz`) because Vercel's free plan refused the #77 deploy after 5,000 file uploads in a day; the #77 database migration had already applied (backward compatible). No product change. |
 | 18 Dec 2026 | #77 | Customers, Smart meters and Billing & payments live (owner's brief and choices: KSh 100/m³, simulated M-Pesa with receipts): customer register with search, filters, add/edit (recent code, audited) and SMS consent; meters with today's use, 7-day average, "Higher than usual" and a 14-day chart; tariff, idempotent monthly bills (button and automatic on the 1st), simulated M-Pesa (demonstration only) and cash payments, printable receipts, bill and receipt SMS to consenting customers; county oversight sees none of it (database, plus a plain message); dashboard tiles now show customers, meters, consumption and collections; migration `metering_billing` + pgTAP 018; Privacy v2.3, data protection policy v2.3, PROJECT_RULES scope extension. |
 | 18 Dec 2026 | #76 | Water systems, Infrastructure and Maintenance live (owner's brief): systems in scope on the map and list with links to their dashboard, infrastructure and maintenance; asset register with condition, location (surveyed, illustrative or not recorded), open alert and next job, add/edit (recent code, audited); maintenance board with planned work (plan, assign with notification, start, complete, cancel), repairs from incidents and history; county oversight read-only without names; `useLive` refresh key; migration `operations_modules` + pgTAP 017 (12). |
