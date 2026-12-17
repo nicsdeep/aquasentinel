@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartColumn, Clock, Download, Droplets, Gauge, ReceiptText, TriangleAlert } from "lucide-react";
+import { ChartColumn, Clock, Download, Droplets, Gauge, Leaf, ReceiptText, TriangleAlert } from "lucide-react";
 import { AQUA, AQUA_INK, KpiTile, Panel } from "@/components/admin-dashboard/sections";
 import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -10,7 +10,7 @@ import { useAdminScope } from "@/lib/auth/admin-scope";
 import { CUSTOMER_KINDS, collectionRate, kes, m3, month, type CustomerKind } from "@/lib/billing/format";
 import { must, useLive } from "@/lib/comms/use-live";
 import type { DashboardSummary } from "@/lib/dashboard/summary";
-import { downloadCsv, nonRevenueWater, toCsv } from "@/lib/reports/csv";
+import { downloadCsv, nonRevenueWater, toCsv, weeklyTrend } from "@/lib/reports/csv";
 import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { useScopeSites } from "@/components/ops/use-scope-sites";
@@ -22,13 +22,18 @@ interface Consumption {
 interface IncidentReport {
   total: number; closed: number; open: number; needs_attention: number; mean_hours_to_acknowledge: number | null;
   mean_hours_to_restore: number | null; by_rule: { rule: string; count: number }[];
+  leaks: number; water_lost_m3: number; leak_rate_m3_h: number | null; water_kept_m3: number; protective_stops: number;
+  mean_minutes_to_alert: number | null; mean_minutes_to_protective_stop: number | null;
 }
 interface Report {
   supply: DashboardSummary["supply"] | null; consumption: Consumption | null; incidents: IncidentReport;
+  /** Metered use in the last 7 days against the 7 days before, in percent (null without meters). */
+  weeklyTrend: number | null;
   collections: { period: string; billed: number; collected: number; bills: number }[];
 }
 const PERIODS = [{ key: "7d", days: 7, label: "Last 7 days" }, { key: "30d", days: 30, label: "Last 30 days" }] as const;
 const dayKey = (iso: string) => iso.slice(0, 10);
+const minutes = (v: number | null) => (v == null ? "–" : v < 120 ? `${v} min` : `${Math.round(v / 6) / 10} h`);
 const dayLabel = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("en-KE", { day: "numeric", month: "short" });
 
 /**
@@ -51,11 +56,12 @@ export function Reports() {
     if (!ids.length) return null;
     const db = getSupabase()!;
     const one = siteParam ?? (scope.category === "super" || scope.org ? null : ids[0]);
-    const [dash, cons, inc, bills] = await Promise.all([
+    const [dash, cons, inc, bills, fortnight] = await Promise.all([
       db.rpc("dashboard_summary", { p_org: one ? null : (scope.org?.id ?? null), p_site: one, p_days: period.days }),
       db.rpc("consumption_report", { p_sites: ids, p_days: period.days }),
       db.rpc("incident_report", { p_sites: ids, p_days: period.days }),
       db.from("bills").select("period_start, amount_kes, paid_kes").in("site_id", ids).order("period_start", { ascending: false }).limit(5000),
+      db.rpc("consumption_report", { p_sites: ids, p_days: 14 }),
     ]);
     const summary = must(dash) as DashboardSummary & { error?: string };
     const byPeriod = new Map<string, { period: string; billed: number; collected: number; bills: number }>();
@@ -70,6 +76,7 @@ export function Reports() {
       consumption: Array.isArray((must(cons) as Consumption | null)?.by_zone) ? (cons.data as Consumption) : null,
       incidents: must(inc) as IncidentReport,
       collections: [...byPeriod.values()].slice(0, 12),
+      weeklyTrend: weeklyTrend(must(fortnight) as Consumption | null),
     };
   }, key);
 
@@ -105,6 +112,12 @@ export function Reports() {
       ...(data?.consumption?.by_zone ?? []).map((z) => [`Zone ${z.zone} (m³)`, z.m3, `${z.meters} meters`]),
       ["Incidents", data?.incidents.total ?? 0, `${data?.incidents.closed ?? 0} closed`],
       ["Mean hours to restore water", data?.incidents.mean_hours_to_restore ?? null, ""],
+      ["Suspected leaks", data?.incidents.leaks ?? 0, ""],
+      ["Estimated water lost in leaks (m³)", data?.incidents.water_lost_m3 ?? 0, "Inlet minus outlet flow over time"],
+      ["Estimated water kept by protective stops (m³)", data?.incidents.water_kept_m3 ?? 0, "Leak rate × hours the pump stayed off until restored"],
+      ["Mean minutes from detection to first alert", data?.incidents.mean_minutes_to_alert ?? null, ""],
+      ["Mean minutes from detection to pump stopped", data?.incidents.mean_minutes_to_protective_stop ?? null, "Controller confirmation"],
+      ["Metered use, this week vs last (%)", data?.weeklyTrend ?? null, ""],
       ...(data?.incidents.by_rule ?? []).map((r) => [`Incidents: ${r.rule}`, r.count, ""]),
       ...(data?.collections ?? []).map((c) => [`Collections ${month(c.period)} (KSh)`, c.collected, `of ${c.billed} billed`]),
     ];
@@ -149,7 +162,7 @@ export function Reports() {
         <>
           <div className="grid gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
             <KpiTile icon={Droplets} label="Water supplied" value={m3(supplied)} sub="Flow readings at the intake" href="/water-systems" />
-            <KpiTile icon={Gauge} label="Metered at customers" value={consumed == null ? "–" : m3(consumed)} sub={consumed == null ? "Not part of county oversight" : "Smart meters"} href="/smart-meters" />
+            <KpiTile icon={Gauge} label="Metered at customers" value={consumed == null ? "–" : m3(consumed)} sub={consumed == null ? "Not part of county oversight" : data.weeklyTrend == null ? "Smart meters" : `Smart meters · ${data.weeklyTrend > 0 ? "+" : ""}${data.weeklyTrend}% this week vs last`} href="/smart-meters" />
             <KpiTile icon={ChartColumn} label="Non-revenue water" value={nrw == null ? "–" : `${nrw}%`}
               sub={nrw == null ? (consumed == null ? "Needs customer meters" : "Metered use exceeds measured supply") : "Supplied but not metered"} href="/reports" tone={nrw != null && nrw > 30 ? "warn" : "info"} />
             <KpiTile icon={Clock} label="Time to restore water" value={data.incidents.mean_hours_to_restore == null ? "–" : `${data.incidents.mean_hours_to_restore} h`}
@@ -175,6 +188,23 @@ export function Reports() {
                 </ResponsiveContainer>
               )}
             </div>
+          </Panel>
+
+          <Panel title="Water conservation and response" icon={Leaf} action={{ href: "/alerts", label: "Incidents" }}>
+            <dl className="grid gap-4 text-sm min-[420px]:grid-cols-2 lg:grid-cols-5">
+              <div><dt className="text-xs text-ink-subtle">Suspected leaks detected</dt><dd className="text-xl font-semibold tabular-nums">{data.incidents.leaks}</dd></div>
+              <div><dt className="text-xs text-ink-subtle">Estimated water lost</dt><dd className="text-xl font-semibold tabular-nums">{m3(data.incidents.water_lost_m3)}</dd>
+                <dd className="text-xs text-ink-muted">Pumped in minus arrived{data.incidents.leak_rate_m3_h == null ? "" : ` · ${data.incidents.leak_rate_m3_h} m³/h while leaking`}</dd></div>
+              <div><dt className="text-xs text-ink-subtle">Estimated water kept</dt><dd className="text-xl font-semibold tabular-nums text-ok">{m3(data.incidents.water_kept_m3)}</dd>
+                <dd className="text-xs text-ink-muted">{data.incidents.protective_stops} protective pump {data.incidents.protective_stops === 1 ? "stop" : "stops"} × the leak rate while the pump stayed off</dd></div>
+              <div><dt className="text-xs text-ink-subtle">Detection to first alert</dt><dd className="text-xl font-semibold tabular-nums">{minutes(data.incidents.mean_minutes_to_alert)}</dd>
+                <dd className="text-xs text-ink-muted">In the app, by SMS and push</dd></div>
+              <div><dt className="text-xs text-ink-subtle">Detection to pump stopped</dt><dd className="text-xl font-semibold tabular-nums">{minutes(data.incidents.mean_minutes_to_protective_stop)}</dd>
+                <dd className="text-xs text-ink-muted">Confirmed by the local controller</dd></div>
+            </dl>
+            <p className="mt-3 text-xs text-ink-muted">
+              Estimates from recorded flow readings and controller confirmations{simulated ? "; on the demonstration water system the readings and the controller are simulated" : ""}. Water kept assumes the leak would have continued at its measured rate while the pump ran.
+            </p>
           </Panel>
 
           <div className="grid gap-4 lg:grid-cols-3">
