@@ -6,7 +6,7 @@ Rules for how to work are in [`AGENT_RULES.md`](AGENT_RULES.md) (portable), [`..
 [`../ALL_SYSTEMS.md`](../ALL_SYSTEMS.md) (Universal Design & Interaction Constitution v1.1). Governing requirements remain [`PROJECT_RULES.md`](PROJECT_RULES.md); design in
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); method in [`PRODUCT_DOCTRINE.md`](PRODUCT_DOCTRINE.md).
 
-Last updated: 18 December 2026.
+Last updated: 18 December 2026 (farmer accounts).
 
 ## 1. Product
 AquaSentinel is a community water-system monitoring and maintenance platform for Ngomano, Makueni (KRCS/ICHA IFSL
@@ -54,6 +54,7 @@ early and helps local people respond and repair. It never replaces the system an
 | 18 Dec 2026 | **Presentation completion** (owner's brief "Final system completion", answers in chat): every sidebar module built; the demonstration map anchored on the OpenStreetMap Ngomano point with an illustrative layout said once ("not surveyed"); **billing at a flat KSh 100 per m³** (editable) with a **simulated M-Pesa** provider and receipts on demonstration sites only (never shown as real settlement; real sites record cash until a real provider is approved); insights stay deterministic rules titled "Insights" (Lightbulb), no AI claim. |
 | 18 Dec 2026 | **No "not surveyed" line under the map** (owner's request: "when presenting I will later say it's a simulation"). The demonstration layout stays recorded as not surveyed in the database (`is_surveyed` false), and the Infrastructure register still shows "Illustrative"; nothing claims it was surveyed. |
 | 18 Dec 2026 | **Green means okay** (owner's answer in chat): green actions and statuses that confirm a good outcome (for example "Mark as resolved", flow restored) are approved alongside the one orange primary action. **Use the map as it is**: the demonstration map and its location stay unchanged, and agents do not raise the location question again. |
+| 18 Dec 2026 | **Farmer accounts, role-based scope menu and automatic pump control** (owner's request, 17 Dec): the scope menu at the top lets the Super administrator open the **platform**, a **county**, a **water company**, a **water committee**, a **farmer/customer** or a water system, each a read-only View as showing only what that person is linked to. A customer can be given **their own sign-in** (Customers → App access; platform administrator, recent code, audited): they see only **Your water** (tank, pump, their use, bill, payments, pump events) and download their own **PDF report**. On **demonstration sites only**, a full tank (95%) makes AquaSentinel **request** a pump stop and a low tank (40%) a restart after its own stop; it counts only when the (simulated) local controller confirms, then the farmer is told in the app, by SMS and push. Never on real sites (`sites.auto_pump_control` false) and never undoing a person's or a protective stop. A **pump fault is circled on the map** like a leak, and the pump can be stopped or started from the incident page and the system dashboard (request + controller confirmation). **Repair recorded** now alerts administrators and the owner/operator. |
 | 17 Dec 2026 | **Sign-in to the owner's new mockup** ("replace current login page with this, don't touch the functionality, I need it as it is"; no options round, owner's explicit design): River Athi full screen (a frame of the owner's video), one centred card (logo + "Intelligent Water Management Platform", "Intelligent Water Management System", Phone/Email tabs, Kenya flag +254, **Continue**, helper line, "Secure and trusted access" box with Terms and Privacy), three benefits and "River Athi · Makueni County, Kenya" on the left (under the card on phones), a teal wave. The sign-in flow is unchanged. Two honest deviations: the helper says "To sign in, …" (not "or create an account": sign-ups are invite-only) and the logo is the approved artwork (no ® added). Supersedes the 15 Dec sign-in mockups' layout. |
 | 15 Dec 2026 | The administrator's email and phone belong to **one account**: the phone is linked by a code sent to it (Supabase phone change), never typed in by someone else. Administrator changes need a code sign-in from the last 15 minutes ("recent-code check", owner's choice). |
 | 15 Dec 2026 | **Switch Workspace replaces "View as"** (owner's choice; supersedes the 18 Nov real role switch): the platform administrator previews System Administrator, Owner/Operator, Technician, Registered Customer and General Community as screen-only previews, with actions off, no role change and no writes. |
@@ -215,6 +216,20 @@ early and helps local people respond and repair. It never replaces the system an
   **illustrative layout** (`assets.is_surveyed` false; no line under the map since 18 Dec, owner's request: the owner
   says it is a simulation when presenting). The map is used as it is (owner's decision, 18 Dec);
   the location is not raised again.
+**Farmers and customers with an account** (18 Dec, #86; `src/components/farmer/farmer-home.tsx`): a customer linked to a
+sign-in account (and the Super administrator's "Farmer / customer" View as) sees only **Your water**, read by
+`farmer_home`: tank and pump status (with "Pump stopped automatically: tank full" when it happened), used today and
+in the last 30 days, the latest bill with payments, "What happened" (pump and service events), and one orange
+**Download report (PDF)** (`src/lib/farmer/report.ts`, `src/lib/pdf/simple-pdf.ts`: summary, pump and tank events with
+who confirmed them, interruptions, daily use, payments, honesty notes). The sidebar shows Dashboard only. Live via
+Realtime. On demonstration sites a full tank (95%) requests an automatic pump stop and a low tank (40%) a restart after
+that stop (`_tank_guard`); the farmer is told when the controller confirms.
+**Scope menu** (top bar, Super administrator): Platform, then Counties, Water companies, Water committees,
+Farmers and customers (`farmer_choices`) and Water systems; choosing one starts the same read-only View as.
+**Pump faults on the map:** an active "pump on, no or low flow" incident circles the pump (red area and pin linking to
+the incident), like a leak. **Stop pump / Start pump** (`src/components/incidents/pump-request.tsx`) sits in the incident
+page's Next step row and under Storage / Pumps & solar on the system dashboards (operators, technicians, site
+administrators; reason and recent code; counts only when the controller confirms).
 Operators and technicians (and the Operator / Technician / Customer / Community previews) keep **Operator Home**
 (Option A "Status first", `src/components/operator-home/operator-home.tsx`):
 - greeting with the status in words;
@@ -464,6 +479,16 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   `mean_minutes_to_alert`, `mean_minutes_to_protective_stop`; `ingest_meter_readings(device_key, readings)` lets a
   registered meter gateway send readings (`source` 'device') for meters on its own water system, with the device key
   check and rate limit of `ingest_readings`; readings never go backwards; exact replays ignored.
+- **Farmer access** (`20261217200000_farmer_access.sql`, 18 Dec 2026, expand-only; pgTAP 022, 17 assertions; no new
+  table): `customers.profile_id` (unique, the customer's own sign-in); `_my_customer_ids`, `_my_customer_sites` and read
+  policies so a customer reads only their own customer, meter, readings, bills, payments and their site's readings;
+  `admin_customer_link` (platform admin, recent code, audited); audience `customer` in `notifications` and templates,
+  `_notify` reaches profiles linked to active customers; `sites.auto_pump_control` (true on simulated sites only);
+  `control_requests.origin` adds `automatic`; trigger `readings_tank_guard` → `_tank_guard`; trigger
+  `control_requests_automatic_notify` (events `pump_auto_stopped`, `pump_auto_started`, EN + SW); `_control_request`
+  lets a protective stop adopt a waiting stop that has no incident; `demo_simulate` scenario `tank_full`; trigger
+  `incidents_repair_recorded_notify` (event `repair_recorded` to admin and operator); `farmer_home`, `farmer_choices`;
+  `admin_list_users` adds `customer_site` (Users shows "Customer").
 - **Meter reading check** (`20261217160000_meter_reading_check.sql`, 18 Dec 2026, expand-only; pgTAP 021, 9 assertions; no new
   table): `meter_reading_record(meter, reading, confirm_reason)` returns `ok`, `unusually_high` (used, normal daily use,
   limit), `reading_lower_than_last`, `invalid_reading` or `not_authorised`; a confirmed high reading is audited
@@ -576,6 +601,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 18 Dec 2026 | #86 | Farmer accounts and role-based views (owner's request): scope menu with counties, water companies, committees, farmers/customers and water systems (read-only View as, audited for organisations); customer sign-in (Customers → App access, route `/api/admin/customers/:id/access`), farmer dashboard **Your water** with a PDF report (built in the browser, no new dependency); automatic full-tank pump stop and low-tank restart on demonstration sites, confirmed by the simulated controller, then app + SMS + push to the farmer (EN + SW); a leak's protective stop joins a waiting full-tank stop; pump faults circled on the map; Stop/Start pump requests on the incident page and the system dashboards; repair recorded alerts administrators and owner/operator; "Simulate tank full" demo control. Migration `farmer_access` (no new table) + pgTAP 022 (17); unit tests for the report and the farmer sidebar; Privacy v2.4 and data protection policy v2.4 (customer app access). |
 | 18 Dec 2026 | #85 | Manual meter readings are checked (owner's choice, option 1): an unusually high reading shows "This reading means … used since the last reading. This meter normally uses about … a day. Please check the reading." and can be saved only with "I have checked, this reading is correct" and a reason (audited). Migration `meter_reading_check` + pgTAP 021; verified in the browser at 1440 and 360 px. |
 | 17 Dec 2026 | #84 | Sign-in page rebuilt to the owner's mockup (River Athi full screen, centred card, Phone/Email tabs, Continue, secure-access box, benefits, place, wave), EN + SW wording; sign-in behaviour unchanged; smoke test heading updated. |
 | 18 Dec 2026 | #83 | IFSL judging readiness (owner's brief: the official rubric, six criteria, target 60/60): `IFSL_JUDGING_READINESS.md` maps each criterion to evidence, verified vs simulated, gaps, test results and the demonstration path. Gaps closed: Reports gains **Water conservation and response** (evidence-based estimates from recorded readings and controller confirmations, with formulas on screen and in the CSV) and a weekly consumption trend; smart meters can now report from field hardware through `ingest_meter_readings` (verified over HTTP). Migration `impact_measures` + pgTAP 020; unit tests for the trend. No new page or table. |

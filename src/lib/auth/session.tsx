@@ -35,7 +35,13 @@ type SessionState =
   /** `inactive`: the account was suspended, made inactive or deleted by an administrator. */
   | { status: "signed_out"; reason?: "inactive" }
   | { status: "unconfigured" }
-  | { status: "signed_in"; user: User; profile: Profile | null; memberships: Membership[]; organisations: OrgMembership[] };
+  | { status: "signed_in"; user: User; profile: Profile | null; memberships: Membership[]; organisations: OrgMembership[]; customer: CustomerAccount | null };
+
+/** A farmer's or household's own account (customers.profile_id): they see only their own water and bills. */
+export interface CustomerAccount {
+  id: string;
+  siteId: string;
+}
 
 const SessionContext = createContext<(SessionState & { signOut: () => Promise<void>; refresh: () => Promise<void> }) | null>(null);
 
@@ -47,10 +53,11 @@ interface MembershipRow {
 
 async function loadAccount(user: User) {
   const supabase = getSupabase()!;
-  const [{ data: profile }, { data: rows }, { data: orgRows }] = await Promise.all([
+  const [{ data: profile }, { data: rows }, { data: orgRows }, { data: customerRow }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, locale, is_demo, is_platform_admin, account_status").eq("id", user.id).maybeSingle(),
     supabase.from("site_members").select("site_id, role, sites(name, timezone, is_simulated)").eq("user_id", user.id),
     supabase.from("organisation_members").select("organisations(id, kind, name)").eq("user_id", user.id).is("ended_at", null),
+    supabase.from("customers").select("id, site_id").eq("profile_id", user.id).eq("status", "active").limit(1).maybeSingle(),
   ]);
   return {
     active: !profile || profile.account_status === "active",
@@ -67,6 +74,7 @@ async function loadAccount(user: User) {
     organisations: ((orgRows ?? []) as unknown as { organisations: OrgMembership | null }[])
       .map((r) => r.organisations)
       .filter((o): o is OrgMembership => !!o),
+    customer: customerRow ? { id: (customerRow as { id: string }).id, siteId: (customerRow as { site_id: string }).site_id } : null,
   };
 }
 

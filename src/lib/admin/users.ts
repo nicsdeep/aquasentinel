@@ -15,6 +15,8 @@ export interface UserRow {
   last_sign_in_at: string | null;
   created_at: string;
   is_platform_admin: boolean;
+  /** The water system of a farmer's or household's own account (customers.profile_id); they hold no site role. */
+  customer_site?: string | null;
 }
 
 /** What the screen shows. "Pending invitation" is derived: an active account that has never signed in. */
@@ -29,11 +31,16 @@ export const USER_STATUS: Record<UserStatus, { label: string; icon: LucideIcon; 
   no_access: { label: "No site access", icon: CircleDashed, tone: "warn" },
 };
 
-export function userStatus(u: Pick<UserRow, "account_status" | "last_sign_in_at" | "role">): UserStatus {
+export function userStatus(u: Pick<UserRow, "account_status" | "last_sign_in_at" | "role" | "customer_site">): UserStatus {
   if (u.account_status === "deleted") return "deleted";
-  if (u.role === null) return "no_access";
+  if (u.role === null && !u.customer_site) return "no_access";
   if (u.account_status === "active") return u.last_sign_in_at ? "active" : "pending";
   return u.account_status;
+}
+
+/** The role column: a site role, a customer account, or none yet. */
+export function roleText(u: Pick<UserRow, "role" | "customer_site">, label: Record<Role, string>) {
+  return u.role ? label[u.role] : u.customer_site ? "Customer" : "No site";
 }
 
 export function initials(name: string) {

@@ -29,7 +29,7 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "2.3";
+export const VERSION = "2.4";
 export const UPDATED: Record<Lang, string> = { en: "18 December 2026", sw: "18 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
@@ -119,6 +119,7 @@ const PRIVACY_EN: LegalDoc = {
               ["Water customers: name, account number, type (household, farm, water point, institution), zone or village, mobile number (optional) and whether they agreed to SMS", "To serve and bill the customer. Seen only by the water company or committee that serves them and the platform administrator, never by county oversight; the number is masked in lists"],
               ["Meter readings and water use (meter number, reading, time, source)", "To measure water use, bill it, and spot unusually high use that may mean a leak"],
               ["Bills and payments: period, readings, amount, amount paid, payment method, receipt number, masked M-Pesa number and the provider's reference", "To issue bills and receipts and keep the water system's accounts. Bills and receipts are sent to the customer by SMS if they agreed"],
+              ["Customer app access: if the water system's administrator gives a customer (for example a farmer) their own sign-in, the link between the customer and the account, and the email or number used to sign in", "So the customer sees only their own water: tank and pump status, their use, bills, payments and pump events, and can download their own report. They never see other customers or staff records"],
             ],
           },
         },
@@ -287,6 +288,7 @@ const PRIVACY_SW: LegalDoc = {
               ["Wateja wa maji: jina, nambari ya akaunti, aina (nyumba, shamba, kituo cha maji, taasisi), eneo au kijiji, nambari ya simu (si lazima) na kama walikubali SMS", "Kumhudumia mteja na kumtoza bili. Huonekana tu na kampuni ya maji au kamati inayomhudumia na msimamizi wa jukwaa, kamwe si usimamizi wa kaunti; nambari hufichwa kwenye orodha"],
               ["Usomaji wa mita na matumizi ya maji (nambari ya mita, usomaji, wakati, chanzo)", "Kupima matumizi ya maji, kutoza bili, na kugundua matumizi ya juu yasiyo ya kawaida yanayoweza kuonyesha uvujaji"],
               ["Bili na malipo: kipindi, usomaji, kiasi, kiasi kilicholipwa, njia ya malipo, nambari ya risiti, nambari ya M-Pesa iliyofichwa na kumbukumbu ya mtoa huduma", "Kutoa bili na risiti na kutunza hesabu za mfumo wa maji. Bili na risiti hutumwa kwa mteja kwa SMS ikiwa alikubali"],
+              ["Ufikiaji wa programu kwa mteja: msimamizi wa mfumo wa maji akimpa mteja (kwa mfano mkulima) akaunti yake ya kuingia, uhusiano kati ya mteja na akaunti, na barua pepe au nambari ya kuingia", "Ili mteja aone maji yake tu: hali ya tangi na pampu, matumizi yake, bili, malipo na matukio ya pampu, na apakue ripoti yake. Hawaoni wateja wengine wala rekodi za wafanyakazi"],
             ],
           },
         },

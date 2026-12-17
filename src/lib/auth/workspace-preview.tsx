@@ -19,7 +19,7 @@ export const WORKSPACES: { key: Workspace; label: string; hint: string; group: "
   { key: "committee", label: "Water committee administrator", hint: "A community's water systems", group: "admin" },
   { key: "operator", label: "Operator", hint: "Runs a water system day to day", group: "service" },
   { key: "technician", label: "Technician", hint: "Repairs and jobs", group: "service" },
-  { key: "customer", label: "Registered customer", hint: "Households and farms with an account", group: "service" },
+  { key: "customer", label: "Farmer / customer", hint: "A farm or household with its own account", group: "service" },
   { key: "community", label: "General community", hint: "SMS and noticeboards, no account needed", group: "service" },
 ];
 
@@ -67,10 +67,17 @@ export interface WorkspacePreviewState {
   preview: Workspace | null;
   /** The organisation viewed as, for the county, company and committee perspectives. */
   previewOrg: OrgMembership | null;
-  setPreview: (w: Workspace | null, org?: OrgMembership | null) => void;
+  /** The customer viewed as, for the Farmer / customer perspective (null: the first demonstration farm). */
+  previewCustomer: PreviewCustomer | null;
+  setPreview: (w: Workspace | null, org?: OrgMembership | null, customer?: PreviewCustomer | null) => void;
 }
 
-export const WorkspacePreviewContext = createContext<WorkspacePreviewState>({ preview: null, previewOrg: null, setPreview: () => {} });
+export interface PreviewCustomer {
+  id: string;
+  name: string;
+}
+
+export const WorkspacePreviewContext = createContext<WorkspacePreviewState>({ preview: null, previewOrg: null, previewCustomer: null, setPreview: () => {} });
 
 export function useWorkspacePreview() {
   return useContext(WorkspacePreviewContext);

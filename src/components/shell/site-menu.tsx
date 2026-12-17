@@ -1,9 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Layers, MapPin } from "lucide-react";
+import { Building2, Check, ChevronDown, Landmark, Layers, MapPin, Sprout, UsersRound, type LucideIcon } from "lucide-react";
+import { useViewAs } from "@/components/admin/workspace-switch";
+import { useWorkspacePreview } from "@/lib/auth/workspace-preview";
+import type { OrgMembership } from "@/lib/auth/session";
 import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
+
+interface ScopeOrgRow extends OrgMembership {
+  site_count: number;
+}
+interface FarmerRow {
+  id: string;
+  name: string;
+  site_name: string;
+  has_account: boolean;
+}
+
+const ORG_GROUPS: { kind: OrgMembership["kind"]; title: string; icon: LucideIcon }[] = [
+  { kind: "county", title: "Counties", icon: Landmark },
+  { kind: "company", title: "Water companies", icon: Building2 },
+  { kind: "committee", title: "Water committees", icon: UsersRound },
+];
 
 interface ScopeSite {
   id: string;
@@ -22,6 +41,7 @@ export function SiteMenu({
   fallbackSites,
   focused,
   onFocus,
+  viewAs = false,
 }: {
   name: string;
   /** "Platform (all organisations)" or the organisation's name; null when the person only has water systems. */
@@ -32,8 +52,28 @@ export function SiteMenu({
   fallbackSites: ScopeSite[];
   focused: string | null;
   onFocus: (siteId: string | null) => void;
+  /** Super administrator: also switch to a county, water company, water committee or farmer view (View as). */
+  viewAs?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [orgs, setOrgs] = useState<ScopeOrgRow[] | null>(null);
+  const [farmers, setFarmers] = useState<FarmerRow[] | null>(null);
+  const pick = useViewAs();
+  const { preview, previewOrg, previewCustomer } = useWorkspacePreview();
+
+  useEffect(() => {
+    if (!open || !viewAs) return;
+    let live = true;
+    const db = getSupabase()!;
+    void Promise.all([db.rpc("admin_scopes"), db.rpc("farmer_choices", { p_site: null })]).then(([o, f]) => {
+      if (!live) return;
+      setOrgs(o.error ? [] : ((o.data ?? []) as ScopeOrgRow[]));
+      setFarmers(f.error ? [] : ((f.data ?? []) as FarmerRow[]));
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, viewAs]);
   const [sites, setSites] = useState<ScopeSite[] | null>(scopeLabel ? null : fallbackSites);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -61,9 +101,15 @@ export function SiteMenu({
     };
   }, [open]);
 
-  const choose = (id: string | null) => {
-    onFocus(id);
+  const choose = async (id: string | null) => {
     setOpen(false);
+    // Leaving a farmer preview (or, for the whole platform, any View as) first returns to the administrator's own view.
+    if (preview === "customer" || (id === null && preview)) await pick("admin");
+    onFocus(id);
+  };
+  const view = async (w: "county" | "company" | "committee" | "customer", org: OrgMembership | null, customer: { id: string; name: string } | null = null) => {
+    setOpen(false);
+    await pick(w, org, customer);
   };
   const row = (selected: boolean) =>
     cn("flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-medium", selected ? "bg-info-soft" : "hover:bg-surface-muted");
@@ -84,11 +130,46 @@ export function SiteMenu({
       {open && (
         <div role="menu" className="absolute left-0 top-full z-40 mt-2 max-h-[70dvh] w-80 overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-card">
           {scopeLabel && (
-            <button role="menuitemradio" aria-checked={!focused} onClick={() => choose(null)} className={row(!focused)}>
+            <button role="menuitemradio" aria-checked={!focused && !preview} onClick={() => void choose(null)} className={row(!focused && (!viewAs || !preview))}>
               <Layers className="size-4 text-accent" aria-hidden />
-              <span className="flex-1 truncate">{scopeLabel}</span>
-              {!focused && <Check className="size-4 text-accent" aria-hidden />}
+              <span className="flex-1 truncate">{viewAs ? "Platform (all organisations)" : scopeLabel}</span>
+              {!focused && (!viewAs || !preview) && <Check className="size-4 text-accent" aria-hidden />}
             </button>
+          )}
+          {viewAs && ORG_GROUPS.map((g) => {
+            const list = (orgs ?? []).filter((o) => o.kind === g.kind);
+            if (orgs && list.length === 0) return null;
+            return (
+              <div key={g.kind}>
+                <p className="px-3 pb-1 pt-2 text-xs font-medium text-ink-muted">{g.title}</p>
+                {orgs === null && <p className="px-3 py-2 text-sm text-ink-muted">Loading…</p>}
+                {list.map((o) => {
+                  const selected = previewOrg?.id === o.id;
+                  return (
+                    <button key={o.id} role="menuitemradio" aria-checked={selected} onClick={() => void view(o.kind, { id: o.id, kind: o.kind, name: o.name })} className={row(selected)}>
+                      <g.icon className="size-4 text-accent" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                      {selected ? <Check className="size-4 text-accent" aria-hidden /> : <span className="shrink-0 text-xs text-ink-muted">{o.site_count} {o.site_count === 1 ? "system" : "systems"}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+          {viewAs && farmers && farmers.length > 0 && (
+            <div>
+              <p className="px-3 pb-1 pt-2 text-xs font-medium text-ink-muted">Farmers and customers</p>
+              {farmers.map((f) => {
+                const selected = preview === "customer" && previewCustomer?.id === f.id;
+                return (
+                  <button key={f.id} role="menuitemradio" aria-checked={selected} onClick={() => void view("customer", null, { id: f.id, name: f.name })} className={row(selected)}>
+                    <Sprout className="size-4 text-accent" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                    {selected ? <Check className="size-4 text-accent" aria-hidden /> : f.has_account && <span className="shrink-0 text-xs text-ink-muted">Has an account</span>}
+                  </button>
+                );
+              })}
+            </div>
           )}
           <p className="px-3 pb-1 pt-2 text-xs font-medium text-ink-muted">Water systems</p>
           {sites === null && <p className="px-3 py-2 text-sm text-ink-muted">Loading…</p>}
@@ -96,7 +177,7 @@ export function SiteMenu({
           {sites?.map((s) => {
             const selected = focused === s.id || (!scopeLabel && sites.length === 1);
             return (
-              <button key={s.id} role="menuitemradio" aria-checked={selected} onClick={() => choose(s.id)} className={row(selected)}>
+              <button key={s.id} role="menuitemradio" aria-checked={selected} onClick={() => void choose(s.id)} className={row(selected)}>
                 <MapPin className="size-4 text-accent" aria-hidden />
                 <span className="flex-1 truncate">{s.name}</span>
                 {selected && <Check className="size-4 text-accent" aria-hidden />}

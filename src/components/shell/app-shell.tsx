@@ -13,7 +13,7 @@ import { ROLE_LABEL, useSession, type Membership, type OrgMembership, type Role 
 import { AdminScopeContext, PERSPECTIVE_LABEL, resolvePerspective, useAdminScope, type AdminCategory } from "@/lib/auth/admin-scope";
 import { getSupabase } from "@/lib/supabase/client";
 import { SiteDataProvider, useSiteData } from "@/lib/data/site-data";
-import { WORKSPACE_LABEL, WorkspacePreviewContext, isOrgWorkspace, useWorkspacePreview, type Workspace } from "@/lib/auth/workspace-preview";
+import { WORKSPACE_LABEL, WorkspacePreviewContext, isOrgWorkspace, useWorkspacePreview, type PreviewCustomer, type Workspace } from "@/lib/auth/workspace-preview";
 import { firstName } from "@/lib/greeting";
 import { cn } from "@/lib/cn";
 import { LegalChrome } from "@/components/legal/legal-chrome";
@@ -32,7 +32,7 @@ function initials(name: string) {
 /**
  * The administrator sidebar (owner's mockup, 16 Dec 2026): grouped modules from one registry. Collapsed (laptop) shows icons only, each with its name as a tooltip.
  */
-function SidebarNav({ category, role, collapsed = false, dense = false, onNavigate }: { category: AdminCategory | null; role?: Role | null; collapsed?: boolean; dense?: boolean; onNavigate?: () => void }) {
+function SidebarNav({ category, role, customer = false, collapsed = false, dense = false, onNavigate }: { category: AdminCategory | null; role?: Role | null; customer?: boolean; collapsed?: boolean; dense?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const item = (active: boolean) =>
     cn(
@@ -45,7 +45,7 @@ function SidebarNav({ category, role, collapsed = false, dense = false, onNaviga
   return (
     <nav className="flex flex-col" aria-label="Main">
       {NAV_GROUPS.map((group) => {
-        const modules = group.modules.filter((m) => visibleModule(m, { category, role }));
+        const modules = group.modules.filter((m) => visibleModule(m, { category, role, customer }));
         if (!modules.length) return null;
         return (
           <div key={group.label} className={dense ? "pt-3 first:pt-2" : "pt-4 first:pt-2"}>
@@ -164,6 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       memberships={session.memberships}
       organisations={session.organisations}
       platformAdmin={!!session.profile?.isPlatformAdmin}
+      customer={!!session.customer}
       userId={session.user.id}
       onSignOut={async () => { await session.signOut(); router.replace("/sign-in"); }}
     >
@@ -177,26 +178,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
  * administrator, read-only, audited) and the water system in focus, and gives every screen the resolved scope.
  */
 function SignedIn({
-  name, memberships, organisations, platformAdmin, userId, onSignOut, children,
+  name, memberships, organisations, platformAdmin, customer, userId, onSignOut, children,
 }: {
   name: string;
   memberships: Membership[];
   organisations: OrgMembership[];
   platformAdmin: boolean;
+  /** A farmer's or household's own account: their dashboard only. */
+  customer: boolean;
   userId: string;
   onSignOut: () => void;
   children: React.ReactNode;
 }) {
   const [previewState, setPreviewState] = useState<Workspace | null>(null);
   const [viewAs, setViewAs] = useState<OrgMembership | null>(null);
+  const [viewCustomer, setViewCustomer] = useState<PreviewCustomer | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const preview = platformAdmin ? previewState : null;
-  const setPreview = useCallback((w: Workspace | null, org: OrgMembership | null = null) => {
+  const setPreview = useCallback((w: Workspace | null, org: OrgMembership | null = null, customerChoice: PreviewCustomer | null = null) => {
     setPreviewState(w);
     setViewAs(isOrgWorkspace(w) ? org : null);
+    setViewCustomer(w === "customer" ? customerChoice : null);
     setFocused(null);
   }, []);
-  const previewValue = useMemo(() => ({ preview, previewOrg: preview ? viewAs : null, setPreview }), [preview, viewAs, setPreview]);
+  const previewValue = useMemo(
+    () => ({ preview, previewOrg: preview ? viewAs : null, previewCustomer: preview === "customer" ? viewCustomer : null, setPreview }),
+    [preview, viewAs, viewCustomer, setPreview],
+  );
   const resolved = resolvePerspective({ platformAdmin, organisations, viewAs: preview ? viewAs : null, focusedSite: focused });
   const scope = useMemo(
     () => ({ ...resolved, siteId: focused ?? memberships[0]?.siteId ?? null, focusSite: setFocused }),
@@ -210,7 +218,8 @@ function SignedIn({
     <WorkspacePreviewContext.Provider value={previewValue}>
       <AdminScopeContext.Provider value={scope}>
         <SiteDataProvider siteId={scope.siteId ?? undefined}>
-          <Frame name={name} membership={membership} platformAdmin={platformAdmin} userId={userId} onSignOut={onSignOut}>
+          <Frame name={name} membership={membership} platformAdmin={platformAdmin} customer={customer && !membership && !scope.category}
+            userId={userId} onSignOut={onSignOut}>
             {children}
           </Frame>
         </SiteDataProvider>
@@ -223,6 +232,7 @@ function Frame({
   name,
   membership,
   platformAdmin,
+  customer,
   userId,
   onSignOut,
   children,
@@ -230,13 +240,14 @@ function Frame({
   name: string;
   membership: Membership | undefined;
   platformAdmin: boolean;
+  customer: boolean;
   userId: string;
   onSignOut: () => void;
   children: React.ReactNode;
 }) {
   const { data, reload } = useSiteData();
   const [panel, setPanel] = useState<"report" | "routine" | "environment" | null>(null);
-  const { preview, previewOrg, setPreview } = useWorkspacePreview();
+  const { preview, previewOrg, previewCustomer, setPreview } = useWorkspacePreview();
   const scope = useAdminScope();
   const { notify } = useToast();
   async function exitPreview() {
@@ -290,7 +301,7 @@ function Frame({
                 {collapsed ? <PanelLeftOpen className="size-5" aria-hidden /> : <PanelLeftClose className="size-5" aria-hidden />}
               </button>
             </div>
-            <SidebarNav category={scope.category} role={navRole} collapsed={collapsed} dense />
+            <SidebarNav category={scope.category} role={navRole} customer={customer} collapsed={collapsed} dense />
             {/* Sign out sits at the bottom of the sidebar and returns to the sign-in page. */}
             <div className="mt-auto border-t border-line pt-3">
               <SignOutButton onSignOut={onSignOut} collapsed={collapsed} />
@@ -311,7 +322,9 @@ function Frame({
               </Link>
               {(scopeLabel || siteName) && (
                 <SiteMenu
-                  name={scope.perspective === "site" ? siteName || "Water system" : (scopeLabel ?? siteName)}
+                  name={preview === "customer" ? `Farmer: ${previewCustomer?.name ?? "demonstration farm"}`
+                    : scope.perspective === "site" ? siteName || "Water system" : (scopeLabel ?? siteName)}
+                  viewAs={platformAdmin}
                   scopeLabel={scopeLabel}
                   orgId={scope.org?.id ?? null}
                   platform={scope.category === "super"}
@@ -324,9 +337,9 @@ function Frame({
                 <span className="hidden text-sm text-ink-muted xl:inline">
                   Welcome <b className="font-semibold text-ink">{firstName(name) || name}</b>
                 </span>
-                {(categoryLabel || role) && !preview && (
+                {(categoryLabel || role || customer) && !preview && (
                   <span className="hidden rounded-full bg-info-soft px-3 py-1.5 text-xs font-semibold text-accent lg:inline">
-                    {categoryLabel ?? (role ? ROLE_LABEL[role] : "")}
+                    {categoryLabel ?? (role ? ROLE_LABEL[role] : "Customer")}
                   </span>
                 )}
                 <NotificationBell userId={userId} />
@@ -343,6 +356,7 @@ function Frame({
               <p className="min-w-0 flex-1 text-sm text-ink">
                 Previewing <b className="font-semibold">{WORKSPACE_LABEL[preview]}</b>
                 {previewOrg && <> · {previewOrg.name}</>}
+                {previewCustomer && <> · {previewCustomer.name}</>}
                 <span className="hidden text-ink-muted sm:inline"> · your role and data are unchanged, actions are off</span>
               </p>
               <button
@@ -363,7 +377,7 @@ function Frame({
       {/* Phone: the same navigation behind the menu button */}
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" side="left">
         <div className="flex min-h-full flex-col">
-          <SidebarNav category={scope.category} role={navRole} onNavigate={() => setMenuOpen(false)} />
+          <SidebarNav category={scope.category} role={navRole} customer={customer} onNavigate={() => setMenuOpen(false)} />
           <div className="mt-6 border-t border-line pt-3">
             <SignOutButton onSignOut={onSignOut} />
           </div>
@@ -380,7 +394,7 @@ function Frame({
         onClose={() => setPanel(null)}
         siteId={membership?.siteId}
         canControl={canControl && !preview}
-        account={{ name, role: categoryLabel ?? (membership ? ROLE_LABEL[membership.role] : "No water system yet") }}
+        account={{ name, role: categoryLabel ?? (membership ? ROLE_LABEL[membership.role] : customer ? "Customer" : "No water system yet") }}
         admin={platformAdmin}
         onSignOut={onSignOut}
         onDone={() => {

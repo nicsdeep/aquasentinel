@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
+import { FarmerHome } from "@/components/farmer/farmer-home";
 import { OperatorHome } from "@/components/operator-home/operator-home";
 import { useAdminScope } from "@/lib/auth/admin-scope";
 import { useSession } from "@/lib/auth/session";
@@ -18,7 +19,12 @@ import { LoadingGrid } from "./sections";
 export function Dashboard() {
   const scope = useAdminScope();
   const session = useSession();
-  const { preview } = useWorkspacePreview();
+  const { preview, previewCustomer } = useWorkspacePreview();
+  // A farmer's or household's own account, and View as Farmer / customer: their own water dashboard.
+  if (preview === "customer") return <FarmerHome customerId={previewCustomer?.id ?? null} preview />;
+  if (!preview && !scope.category && session.status === "signed_in" && session.customer && session.memberships.length === 0) {
+    return <FarmerHome customerId={null} preview={false} />;
+  }
   const role = session.status === "signed_in" ? (session.memberships.find((m) => m.siteId === scope.siteId)?.role ?? null) : null;
   const variant = dashboardVariant({
     perspective: scope.perspective,

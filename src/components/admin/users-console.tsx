@@ -12,7 +12,7 @@ import { ConfirmIdentity } from "@/components/auth/confirm-identity";
 import { UserDrawer, type DrawerResult } from "./user-drawer";
 import { ROLE_LABEL, useSession, type Role } from "@/lib/auth/session";
 import {
-  actionsFor, addedMessage, callUsersApi, countByStatus, initials, invitationMessage, messageFor, queryUsers, USER_STATUS, userStatus,
+  actionsFor, addedMessage, callUsersApi, countByStatus, initials, invitationMessage, messageFor, queryUsers, roleText, USER_STATUS, userStatus,
   type SortKey, type StatusFilter, type UserAction, type UserQuery, type UserRow,
 } from "@/lib/admin/users";
 import { formatAge, secondsSince } from "@/lib/format";
@@ -400,7 +400,7 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
                       {u.user_id === myId && <span className="shrink-0 text-xs font-normal text-ink-subtle">(you)</span>}
                     </p>
                     <p className="truncate text-xs text-ink-muted md:hidden">
-                      {u.role ? ROLE_LABEL[u.role] : "No site"} · {u.phone_masked ?? "No number"}
+                      {roleText(u, ROLE_LABEL)} · {u.phone_masked ?? "No number"}
                     </p>
                   </div>
                 </div>
@@ -411,7 +411,7 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
                   <p className="truncate text-ink">{u.email ?? "No email"}</p>
                   <p className="truncate text-ink-muted">{u.phone_masked ?? "No number"}</p>
                 </div>
-                <p className="hidden text-sm text-ink md:block">{u.role ? ROLE_LABEL[u.role] : "No site"}</p>
+                <p className="hidden text-sm text-ink md:block">{roleText(u, ROLE_LABEL)}</p>
                 <div className="col-span-2 flex flex-wrap items-center gap-2 pl-12 md:col-span-1 md:pl-0">
                   <StatusPill user={u} />
                   <span className="text-xs text-ink-subtle md:hidden">

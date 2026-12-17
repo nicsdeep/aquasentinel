@@ -107,7 +107,7 @@ export function evidenceText(e: Evidence): string {
 export interface IncidentControl {
   id: string;
   action: "stop_pump" | "start_pump";
-  origin: "protective" | "manual" | "sms";
+  origin: "protective" | "manual" | "automatic" | "sms";
   channel: string;
   status: "awaiting_controller" | "confirmed" | "rejected" | "expired";
   controller: "simulated" | "field";
