@@ -14,6 +14,13 @@ export interface Membership {
   isSimulated: boolean;
 }
 
+/** An organisation the person administers (county, water company or water committee). */
+export interface OrgMembership {
+  id: string;
+  kind: "county" | "company" | "committee";
+  name: string;
+}
+
 export interface Profile {
   id: string;
   fullName: string;
@@ -28,7 +35,7 @@ type SessionState =
   /** `inactive`: the account was suspended, made inactive or deleted by an administrator. */
   | { status: "signed_out"; reason?: "inactive" }
   | { status: "unconfigured" }
-  | { status: "signed_in"; user: User; profile: Profile | null; memberships: Membership[] };
+  | { status: "signed_in"; user: User; profile: Profile | null; memberships: Membership[]; organisations: OrgMembership[] };
 
 const SessionContext = createContext<(SessionState & { signOut: () => Promise<void>; refresh: () => Promise<void> }) | null>(null);
 
@@ -40,9 +47,10 @@ interface MembershipRow {
 
 async function loadAccount(user: User) {
   const supabase = getSupabase()!;
-  const [{ data: profile }, { data: rows }] = await Promise.all([
+  const [{ data: profile }, { data: rows }, { data: orgRows }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, locale, is_demo, is_platform_admin, account_status").eq("id", user.id).maybeSingle(),
     supabase.from("site_members").select("site_id, role, sites(name, timezone, is_simulated)").eq("user_id", user.id),
+    supabase.from("organisation_members").select("organisations(id, kind, name)").eq("user_id", user.id).is("ended_at", null),
   ]);
   return {
     active: !profile || profile.account_status === "active",
@@ -56,6 +64,9 @@ async function loadAccount(user: User) {
       timezone: r.sites?.timezone ?? "Africa/Nairobi",
       isSimulated: r.sites?.is_simulated ?? false,
     })),
+    organisations: ((orgRows ?? []) as unknown as { organisations: OrgMembership | null }[])
+      .map((r) => r.organisations)
+      .filter((o): o is OrgMembership => !!o),
   };
 }
 
@@ -122,6 +133,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       .channel(`members-${userId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "site_members", filter: `user_id=eq.${userId}` }, () => void refresh())
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "organisation_members", filter: `user_id=eq.${userId}` }, () => void refresh())
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

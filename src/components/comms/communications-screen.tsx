@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { ConfirmIdentity } from "@/components/auth/confirm-identity";
+import { useAdminScope } from "@/lib/auth/admin-scope";
 import { useSession } from "@/lib/auth/session";
 import { COMMUNICATIONS_TABS } from "@/lib/nav/modules";
 import { cn } from "@/lib/cn";
@@ -33,7 +34,11 @@ export function CommunicationsScreen({ tab }: { tab: CommsTab }) {
   const router = useRouter();
   const pathname = usePathname();
   const [retry, setRetry] = useState<(() => void) | null>(null);
-  const membership = session.status === "signed_in" ? session.memberships[0] : undefined;
+  const scope = useAdminScope();
+  // The water system in focus (scope chip), else the person's first one.
+  const membership = session.status === "signed_in"
+    ? (session.memberships.find((m) => m.siteId === scope.siteId) ?? session.memberships[0])
+    : undefined;
   const platformAdmin = session.status === "signed_in" && !!session.profile?.isPlatformAdmin;
   const allowed = platformAdmin || (!!membership && ["admin", "operator", "committee"].includes(membership.role));
   useEffect(() => {

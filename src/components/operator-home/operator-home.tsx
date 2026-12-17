@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { useSession, type Role } from "@/lib/auth/session";
 import { previewRole, useWorkspacePreview } from "@/lib/auth/workspace-preview";
+import { useAdminScope } from "@/lib/auth/admin-scope";
 import { CommunityPreview, CustomerPreview } from "./workspace-previews";
 import { useSiteData, type SiteData } from "@/lib/data/site-data";
 import type { IncidentSummary, Metric, Outcome } from "@/lib/data/types";
@@ -43,10 +44,12 @@ export function OperatorHome() {
   const now = useNow();
   const { data, error, reload } = useSiteData();
   const { preview } = useWorkspacePreview();
+  const scope = useAdminScope();
   if (session.status !== "signed_in") return null;
-  const membership = session.memberships[0];
+  // The water system in view; an organisation administrator may oversee one they are not a member of (read only).
+  const membership = session.memberships.find((m) => m.siteId === scope.siteId);
 
-  if (!membership) {
+  if (!scope.siteId) {
     return (
       <Card className="mx-auto max-w-4xl p-6">
         <h1 className="type-h1">Welcome</h1>
@@ -68,7 +71,8 @@ export function OperatorHome() {
   if (preview === "customer") return <CustomerPreview data={data} now={now} />;
   if (preview === "community") return <CommunityPreview data={data} />;
   // Switch Workspace preview: the chosen role's screen, read-only. The database still sees the real role.
-  const role = (preview && previewRole(preview, membership.role)) || membership.role;
+  const actual = membership?.role ?? null;
+  const role = preview && actual ? previewRole(preview, actual) ?? actual : actual;
   const p = statusPhrase(data.site.status);
   const name = firstName(session.profile?.fullName ?? "");
   return (
@@ -83,7 +87,7 @@ export function OperatorHome() {
           {data.site.name} · Updated {formatAge(secondsSince(data.site.last_reading_at, now))}
         </p>
       </div>
-      <NextAction data={data} incident={mostUrgent(data.active)} role={role} readOnly={!!preview} userId={session.user.id} now={now} onDone={reload} />
+      <NextAction data={data} incident={mostUrgent(data.active)} role={role} readOnly={!!preview || !membership} userId={session.user.id} now={now} onDone={reload} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {TILES.map((m) => <Tile key={m} data={data} now={now} metric={m} />)}
       </div>
@@ -114,7 +118,7 @@ function Tile({ data, now, metric }: { data: SiteData; now: number; metric: Metr
 
 /** The one thing to do now, with the one orange button that does it. Every button calls a real database function. */
 function NextAction({ data, incident, role, readOnly, userId, now, onDone }: {
-  data: SiteData; incident?: IncidentSummary; role: Role; readOnly: boolean; userId: string; now: number; onDone: () => void;
+  data: SiteData; incident?: IncidentSummary; role: Role | null; readOnly: boolean; userId: string; now: number; onDone: () => void;
 }) {
   const shell = useShell();
   const { notify } = useToast();

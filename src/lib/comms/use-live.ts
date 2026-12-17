@@ -4,10 +4,10 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 
 /**
- * Loads data for one site and reloads it when any of the given tables changes for that site (Supabase Realtime),
- * with a slow poll only as a safety net. Never needs a page reload.
+ * Loads data for one site (or, with siteId null, for a wider scope the database already limits by RLS) and reloads it
+ * when any of the given tables changes (Supabase Realtime), with a slow poll only as a safety net. Never needs a reload.
  */
-export function useLive<T>(siteId: string, tables: string[], loader: () => Promise<T>) {
+export function useLive<T>(siteId: string | null, tables: string[], loader: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
   const run = useRef(loader);
@@ -34,9 +34,9 @@ export function useLive<T>(siteId: string, tables: string[], loader: () => Promi
       timer.current = setTimeout(() => void reload(), 300);
     };
     schedule();
-    const channel = db.channel(`comms-${siteId}-${key}-${instance}`);
+    const channel = db.channel(`live-${siteId ?? "scope"}-${key}-${instance}`);
     for (const table of key.split(",")) {
-      const filter = table === "notification_templates" ? undefined : `site_id=eq.${siteId}`;
+      const filter = !siteId || table === "notification_templates" ? undefined : `site_id=eq.${siteId}`;
       channel.on("postgres_changes", { event: "*", schema: "public", table, ...(filter ? { filter } : {}) }, schedule);
     }
     channel.subscribe();

@@ -10,6 +10,11 @@
 
 Build **one unified, user-first community water-system monitoring and maintenance platform** for resource-constrained settings such as Ngomano, Makueni. Prioritise the real KRCS water problem: unreliable pumping, solar downtime, aging conveyance, insufficient elevated storage, limited maintenance capacity and weak infrastructure oversight. AquaSentinel proposes earlier detection, understandable alerts, local response and usable maintenance records. It does **not** manufacture water, replace physical repairs, guarantee water safety or by itself resolve drought.
 
+**Scope note (owner decision, 17 Dec 2026):** administration covers four categories on one platform: Super administrator,
+County administrator (read-only oversight of linked water systems, no customer or personal records), Water company
+administrator and Water committee administrator. Access follows explicit organisation-to-water-system links enforced in
+the database. This organises who oversees each system; it does not widen AquaSentinel beyond monitoring and maintenance.
+
 ## 2. The eight KRCS judging criteria are mandatory acceptance gates
 
 | Official criterion | Required project evidence |

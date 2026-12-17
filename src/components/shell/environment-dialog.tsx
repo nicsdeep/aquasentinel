@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Users } from "lucide-react";
+import { Building2, LogOut, Users } from "lucide-react";
 import { WorkspaceSwitch } from "@/components/admin/workspace-switch";
 import { AddPhone } from "@/components/auth/add-phone";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,8 @@ export function EnvironmentDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  siteId: string;
+  /** The water system in view; absent for an administrator who works on no water system. */
+  siteId?: string;
   canControl: boolean;
   onDone: () => void;
   account: { name: string; role: string };
@@ -47,13 +48,18 @@ export function EnvironmentDialog({
       {admin && (
         <div className="mb-4 space-y-3 rounded-xl border border-line p-4">
           <div>
-            <p className="text-sm font-semibold">Switch workspace</p>
-            <p className="text-xs text-ink-muted">Preview only: your role, data and permissions do not change.</p>
+            <p className="text-sm font-semibold">View as</p>
+            <p className="text-xs text-ink-muted">Read-only preview, recorded in the audit log: your role, data and permissions do not change.</p>
           </div>
           <WorkspaceSwitch onPicked={onClose} />
-          <Link href="/users" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
-            <Users className="size-4" aria-hidden /> Open Users
-          </Link>
+          <div className="flex flex-wrap gap-x-5">
+            <Link href="/users" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
+              <Users className="size-4" aria-hidden /> Open Users
+            </Link>
+            <Link href="/organisations" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
+              <Building2 className="size-4" aria-hidden /> Organisations
+            </Link>
+          </div>
         </div>
       )}
       <div className="mb-4">
@@ -77,7 +83,7 @@ export function EnvironmentDialog({
           </Link>
         ))}
       </nav>
-      {canControl && (
+      {canControl && siteId && (
         <div className="mt-5 -mx-5 -mb-5 border-t border-line">
           <DemoControls siteId={siteId} onDone={onDone} />
         </div>
