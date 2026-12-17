@@ -44,6 +44,9 @@ export function getAfricasTalkingConfig() {
     senderId: process.env.AFRICASTALKING_SENDER_ID?.trim() || undefined,
     // Two-way number (shortcode) people can reply to; when set, live messages are sent from it so replies come back.
     shortcode: process.env.AFRICASTALKING_SHORTCODE?.trim() || undefined,
+    // Keyword on a shared shortcode (e.g. "AQUA" on 20880): replies start with it; alerts are then not sent from the
+    // shared shortcode, which belongs to many companies, but from the sender ID (or Africa's Talking's default).
+    keyword: process.env.AFRICASTALKING_KEYWORD?.trim() || undefined,
     liveApproved: process.env.SMS_LIVE_APPROVED?.trim() === "true",
   };
 }

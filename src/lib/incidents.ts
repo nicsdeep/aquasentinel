@@ -48,6 +48,8 @@ export function timelineLabel(action: string, details: Record<string, unknown>):
     case "work_recorded": return `Work recorded: ${String(details.diagnosis ?? "")}`;
     case "recovery_verified":
       return details.method === "manual" ? "Recovery verified by technician" : "Recovery verified from readings";
+    case "recurred": return "Fault came back; alerted again";
+    case "reply_received": return `Reply${details.from ? ` from ${String(details.from)}` : ""}: “${String(details.text ?? "")}”`;
     case "close_requested": return "Closure requested by SMS (awaiting YES)";
     case "closed": return `Closed: ${OUTCOME_LABEL[details.outcome as Outcome] ?? "closed"}`;
     default: return action.replaceAll("_", " ");

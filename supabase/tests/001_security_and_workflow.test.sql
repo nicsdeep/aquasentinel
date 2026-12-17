@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(32);
+select plan(33);
 
 -- Fixtures --------------------------------------------------------------------------------------------------------
 \set site '5a1e0000-0000-4000-8000-000000000001'
@@ -110,7 +110,7 @@ select pg_temp.act_as(:'com');
 select public.demo_simulate(:'site', 'recovery');
 reset role;
 select is((select status::text from public.incidents where site_id = :'site'), 'recovered', 'Restored flow verifies recovery from telemetry');
-select ok((select bool_and(s.body like '%maji yamerejea%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
+select ok((select bool_and(s.body like '%Maji yanatiririka tena%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
   where s.site_id = :'site' and p.locale = 'sw' and s.direction = 'outbound' and s.channel = 'sms'),
   'Kiswahili users get their SMS in Kiswahili (the assigned technician hears flow restored)');
 
@@ -118,8 +118,14 @@ select pg_temp.act_as(:'op');
 select is(public.incident_close((select id from public.incidents where site_id = :'site'), 'fault_repaired', 'Intake cleaned'),
   'ok', 'Operator closes the recovered incident with a reason');
 reset role;
-select is((select count(*) from public.incident_timeline where incident_id = (select id from public.incidents where site_id = :'site'))::int,
+select is((select count(*) from public.incident_timeline where incident_id = (select id from public.incidents where site_id = :'site')
+  and action <> 'reply_received')::int,
   9, 'Every step is in the audit timeline (detected, notified, acknowledged, assigned, notified, recovered, notified, closed, notified)');
+select is((select count(*) from public.incident_timeline where incident_id = (select id from public.incidents where site_id = :'site')
+  and action = 'reply_received')::int,
+  (select count(*) from public.sms_messages where direction = 'inbound'
+     and incident_id = (select id from public.incidents where site_id = :'site'))::int,
+  'Every SMS reply about the incident is on its timeline too');
 
 select * from finish();
 rollback;
