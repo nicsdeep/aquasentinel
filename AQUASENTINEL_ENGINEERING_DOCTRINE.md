@@ -165,9 +165,12 @@ One engine for every module: users, infrastructure, meters, customers, billing, 
 6. **Two-way replies through one handler** (`_handle_reply`), for SMS (`/api/sms/inbound`, token + shortcode check) and
    in-app replies alike. The sender is identified by the database (verified number or signed-in account); role checks
    apply to every command; replies never control equipment.
-7. **Exceptions:** sign-in codes (Supabase Send SMS hook) and invitation SMS are synchronous, transactional messages
+7. **Instant hand-off.** Queuing an SMS or push hands it to the sender at once (trigger → `_dispatch_now`); the scheduled
+   tick only retries. Each SMS records queued, dispatched, sent (provider accepted) and delivered times separately.
+   Outgoing messages give reply instructions only while a two-way number or keyword is live.
+8. **Exceptions:** sign-in codes (Supabase Send SMS hook) and invitation SMS are synchronous, transactional messages
    and stay outside the engine.
-8. **Adoption:** incidents, assignment, recovery, closure, problem reports, help requests and announcements use the
+9. **Adoption:** incidents, assignment, recovery, closure, problem reports, help requests and announcements use the
    engine today. Billing, payments, meters and account events join it when those modules are built, by adding an
    event type, templates and a `_notify` call; never a second engine.
 

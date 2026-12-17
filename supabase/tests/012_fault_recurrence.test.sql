@@ -32,8 +32,8 @@ select public.demo_simulate(:'site', 'pump_fault');
 select public.demo_simulate(:'site', 'recovery');
 reset role;
 select is((select status::text from public.incidents where id = :inc), 'recovered', 'Restored flow marks the incident recovered');
-select is(:boss_sms and body like '%Status: open%'), 1, 'The administrator got one real SMS for the fault');
-select is(:boss_sms and body like '%flow restored%'), 1, 'The administrator got one real SMS for the restored flow');
+select is(:boss_sms and body like '%Status: Open%'), 1, 'The administrator got one real SMS for the fault');
+select is(:boss_sms and body like '%Water is flowing again%'), 1, 'The administrator got one real SMS for the restored flow');
 
 -- 2. The same fault comes back before anyone closed the incident.
 select pg_temp.act_as(:'com');
@@ -44,13 +44,13 @@ select is((select count(*)::int from public.incidents where site_id = :'site' an
 select is((select status::text from public.incidents where id = :inc), 'open', 'The incident is open again');
 select ok((select recovered_at is null from public.incidents where id = :inc), 'Its recovery is cleared');
 select ok(exists (select 1 from public.audit_log where entity_id = :inc and action = 'recurred'), 'The recurrence is audited');
-select is(:boss_sms and body like '%Status: open%'), 2, 'The administrator gets a new real SMS for the recurrence');
+select is(:boss_sms and body like '%Status: Open%'), 2, 'The administrator gets a new real SMS for the recurrence');
 
 -- 3. Flow restored a second time.
 select pg_temp.act_as(:'com');
 select public.demo_simulate(:'site', 'recovery');
 reset role;
-select is(:boss_sms and body like '%flow restored%'), 2, 'And a new real SMS for the second recovery');
+select is(:boss_sms and body like '%Water is flowing again%'), 2, 'And a new real SMS for the second recovery');
 
 -- 4. Repeating the same evaluation never sends anything twice.
 select public._evaluate_rules(:'site');

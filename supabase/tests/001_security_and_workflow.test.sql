@@ -110,7 +110,7 @@ select pg_temp.act_as(:'com');
 select public.demo_simulate(:'site', 'recovery');
 reset role;
 select is((select status::text from public.incidents where site_id = :'site'), 'recovered', 'Restored flow verifies recovery from telemetry');
-select ok((select bool_and(s.body like '%maji yamerejea%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
+select ok((select bool_and(s.body like '%Maji yanatiririka tena%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
   where s.site_id = :'site' and p.locale = 'sw' and s.direction = 'outbound' and s.channel = 'sms'),
   'Kiswahili users get their SMS in Kiswahili (the assigned technician hears flow restored)');
 

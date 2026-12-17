@@ -48,10 +48,10 @@ select is((select count(*)::int from public.notifications where incident_id = :i
   'Community contacts who consented hear about the interruption; the one who opted out does not');
 select ok(not exists (select 1 from public.notifications where incident_id = :inc and recipient_profile_id = :'tech'),
   'A technician hears nothing until the job is assigned to them');
-select ok((select body like 'AquaSentinel: maji%' and body not like '%Pampu%' from public.notifications
+select ok((select body like 'AquaSentinel: Maji katika%' and body not like '%Jibu%' and body not like '%Pampu%' from public.notifications
   where recipient_contact_id = :'c_sw' and event_type = 'service_disruption'),
   'Community wording is a plain Kiswahili service notice with no technical detail');
-select ok((select 'sms' = any (channels) and body like '%Site:%Status: open%Reply 1 Ack%' from public.notifications
+select ok((select 'sms' = any (channels) and body like '%ALERT AS-%' and body like '%Status: Open%' and body like '%Action: %' and body not like '%Reply%' from public.notifications
   where incident_id = :inc and recipient_profile_id = :'boss'),
   'Administrators get an SMS with the site, the status and what to do');
 select is((select push_status from public.notifications where incident_id = :inc and recipient_profile_id = :'op'), 'pending',
@@ -80,7 +80,7 @@ select is(public.notification_acknowledge((select id from public.notifications w
   'ok', 'Acknowledge from the bell');
 reset role;
 select is((select status::text from public.incidents where id = :inc), 'acknowledged', 'The incident itself is acknowledged');
-select ok((select 'sms' = any (channels) and body like '%acknowledged by%' from public.notifications
+select ok((select 'sms' = any (channels) and body like '%Status: Acknowledged by%' from public.notifications
   where incident_id = :inc and event_type = 'incident_acknowledged' and recipient_profile_id = :'boss'),
   'Administrators are told by SMS who acknowledged it');
 select ok(not exists (select 1 from public.notifications where event_type = 'incident_acknowledged' and recipient_profile_id = :'op'),

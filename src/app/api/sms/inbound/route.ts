@@ -1,4 +1,5 @@
 import { getAfricasTalkingConfig, getSmsCallbackToken } from "@/lib/env";
+import { withoutKeyword } from "@/lib/sms/africas-talking";
 import { sameToken } from "@/lib/sms/callback-token";
 import { getServerAdminSupabase } from "@/lib/supabase/server-admin";
 
@@ -32,10 +33,12 @@ export async function POST(request: Request) {
   }
   if (!E164.test(from) || !text.trim()) return Response.json({ error: "Missing sender or text" }, { status: 400 });
 
-  const shortcode = getAfricasTalkingConfig()?.shortcode;
-  if (shortcode && to !== shortcode) return Response.json({ error: "Not our number" }, { status: 400 });
+  const at = getAfricasTalkingConfig();
+  if (at?.shortcode && to !== at.shortcode) return Response.json({ error: "Not our number" }, { status: 400 });
+  const body = withoutKeyword(text, at?.keyword);
+  if (!body) return Response.json({ handled: false, result: "empty" });
 
-  const { data, error } = await db.rpc("sms_receive", { p_from: from, p_body: text.slice(0, 480) });
+  const { data, error } = await db.rpc("sms_receive", { p_from: from, p_body: body.slice(0, 480) });
   if (error) {
     console.error("sms-inbound: handling failed", error.code);
     return Response.json({ error: "Could not record the message" }, { status: 500 });

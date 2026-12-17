@@ -13,6 +13,7 @@ export interface AtConfig {
   apiKey: string;
   senderId?: string;
   shortcode?: string;
+  keyword?: string;
   liveApproved: boolean;
 }
 
@@ -49,7 +50,7 @@ export async function sendSms(config: AtConfig, to: string, message: string): Pr
   if (!isSandbox(config) && !config.liveApproved) return { ok: false, error: "Live SMS not approved yet", status: "NotApproved" };
   const form = new URLSearchParams({ username: config.username, to, message });
   // Live only (the sandbox uses its own): the two-way shortcode first, so people can reply; otherwise the sender ID.
-  const from = config.shortcode ?? config.senderId;
+  const from = (config.keyword ? undefined : config.shortcode) ?? config.senderId;
   if (from && !isSandbox(config)) form.set("from", from);
   try {
     const res = await fetch(endpointFor(config), {
@@ -77,4 +78,12 @@ export async function sendSms(config: AtConfig, to: string, message: string): Pr
   } catch {
     return { ok: false, error: "Africa's Talking could not be reached", status: "Unreachable" };
   }
+}
+
+/** A reply to a shared shortcode starts with our keyword ("AQUA 1"); the database only needs what follows it. */
+export function withoutKeyword(text: string, keyword?: string): string {
+  const t = text.trim();
+  if (!keyword) return t;
+  const k = keyword.trim();
+  return t.toUpperCase() === k.toUpperCase() ? "" : t.toUpperCase().startsWith(k.toUpperCase() + " ") ? t.slice(k.length).trim() : t;
 }

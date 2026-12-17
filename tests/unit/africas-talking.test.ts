@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AT_LIVE_URL, AT_SANDBOX_URL, endpointFor, sendSms } from "@/lib/sms/africas-talking";
+import { AT_LIVE_URL, AT_SANDBOX_URL, endpointFor, sendSms, withoutKeyword } from "@/lib/sms/africas-talking";
 
 const ok = () => Response.json({ SMSMessageData: { Recipients: [{ status: "Success", statusCode: 101, messageId: "ATXid_1" }] } }, { status: 201 });
 
@@ -50,5 +50,20 @@ describe("Africa's Talking sender", () => {
     });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect((await sendSms({ username: "sandbox", apiKey: "k", liveApproved: false }, "+1", "Hi")).ok).toBe(false);
+  });
+
+  it("removes the shared-shortcode keyword from a reply, and nothing else", () => {
+    expect(withoutKeyword("AQUA 1", "AQUA")).toBe("1");
+    expect(withoutKeyword("  aqua   Maji ni machafu ", "AQUA")).toBe("Maji ni machafu");
+    expect(withoutKeyword("AQUA", "AQUA")).toBe("");
+    expect(withoutKeyword("AQUARIUS 1", "AQUA")).toBe("AQUARIUS 1");
+    expect(withoutKeyword("1", undefined)).toBe("1");
+  });
+
+  it("never sends alerts from a shared shortcode when a keyword is set", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok());
+    vi.stubGlobal("fetch", fetchMock);
+    await sendSms({ username: "aquasentinel", apiKey: "k", shortcode: "20880", keyword: "AQUA", liveApproved: true }, "+254700000001", "Hi");
+    expect(String(fetchMock.mock.calls[0][1].body)).not.toContain("from=");
   });
 });

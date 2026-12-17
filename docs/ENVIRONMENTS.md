@@ -27,6 +27,7 @@ minute (pg_cron + pg_net) only while alerts are queued. Delivery reports come ba
 | `AFRICASTALKING_API_KEY` | API key from the same Africa's Talking app → Settings → API Key | Secret. Never `NEXT_PUBLIC_`. The sandbox and live apps have different keys. |
 | `AFRICASTALKING_SENDER_ID` | approved alphanumeric sender ID, e.g. `AQUASENTINEL` | Optional, live only. |
 | `AFRICASTALKING_SHORTCODE` | the live two-way shortcode (or long number) Africa's Talking gives you | Live only. Outgoing SMS use it so people can reply; incoming messages sent to any other number are ignored. |
+| `AFRICASTALKING_KEYWORD` | the keyword Africa's Talking gives you on its shared shortcode (e.g. `AQUA` on 20880) | Only with a shared shortcode. Replies must start with it ("AQUA 1"); it is removed before the database reads the reply, and alerts are then sent from the sender ID, not the shared shortcode. |
 | `SMS_LIVE_APPROVED` | `false` (now); `true` only after the owner approves texting real people | With a live username and anything but `true`, nothing is sent ("Live SMS not approved yet"). |
 | `SEND_SMS_HOOK_SECRET` | `v1,whsec_…` generated in Supabase → Auth Hooks → Send SMS hook | Secret. The route refuses any request not signed with it. |
 | `SMS_CALLBACK_TOKEN` | long random text you make up (e.g. 40 letters and digits) | Secret. Also at the end of the delivery-report and incoming-messages URLs; calls without it are refused. |
