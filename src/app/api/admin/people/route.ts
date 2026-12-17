@@ -6,7 +6,7 @@ import { answer, openAdminRequest, sendInvitation } from "@/lib/admin/admin-rout
  * POST /api/admin/people — "Add user" (platform administrator only).
  * The database decides who may add people (admin_can_add_people / admin_add_member, recent code required, audited);
  * this route only creates the sign-in account, which needs the server's secret key, and, when asked, sends the
- * invitation SMS. No number or email is logged.
+ * invitation (SMS, and email when given). No number or email is logged.
  */
 export async function POST(request: NextRequest) {
   const ctx = await openAdminRequest(request);
@@ -41,6 +41,6 @@ export async function POST(request: NextRequest) {
 
   const invite = (body as { invite?: unknown })?.invite === true;
   if (!invite) return answer(200, "ok", { userId });
-  const sent = await sendInvitation(caller, userId, phone, new URL(request.url).origin);
+  const sent = await sendInvitation(caller, userId, phone, email ?? null, new URL(request.url).origin);
   return answer(200, "ok", { userId, invitation: sent });
 }

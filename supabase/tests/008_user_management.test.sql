@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(32);
+select plan(35);
 
 \set site '5a1e0000-0000-4000-8000-000000000001'
 \set operator '5a1e0000-0000-4000-8000-0000000000a1'
@@ -87,6 +87,10 @@ select is(public.admin_invitation_check(:'operator'), 'ok', 'An active person wh
 select is(public.admin_record_invitation(:'operator', 'sent'), 'ok', 'A sent invitation is recorded');
 select is(public.admin_invitation_check(:'operator'), 'too_soon', 'At most one invitation a minute');
 select is(public.admin_invitation_check(:'deputy'), 'not_active', 'A suspended person is not invited');
+select is(public.admin_record_invitation(:'operator', 'failed', 'email'), 'ok', 'An email invitation outcome is recorded on its own');
+select is((select details->>'channel' from public.audit_log where entity_id = :'operator' and action = 'invitation_failed' order by occurred_at desc limit 1),
+  'email', 'The audit names the channel');
+select is(public.admin_record_invitation(:'operator', 'sent', 'fax'), 'invalid_channel', 'Only SMS and email are channels');
 reset role;
 
 -- 7. Safe deletion keeps history

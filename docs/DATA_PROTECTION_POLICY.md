@@ -1,6 +1,6 @@
 # AquaSentinel data protection policy (internal)
 
-**Version 2.4 · 18 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
+**Version 2.5 · 18 December 2026 · Owner: AquaSentinel (contact info@aquasentinel.com)**
 
 This is the internal rulebook behind the public trust & legal centre (`/legal`): Privacy Notice (`/privacy`),
 Terms of Use (`/terms`), Cookies (`/cookies`) and Security (`/security`), all in English and Kiswahili, with texts in
@@ -147,3 +147,4 @@ script requires updating this policy and the notice first, and a consent mechani
 - [ ] Security and privacy review signed off; exposed credentials rotated.
 - [ ] info@aquasentinel.com mailbox live and monitored.
 - [x] Email sender (Gmail SMTP) and SMS sender for sign-in codes chosen and added to the Privacy Notice as processors (15 Dec 2026); SMS sender changed from Twilio to Africa's Talking (16 Dec 2026, Privacy v1.6); Africa's Talking also sends SMS alerts (16 Dec 2026, Privacy v1.7) and invitation SMS when an administrator adds or invites a user (16 Dec 2026, Privacy v1.9).
+- [x] Invitations go by SMS and, when the account has an email, also by Supabase Auth's sign-in email (Gmail SMTP); each channel's outcome is audited separately (`invitation_sent` / `invitation_failed` with `channel`), never the address or number (18 Dec 2026, Privacy v2.5).

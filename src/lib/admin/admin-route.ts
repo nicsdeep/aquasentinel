@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { getAfricasTalkingConfig, getPublicSupabaseConfig } from "@/lib/env";
 import { isSandbox, sendSms } from "@/lib/sms/africas-talking";
@@ -106,23 +106,39 @@ export function invitationMessage(origin: string) {
 }
 
 /**
- * Sends the invitation SMS through Africa's Talking (sandbox simulator while the username is "sandbox") and records
- * the outcome in the audit log. "sent" means Africa's Talking accepted it, never that the phone received it.
+ * Sends the invitation on every channel the account has and reports each one: the SMS through Africa's Talking
+ * (sandbox simulator while the username is "sandbox") and, when the account has an email, Supabase Auth's own sign-in
+ * email (the Gmail SMTP set up for sign-in codes; no new provider). Each outcome is audited with its channel.
+ * "sent" means the provider accepted it, never that the person received it.
  */
-export async function sendInvitation(caller: SupabaseClient, userId: string, phone: string, origin: string) {
+export async function sendInvitation(caller: SupabaseClient, userId: string, phone: string, email: string | null, origin: string) {
+  const [sms, mail] = await Promise.all([sendSmsInvitation(phone, origin), email ? sendEmailInvitation(email) : null]);
+  await recordInvitation(caller, userId, "sms", sms.sent ? "sent" : sms.reason === "sms_not_configured" ? "not_configured" : `${sms.reason}: ${sms.provider}`);
+  if (mail) await recordInvitation(caller, userId, "email", mail);
+  return { ...sms, ...(mail ? { email: mail } : {}) };
+}
+
+async function recordInvitation(caller: SupabaseClient, userId: string, channel: "sms" | "email", outcome: string) {
+  const res = await caller.rpc("admin_record_invitation", { p_user: userId, p_outcome: outcome, p_channel: channel });
+  if (res.error) console.error("invitation: audit failed", channel, res.error.code);
+}
+
+async function sendSmsInvitation(phone: string, origin: string) {
   const at = getAfricasTalkingConfig();
-  if (!at) {
-    await caller.rpc("admin_record_invitation", { p_user: userId, p_outcome: "not_configured" });
-    return { sent: false as const, reason: "sms_not_configured" };
-  }
+  if (!at) return { sent: false as const, reason: "sms_not_configured" };
   const sent = await sendSms(at, phone, invitationMessage(origin));
-  if (sent.ok) {
-    await caller.rpc("admin_record_invitation", { p_user: userId, p_outcome: "sent" });
-    return { sent: true as const, sandbox: isSandbox(at) };
-  }
-  const reason = sent.status === "NotApproved" ? "sms_live_not_approved" : "sms_failed";
+  if (sent.ok) return { sent: true as const, sandbox: isSandbox(at) };
   // The provider's own answer is kept for troubleshooting (audit log + server log); the number is never logged.
   console.error("invitation: SMS not accepted", sent.status);
-  await caller.rpc("admin_record_invitation", { p_user: userId, p_outcome: `${reason}: ${sent.status}` });
-  return { sent: false as const, reason, provider: sent.status };
+  return { sent: false as const, reason: sent.status === "NotApproved" ? "sms_live_not_approved" : "sms_failed", provider: sent.status };
+}
+
+/** Supabase Auth emails a sign-in code to an existing account (never creates one). The address is never logged. */
+async function sendEmailInvitation(email: string): Promise<"sent" | "failed"> {
+  const config = getPublicSupabaseConfig();
+  if (!config) return "failed";
+  const auth = createClient(config.url, config.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await auth.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  if (error) console.error("invitation: email not sent", error.status, error.code);
+  return error ? "failed" : "sent";
 }

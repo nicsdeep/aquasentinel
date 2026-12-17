@@ -12,7 +12,7 @@ import { ConfirmIdentity } from "@/components/auth/confirm-identity";
 import { UserDrawer, type DrawerResult } from "./user-drawer";
 import { ROLE_LABEL, useSession, type Role } from "@/lib/auth/session";
 import {
-  actionsFor, addedMessage, callUsersApi, countByStatus, initials, invitationMessage, messageFor, queryUsers, roleText, USER_STATUS, userStatus,
+  actionsFor, addedMessage, callUsersApi, countByStatus, initials, invitationMessage, invitationWent, messageFor, queryUsers, roleText, USER_STATUS, userStatus,
   type SortKey, type StatusFilter, type UserAction, type UserQuery, type UserRow,
 } from "@/lib/admin/users";
 import { formatAge, secondsSince } from "@/lib/format";
@@ -234,7 +234,7 @@ export function UsersConsole({ siteId, siteName }: { siteId: string; siteName: s
       if (myId && drawer.editing?.user_id === myId) void session.refresh();
       return notify("success", r.unchanged ? "Nothing to change." : `Saved. ${r.name}'s details are updated.`);
     }
-    notify(!r.invitation || r.invitation.sent ? "success" : "error", addedMessage(r.name, r.invitation));
+    notify(!r.invitation || invitationWent(r.invitation) ? "success" : "error", addedMessage(r.name, r.invitation));
   }
 
   const confirmCopy = confirm && {

@@ -22,7 +22,7 @@ export type DrawerResult = { kind: "added"; name: string; invitation?: Invitatio
 
 /**
  * One compact drawer for adding and editing a user (owner's mockup, 16 Dec 2026). Mobile number required (the main
- * identifier for community users), email optional. Adding can send the invitation SMS in the same step.
+ * identifier for community users), email optional. Adding can send the invitation (SMS, and email when given) in the same step.
  * The full number is read only here, from `admin_get_user` (platform administrator); the list shows it masked.
  */
 export function UserDrawer({
@@ -194,7 +194,7 @@ export function UserDrawer({
           <div className="flex items-start justify-between gap-4 rounded-xl border border-line bg-surface p-3">
             <div>
               <p id="invite-label" className="text-sm font-semibold text-ink">Send invitation now</p>
-              <p id="invite-help" className="mt-0.5 text-xs text-ink-muted">An SMS with the sign-in link goes to their phone. They sign in with a code sent to the same number.</p>
+              <p id="invite-help" className="mt-0.5 text-xs text-ink-muted">An SMS with the sign-in link goes to their phone, and a sign-in email too if you gave one. You will see which went through.</p>
             </div>
             <button
               type="button"

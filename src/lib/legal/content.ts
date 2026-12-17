@@ -29,7 +29,7 @@ export interface LegalDoc {
 }
 
 export const CONTACT = "info@aquasentinel.com";
-export const VERSION = "2.4";
+export const VERSION = "2.5";
 export const UPDATED: Record<Lang, string> = { en: "18 December 2026", sw: "18 Desemba 2026" };
 
 export const UI: Record<Lang, Record<string, string>> = {
@@ -150,7 +150,7 @@ const PRIVACY_EN: LegalDoc = {
           list: [
             "Members of your own water system's team, according to their role. The database blocks everyone else.",
             "The AquaSentinel platform administrator, who manages team access: they can see each team member's name, email address, role and last sign-in, and change roles. Otherwise only when needed to support or secure the service.",
-            "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes, invitations when an administrator adds you and, when SMS alerts are enabled for a site, water alerts by SMS, through the mobile networks) and Google (sends sign-in codes by email from our Gmail account). If you turn on phone notifications, the alert title and text pass through your browser maker's push service (for example Google, Mozilla or Apple) to reach your device. Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
+            "Providers that run parts of the service for us under contract: Supabase (database and sign-in), Vercel (website hosting), Africa's Talking (a Kenyan company; sends sign-in codes, invitations when an administrator adds you and, when SMS alerts are enabled for a site, water alerts by SMS, through the mobile networks) and Google (sends sign-in codes by email from our Gmail account, including the sign-in email that goes with your invitation if your administrator added your email). If you turn on phone notifications, the alert title and text pass through your browser maker's push service (for example Google, Mozilla or Apple) to reach your device. Sign-in codes are created and checked by Supabase; they expire after 5 minutes and are never stored by AquaSentinel.",
             "Microsoft (PowerPoint viewer), only if you choose to open the demo presentation on our Demo PPT page.",
             "OpenStreetMap and Esri (map and satellite images), only for signed-in administrators who open a dashboard map. Your browser asks them for map images of the area shown, so they see your IP address and browser details, as with any website. No personal data from AquaSentinel is sent to them, and they set no cookies.",
             "Authorities, only when the law requires it.",
@@ -319,7 +319,7 @@ const PRIVACY_SW: LegalDoc = {
           list: [
             "Wanatimu wa mfumo wako wa maji, kulingana na wadhifa wao. Hifadhidata huzuia wengine wote.",
             "Msimamizi mkuu wa jukwaa la AquaSentinel, anayesimamia ufikiaji wa timu: anaweza kuona jina, barua pepe, wadhifa na mara ya mwisho ya kuingia ya kila mwanatimu, na kubadilisha wadhifa. Vinginevyo pale tu inapohitajika kusaidia au kulinda huduma.",
-            "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma kwa SMS misimbo ya kuingia, mialiko msimamizi anapokuongeza na, tahadhari za SMS zinapowashwa kwa eneo fulani, tahadhari za maji, kupitia mitandao ya simu) na Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail). Ukiwasha arifa za simu, kichwa na maandishi ya tahadhari hupita kwenye huduma ya push ya mtengenezaji wa kivinjari chako (kwa mfano Google, Mozilla au Apple) ili kufika kwenye kifaa chako. Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
+            "Watoa huduma wanaoendesha sehemu za huduma kwa niaba yetu kwa mkataba: Supabase (hifadhidata na kuingia), Vercel (kupangisha tovuti), Africa's Talking (kampuni ya Kenya; hutuma kwa SMS misimbo ya kuingia, mialiko msimamizi anapokuongeza na, tahadhari za SMS zinapowashwa kwa eneo fulani, tahadhari za maji, kupitia mitandao ya simu) na Google (hutuma misimbo ya kuingia kwa barua pepe kutoka akaunti yetu ya Gmail, pamoja na barua pepe ya kuingia inayoambatana na mwaliko wako ikiwa msimamizi aliongeza barua pepe yako). Ukiwasha arifa za simu, kichwa na maandishi ya tahadhari hupita kwenye huduma ya push ya mtengenezaji wa kivinjari chako (kwa mfano Google, Mozilla au Apple) ili kufika kwenye kifaa chako. Misimbo ya kuingia huundwa na kukaguliwa na Supabase; muda wake huisha baada ya dakika 5 na AquaSentinel haiihifadhi kamwe.",
             "Microsoft (kitazamaji cha PowerPoint), pale tu unapochagua kufungua wasilisho la maonyesho kwenye ukurasa wetu wa Demo PPT.",
             "OpenStreetMap na Esri (picha za ramani na za setilaiti), kwa wasimamizi walioingia tu wanapofungua ramani ya dashibodi. Kivinjari chako huwaomba picha za ramani za eneo linaloonyeshwa, kwa hiyo wanaona anwani yako ya IP na maelezo ya kivinjari, kama ilivyo kwa tovuti yoyote. Hakuna data binafsi kutoka AquaSentinel inayotumwa kwao, na hawaweki vidakuzi.",
             "Mamlaka za serikali, pale tu sheria inapolazimu.",
