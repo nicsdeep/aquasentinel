@@ -244,11 +244,26 @@ export function activityLabel(action: string): string {
     invitation_sent: "Invitation sent",
     invitation_failed: "Invitation failed",
     readings_rejected: "Readings rejected",
+    asset_added: "Asset added",
+    asset_updated: "Asset updated",
+    maintenance_planned: "Maintenance planned",
+    maintenance_updated: "Maintenance updated",
+    maintenance_started: "Maintenance started",
+    maintenance_completed: "Maintenance completed",
+    maintenance_cancelled: "Maintenance cancelled",
+    customer_added: "Customer added",
+    customer_updated: "Customer updated",
+    meter_read: "Meter reading recorded",
+    tariff_set: "Tariff changed",
+    bills_generated: "Bills issued",
+    payment_requested: "Payment requested",
+    payment_confirmed: "Payment confirmed",
+    alert_rule_updated: "Alert threshold changed",
   };
   return map[action] ?? action.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
-/** Where an activity row leads (a real screen, or the module's Coming soon page). */
+/** Where an activity row leads (the screen of the record it is about). */
 export function activityHref(row: ActivityRow): string {
   if (row.entity === "incident") return row.entity_id ? `/alerts/${row.entity_id}` : "/alerts";
   if (row.entity === "organisation") return "/organisations";
@@ -256,5 +271,11 @@ export function activityHref(row: ActivityRow): string {
   if (row.entity === "community_contacts") return "/communications/announcements";
   if (row.entity === "notification_templates") return "/communications/templates";
   if (row.entity === "sms_messages") return "/communications/delivery";
+  if (row.entity === "asset") return "/infrastructure";
+  if (row.entity === "maintenance_task") return "/maintenance";
+  if (row.entity === "customer") return "/customers";
+  if (row.entity === "meter") return "/smart-meters";
+  if (row.entity === "bill" || row.entity === "payment" || row.entity === "billing" || row.entity === "tariff") return "/billing";
+  if (row.entity === "alert_rule") return "/settings";
   return "/security-audit";
 }

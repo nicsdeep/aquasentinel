@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { Customers } from "@/components/services/customers";
 import { ProviderOnly } from "@/components/services/provider-only";
-import { comingSoonMetadata } from "@/components/shell/coming-soon";
+import { moduleMetadata } from "@/lib/nav/metadata";
 
-export const metadata = comingSoonMetadata("customers");
+export const metadata = moduleMetadata("customers");
 // Rendered only after the browser session loads, so opt out of instant-navigation checks.
 export const instant = false;
 

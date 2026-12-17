@@ -1,7 +1,7 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { config } from "@/proxy";
-import { ALL_MODULES, NAV_GROUPS, SOON_MODULES, visibleModule } from "@/lib/nav/modules";
+import { ALL_MODULES, NAV_GROUPS, visibleModule } from "@/lib/nav/modules";
 
 describe("Administrator sidebar registry", () => {
   it("has the owner's groups in order, with Trust & legal under Settings", () => {
@@ -20,8 +20,8 @@ describe("Administrator sidebar registry", () => {
     for (const m of ALL_MODULES) expect(routes).toContain(m.slug);
     expect(readdirSync("src/app/(site)")).not.toEqual(expect.arrayContaining(slugs));
   });
-  it("gives every unfinished module an honest one-line description and keeps admin modules admin-only", () => {
-    for (const m of SOON_MODULES) expect(m.description.length).toBeGreaterThan(20);
+  it("has every module built (no Coming soon pages) and keeps admin modules admin-only", () => {
+    for (const m of ALL_MODULES) expect(readFileSync(`src/app/(app)/${m.slug}/page.tsx`, "utf8")).not.toMatch(/coming.?soon/i);
     expect(ALL_MODULES.filter((m) => m.adminOnly).map((m) => m.slug)).toEqual(["users", "organisations", "security-audit"]);
   });
   it("requires a session for every module (the server proxy covers each route)", () => {

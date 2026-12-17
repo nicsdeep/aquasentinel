@@ -1,7 +1,11 @@
 "use client";
 
-import { Droplets, MessageSquareText, ReceiptText, Smartphone } from "lucide-react";
+import { Droplets, Gauge, MessageSquareText, ReceiptText, Smartphone } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { communityMessage } from "@/lib/auth/workspace-preview";
+import { BILL_STATUS, kes, m3, METHOD, month, USAGE_STATUS, type BillStatus, type PaymentMethod, type UsageStatus } from "@/lib/billing/format";
+import { must, useLive } from "@/lib/comms/use-live";
+import { getSupabase } from "@/lib/supabase/client";
 import type { SiteData } from "@/lib/data/site-data";
 import { formatAge, secondsSince } from "@/lib/format";
 import { statusPhrase } from "@/lib/greeting";
@@ -10,8 +14,8 @@ import { cn } from "@/lib/cn";
 
 /**
  * Previews for the two workspaces that have no signed-in role yet (Switch Workspace, platform administrator only).
- * They show only the simulated demonstration site's status, which the administrator can already read. No customer
- * records exist, so none are shown or invented.
+ * They show the demonstration site's status and, for the customer, one demonstration customer's meter, bill and
+ * payments: records the administrator can already read. Read-only; nothing is invented.
  */
 
 function StatusCard({ data, now }: { data: SiteData; now: number }) {
@@ -46,11 +50,87 @@ export function CustomerPreview({ data, now }: { data: SiteData; now: number }) 
         </h2>
         <p className="mt-2 text-[15px] text-ink">{msg.en}</p>
       </section>
-      <section className="rounded-3xl border border-dashed border-line bg-surface-muted p-5 md:p-6">
+      <CustomerAccount siteId={data.site.site_id} />
+    </div>
+  );
+}
+
+interface Account {
+  meter: { serial: string; customer: string; account_no: string; zone: string; today_m3: number; avg_daily_m3: number; usage_status: UsageStatus } | null;
+  bill: { number: string; period_start: string; usage_m3: number; amount_kes: number; paid_kes: number; status: BillStatus; due_on: string } | null;
+  payments: { amount_kes: number; method: PaymentMethod; receipt_no: string | null; confirmed_at: string | null }[];
+}
+
+/**
+ * What a registered customer sees about their own account, shown with one demonstration customer of the simulated
+ * site (records the administrator can already read). Read-only, like every preview.
+ */
+function CustomerAccount({ siteId }: { siteId: string }) {
+  const { data } = useLive<Account>(siteId, ["meter_readings", "bills", "payments"], async () => {
+    const db = getSupabase()!;
+    // Only demonstration customers are ever shown in a preview, never a real person's account.
+    const site = must(await db.from("sites").select("is_simulated").eq("id", siteId).maybeSingle()) as { is_simulated: boolean } | null;
+    if (!site?.is_simulated) return { meter: null, bill: null, payments: [] };
+    const meter = must(await db.from("meter_status").select("serial, customer, account_no, zone, today_m3, avg_daily_m3, usage_status, customer_id")
+      .eq("site_id", siteId).not("customer_id", "is", null).order("account_no").limit(1).maybeSingle()) as (Account["meter"] & { customer_id: string }) | null;
+    if (!meter) return { meter: null, bill: null, payments: [] };
+    const [bill, payments] = await Promise.all([
+      db.from("bills").select("number, period_start, usage_m3, amount_kes, paid_kes, status, due_on").eq("customer_id", meter.customer_id)
+        .order("period_start", { ascending: false }).limit(1).maybeSingle(),
+      db.from("payments").select("amount_kes, method, receipt_no, confirmed_at").eq("customer_id", meter.customer_id).eq("status", "confirmed")
+        .order("confirmed_at", { ascending: false }).limit(3),
+    ]);
+    return { meter, bill: must(bill) as Account["bill"], payments: must(payments) as Account["payments"] };
+  }, siteId);
+  if (!data) return null;
+  if (!data.meter) return (
+    <section className="rounded-3xl border border-dashed border-line bg-surface-muted p-5 md:p-6">
+      <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+        <ReceiptText className="size-5 text-ink-subtle" aria-hidden /> Meter readings and bills
+      </h2>
+      <p className="mt-2 text-sm text-ink-muted">A customer&apos;s own meter, bills and receipts appear here.</p>
+    </section>
+  );
+  const { meter, bill, payments } = data;
+  const usage = USAGE_STATUS[meter.usage_status];
+  const balance = bill ? Number(bill.amount_kes) - Number(bill.paid_kes) : 0;
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-card md:p-6">
         <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-          <ReceiptText className="size-5 text-ink-subtle" aria-hidden /> Meter readings and bills
+          <Gauge className="size-5 text-ink-subtle" aria-hidden /> Your meter
         </h2>
-        <p className="mt-2 text-sm text-ink-muted">These appear here once smart metering and billing are connected. No customer accounts exist yet.</p>
+        <p className="mt-1 text-sm text-ink-muted">{meter.customer} · {meter.account_no} · {meter.serial} · {meter.zone}</p>
+        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+          <div><dt className="text-ink-muted">Used today</dt><dd className="text-lg font-semibold tabular-nums text-ink">{m3(meter.today_m3)}</dd></div>
+          <div><dt className="text-ink-muted">Daily average (7 days)</dt><dd className="text-lg font-semibold tabular-nums text-ink">{m3(meter.avg_daily_m3)}</dd></div>
+        </dl>
+        <p className="mt-3"><Badge tone={usage.tone}>{usage.label}</Badge></p>
+      </section>
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-card md:p-6">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+          <ReceiptText className="size-5 text-ink-subtle" aria-hidden /> Your bill
+        </h2>
+        {bill ? (
+          <>
+            <p className="mt-1 text-sm text-ink-muted">{bill.number} · {month(bill.period_start)} · {m3(bill.usage_m3)}</p>
+            <p className="mt-3 text-2xl font-semibold tabular-nums text-ink">{kes(bill.amount_kes)}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+              <Badge tone={BILL_STATUS[bill.status].tone}>{BILL_STATUS[bill.status].label}</Badge>
+              {balance > 0 ? `Balance ${kes(balance)} · due ${new Date(bill.due_on).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Nothing to pay"}
+            </p>
+          </>
+        ) : <p className="mt-2 text-sm text-ink-muted">No bill yet.</p>}
+        {payments.length > 0 && (
+          <ul className="mt-4 space-y-1 border-t border-line pt-3 text-sm">
+            {payments.map((pay) => (
+              <li key={pay.receipt_no ?? pay.confirmed_at} className="flex justify-between gap-3">
+                <span className="text-ink-muted">{METHOD[pay.method]} · {pay.receipt_no}</span>
+                <span className="tabular-nums text-ink">{kes(pay.amount_kes)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

@@ -32,7 +32,7 @@ interface Payment {
   status: PaymentStatus; receipt_no: string | null; requested_at: string; confirmed_at: string | null;
   customers: { full_name: string; account_no: string } | null; bills: { number: string; period_start: string } | null;
 }
-interface Tariff { site_id: string; price_per_m3: number; fixed_charge: number; effective_from: string }
+export interface Tariff { site_id: string; price_per_m3: number; fixed_charge: number; effective_from: string }
 interface Data { bills: Bill[]; payments: Payment[]; tariffs: Tariff[] }
 
 const ERRORS: Record<string, string> = {
@@ -410,7 +410,7 @@ function GenerateBills({ open, onClose, sites, defaultSite }: { open: boolean; o
   );
 }
 
-function TariffForm({ sites, tariffs, defaultSite, onDone }: { sites: ScopeSite[]; tariffs: Tariff[]; defaultSite: string; onDone: () => void }) {
+export function TariffForm({ sites, tariffs, defaultSite, onDone }: { sites: ScopeSite[]; tariffs: Tariff[]; defaultSite: string; onDone: () => void }) {
   const { notify } = useToast();
   const [site, setSite] = useState(defaultSite);
   const current = tariffs.find((t) => t.site_id === site);
