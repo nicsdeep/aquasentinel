@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Building2, Check, ChevronDown, Landmark, Layers, MapPin, Sprout, UsersRound, type LucideIcon } from "lucide-react";
 import { useViewAs } from "@/components/admin/workspace-switch";
-import { useWorkspacePreview } from "@/lib/auth/workspace-preview";
+import { useWorkspacePreview, type PreviewCustomer } from "@/lib/auth/workspace-preview";
 import type { OrgMembership } from "@/lib/auth/session";
 import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,8 @@ interface ScopeOrgRow extends OrgMembership {
   site_count: number;
 }
 interface FarmerRow {
-  id: string;
+  customer_id: string | null;
+  profile_id: string | null;
   name: string;
   site_name: string;
   has_account: boolean;
@@ -65,7 +66,7 @@ export function SiteMenu({
     if (!open || !viewAs) return;
     let live = true;
     const db = getSupabase()!;
-    void Promise.all([db.rpc("admin_scopes"), db.rpc("farmer_choices", { p_site: null })]).then(([o, f]) => {
+    void Promise.all([db.rpc("admin_scopes"), db.rpc("farmer_people", { p_site: null })]).then(([o, f]) => {
       if (!live) return;
       setOrgs(o.error ? [] : ((o.data ?? []) as ScopeOrgRow[]));
       setFarmers(f.error ? [] : ((f.data ?? []) as FarmerRow[]));
@@ -107,7 +108,7 @@ export function SiteMenu({
     if (preview === "customer" || (id === null && preview)) await pick("admin");
     onFocus(id);
   };
-  const view = async (w: "county" | "company" | "committee" | "customer", org: OrgMembership | null, customer: { id: string; name: string } | null = null) => {
+  const view = async (w: "county" | "company" | "committee" | "customer", org: OrgMembership | null, customer: PreviewCustomer | null = null) => {
     setOpen(false);
     await pick(w, org, customer);
   };
@@ -160,9 +161,10 @@ export function SiteMenu({
             <div>
               <p className="px-3 pb-1 pt-2 text-xs font-medium text-ink-muted">Farmers and customers</p>
               {farmers.map((f) => {
-                const selected = preview === "customer" && previewCustomer?.id === f.id;
+                const id = (f.customer_id ?? f.profile_id)!;
+                const selected = preview === "customer" && previewCustomer?.id === id;
                 return (
-                  <button key={f.id} role="menuitemradio" aria-checked={selected} onClick={() => void view("customer", null, { id: f.id, name: f.name })} className={row(selected)}>
+                  <button key={id} role="menuitemradio" aria-checked={selected} onClick={() => void view("customer", null, { id, name: f.name, member: !f.customer_id })} className={row(selected)}>
                     <Sprout className="size-4 text-accent" aria-hidden />
                     <span className="min-w-0 flex-1 truncate">{f.name}</span>
                     {selected ? <Check className="size-4 text-accent" aria-hidden /> : f.has_account && <span className="shrink-0 text-xs text-ink-muted">Has an account</span>}

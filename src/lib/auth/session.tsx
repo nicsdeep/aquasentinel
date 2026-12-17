@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
 
-export type Role = "operator" | "technician" | "committee" | "admin";
+export type Role = "operator" | "technician" | "committee" | "admin" | "farmer";
 
 export interface Membership {
   siteId: string;
@@ -170,4 +170,5 @@ export const ROLE_LABEL: Record<Role, string> = {
   technician: "Technician",
   committee: "Water committee",
   admin: "Administrator",
+  farmer: "Farmer",
 };

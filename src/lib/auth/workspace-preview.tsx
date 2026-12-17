@@ -73,8 +73,10 @@ export interface WorkspacePreviewState {
 }
 
 export interface PreviewCustomer {
+  /** A customer record's id, or (member) a Farmer-role person's profile id. */
   id: string;
   name: string;
+  member?: boolean;
 }
 
 export const WorkspacePreviewContext = createContext<WorkspacePreviewState>({ preview: null, previewOrg: null, previewCustomer: null, setPreview: () => {} });

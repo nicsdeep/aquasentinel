@@ -19,7 +19,7 @@ import { cn } from "@/lib/cn";
 import { LegalChrome } from "@/components/legal/legal-chrome";
 import { isLegalPath } from "@/lib/legal/content";
 import { EnvironmentDialog } from "./environment-dialog";
-import { isActive, NAV_GROUPS, visibleModule } from "@/lib/nav/modules";
+import { FARMER_NAV, isActive, NAV_GROUPS, visibleModule } from "@/lib/nav/modules";
 import { ShellContext, type ShellActions } from "./shell-context";
 import { useToast } from "@/components/ui/toast";
 
@@ -42,6 +42,26 @@ function SidebarNav({ category, role, customer = false, collapsed = false, dense
       collapsed ? "justify-center px-0" : "px-3",
       active ? "bg-info-soft font-semibold text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink",
     );
+  if (!category && (role === "farmer" || (customer && !role))) {
+    return (
+      <nav className="flex flex-col pt-2" aria-label="Main">
+        <ul className="flex flex-col gap-0.5">
+          {FARMER_NAV.map((f, i) => {
+            const active = i === 0 && pathname === "/dashboard";
+            return (
+              <li key={f.href}>
+                <Link href={f.href} onClick={onNavigate} aria-current={active ? "page" : undefined} title={collapsed ? f.label : undefined}
+                  aria-label={collapsed ? f.label : undefined} className={item(active)}>
+                  <f.icon className={cn("size-[18px] shrink-0", active ? "text-accent" : "text-ink-subtle")} aria-hidden />
+                  {!collapsed && <span className="flex-1">{f.label}</span>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    );
+  }
   return (
     <nav className="flex flex-col" aria-label="Main">
       {NAV_GROUPS.map((group) => {

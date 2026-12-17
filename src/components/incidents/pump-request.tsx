@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Power, PowerOff } from "lucide-react";
 import { ConfirmIdentity } from "@/components/auth/confirm-identity";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ const field = "mt-1 block w-full rounded-xl border border-line bg-surface px-3 p
  * the pump can be stopped from wherever the person is working on that system. AquaSentinel never switches the pump
  * itself: the request counts only when the controller confirms it.
  */
-export function PumpRequest({ siteId, incidentId, pumpOn, waiting, blocked, onDone }: {
+export function PumpRequest({ siteId, incidentId, pumpOn, waiting, blocked, onDone, fixedAction, trigger }: {
   siteId: string;
   incidentId: string | null;
   pumpOn: boolean | null;
@@ -29,14 +29,23 @@ export function PumpRequest({ siteId, incidentId, pumpOn, waiting, blocked, onDo
   /** Why a restart is refused here (e.g. an unrepaired leak), or null. */
   blocked: string | null;
   onDone: () => void;
+  /** Always this action (Quick actions show Stop and Start side by side); otherwise it follows the pump's state. */
+  fixedAction?: "stop_pump" | "start_pump";
+  /** A custom trigger (e.g. a Quick actions row) instead of the secondary button. */
+  trigger?: (t: { open: () => void; disabled: boolean; why: string | undefined; label: string }) => ReactNode;
 }) {
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [reauth, setReauth] = useState(false);
-  const action = pumpOn === false ? "start_pump" : "stop_pump";
+  const action = fixedAction ?? (pumpOn === false ? "start_pump" : "stop_pump");
   const refused = action === "start_pump" ? blocked : null;
+  const already = fixedAction && pumpOn != null && (fixedAction === "stop_pump" ? !pumpOn : pumpOn)
+    ? (fixedAction === "stop_pump" ? "The pump is already stopped." : "The pump is already running.") : null;
+  const disabled = waiting || !!refused || pumpOn == null || !!already;
+  const why = waiting ? "A request is waiting for the local controller." : refused ?? already ?? (pumpOn == null ? "No pump reading yet." : undefined);
+  const label = waiting ? "Waiting for the controller" : action === "stop_pump" ? "Stop pump" : "Start pump";
 
   async function send() {
     setBusy(true);
@@ -55,11 +64,12 @@ export function PumpRequest({ siteId, incidentId, pumpOn, waiting, blocked, onDo
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)} disabled={waiting || !!refused || pumpOn == null}
-        title={waiting ? "A request is waiting for the local controller." : refused ?? undefined}>
-        {action === "stop_pump" ? <PowerOff className="size-4" aria-hidden /> : <Power className="size-4" aria-hidden />}
-        {waiting ? "Waiting for the controller" : action === "stop_pump" ? "Stop pump" : "Start pump"}
-      </Button>
+      {trigger ? trigger({ open: () => setOpen(true), disabled, why, label }) : (
+        <Button variant="secondary" onClick={() => setOpen(true)} disabled={disabled} title={why}>
+          {action === "stop_pump" ? <PowerOff className="size-4" aria-hidden /> : <Power className="size-4" aria-hidden />}
+          {label}
+        </Button>
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} title={action === "stop_pump" ? "Request pump stop" : "Request pump start"}
         description="AquaSentinel asks the local pump controller; it never switches the pump itself. The request counts only when the controller confirms it.">
         <label className="block text-sm font-medium">

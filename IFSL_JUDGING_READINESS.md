@@ -127,7 +127,7 @@ On real sites automatic control is off until real actuation is approved, install
   - The parts are planned for the Gate C monitoring unit (photos under the simulation): ESP32, ultrasonic level
     sensor, float switch, smart water meter, relay, ADS1115, GSM modem and LoRa.
 - SMS through Africa's Talking (sign-in codes, alerts, invitations). Delivery is confirmed by the provider's report.
-- **Tests** (local run, 18 Dec): 187 unit tests; 362 database assertions in 22 pgTAP files; smoke tests; end-to-end
+- **Tests** (local run, 18 Dec): 190 unit tests; 382 database assertions in 23 pgTAP files; smoke tests; end-to-end
   browser runs of every workflow (below). CI runs lint, types, tests, build, smoke, migration replay and RLS checks on
   every pull request.
 

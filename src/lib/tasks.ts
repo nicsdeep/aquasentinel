@@ -57,7 +57,7 @@ export function deriveTasks(input: TaskInput): Task[] {
       }
       continue;
     }
-    if (i.status === "open" && (manager || role === "admin")) {
+    if (i.status === "open" && manager) {
       tasks.push({ id: `ack-${i.id}`, title: `Acknowledge: ${i.title}`, detail: `${i.reference} · let the team know someone is on it`, tone, target: href(i) });
     } else if (i.status === "acknowledged" && manager) {
       tasks.push({ id: `assign-${i.id}`, title: `Assign a technician: ${i.title}`, detail: `${i.reference} · acknowledged, nobody assigned`, tone, target: href(i) });
