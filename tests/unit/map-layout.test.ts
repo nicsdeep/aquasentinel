@@ -32,6 +32,21 @@ describe("infrastructure map layout", () => {
     expect(infrastructureLayers(assets, [leak("open")]).areas[0].radiusM).toBeGreaterThan(0);
   });
 
+  it("circles the pump of an active pump fault (recorded on the water system) and links it to the incident", () => {
+    const fault: MapIncident = { id: "f", reference: "AS-0022", site_id: "s", asset_id: null, status: "open", severity: "needs_attention", title: "Pump running but no water flowing", condition: "pump_on_no_flow" };
+    const l = infrastructureLayers(assets, [fault]);
+    const pump = l.markers.find((m) => m.id === "pump")!;
+    expect(pump.tone).toBe("crit");
+    expect(pump.href).toBe("/alerts/AS-0022");
+    expect(l.areas).toHaveLength(1);
+    expect([l.areas[0].lat, l.areas[0].lng]).toEqual([-1.7705, 37.817]);
+    expect(l.areas[0].label).toContain("Pump P-01");
+    expect(l.lines.every((x) => x.tone === "ok")).toBe(true);
+    for (const s of ["recovered", "closed"]) expect(infrastructureLayers(assets, [{ ...fault, status: s }]).areas).toHaveLength(0);
+    // Another water system's pump fault never circles this pump.
+    expect(infrastructureLayers(assets, [{ ...fault, site_id: "other" }]).areas).toHaveLength(0);
+  });
+
   it("returns to normal once restoration is verified or the incident is closed", () => {
     for (const s of ["recovered", "closed"]) {
       const l = infrastructureLayers(assets, [leak(s)]);

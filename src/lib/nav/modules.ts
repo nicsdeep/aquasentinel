@@ -105,8 +105,10 @@ export function moduleBySlug(slug: string) {
  * modules for their category; everyone else follows their site role. Pure and unit-tested; the database still enforces
  * access on every read and write.
  */
-export function visibleModule(m: AppModule, who: { category: AdminCategory | null; role?: Role | null }) {
+export function visibleModule(m: AppModule, who: { category: AdminCategory | null; role?: Role | null; customer?: boolean }) {
   if (who.category === "super") return true;
+  // A farmer's or household's own account (no administrator category, no site role): their dashboard only.
+  if (who.customer && !who.category && !who.role) return m.slug === "dashboard";
   if (m.adminOnly) return false;
   const byRole = !m.roles || (!!who.role && m.roles.includes(who.role));
   // An organisation administrator who is also a member of a water system keeps that role's modules.

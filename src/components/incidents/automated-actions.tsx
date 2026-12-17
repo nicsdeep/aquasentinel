@@ -1,24 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Circle, CircleCheck, CircleX, Clock, Info, Power, PowerOff } from "lucide-react";
-import { ConfirmIdentity } from "@/components/auth/confirm-identity";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/toast";
+import { Circle, CircleCheck, CircleX, Clock, Info } from "lucide-react";
 import { formatSiteTime } from "@/lib/format";
-import { resultMessage, type IncidentPageData } from "@/lib/incidents";
-import { getSupabase } from "@/lib/supabase/client";
-
-const field = "mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base";
+import type { IncidentPageData } from "@/lib/incidents";
 
 /**
  * What AquaSentinel did on its own and what it asked the local controller to do. A pump counts as stopped or started
  * only when the controller confirms it; on a demonstration site that controller is simulated and says so.
  */
-export function AutomatedActions({ d, canControl, pumpOn, onDone }: {
-  d: IncidentPageData; canControl: boolean; pumpOn: boolean | null; onDone: () => void;
-}) {
+export function AutomatedActions({ d }: { d: IncidentPageData }) {
   const tz = d.site.timezone;
   const t = (iso: string | null | undefined) => (iso ? formatSiteTime(iso, tz) : "");
   const notified = d.notifications?.first_at ?? d.timeline.find((e) => e.action === "notified")?.at ?? null;
@@ -28,7 +18,7 @@ export function AutomatedActions({ d, canControl, pumpOn, onDone }: {
   ];
   for (const c of d.controls) {
     const what = c.action === "stop_pump" ? "Pump stop" : "Pump start";
-    const by = c.origin === "protective" ? "requested automatically" : `requested${c.requested_by ? ` by ${c.requested_by}` : ""}${c.channel === "sms" ? " by SMS" : ""}`;
+    const by = c.origin === "protective" ? "requested automatically" : c.origin === "automatic" ? "requested automatically (tank level)" : `requested${c.requested_by ? ` by ${c.requested_by}` : ""}${c.channel === "sms" ? " by SMS" : ""}`;
     rows.push({ done: true, text: `${what} ${by}`, at: c.requested_at });
     rows.push(c.status === "confirmed"
       ? { done: true, text: c.action === "stop_pump" ? "Pump stopped: controller confirmed" : "Pump started: controller confirmed", at: c.confirmed_at,
@@ -57,62 +47,6 @@ export function AutomatedActions({ d, canControl, pumpOn, onDone }: {
           </li>
         ))}
       </ul>
-      {canControl && d.incident.status !== "closed" && <PumpRequest d={d} pumpOn={pumpOn} onDone={onDone} />}
-    </div>
-  );
-}
-
-/** Ask the local controller to stop or start the pump (operator, technician or site administrator; recent code). */
-function PumpRequest({ d, pumpOn, onDone }: { d: IncidentPageData; pumpOn: boolean | null; onDone: () => void }) {
-  const { notify } = useToast();
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [reauth, setReauth] = useState(false);
-  const action = pumpOn === false ? "start_pump" : "stop_pump";
-  const waiting = d.controls.some((c) => c.status === "awaiting_controller");
-  const leakUnrepaired = d.rule.condition === "flow_imbalance" && !d.incident.action_taken && d.incident.status !== "recovered";
-  const blocked = action === "start_pump" && leakUnrepaired;
-
-  async function send() {
-    setBusy(true);
-    const { data, error } = await getSupabase()!.rpc("control_request", {
-      p_site: d.site.id, p_incident: d.incident.id, p_action: action, p_reason: reason,
-    });
-    setBusy(false);
-    if (error) return notify("error", "Could not reach the server. Check your connection and try again.");
-    if (data === "reauth_required") return setReauth(true);
-    if (data !== "ok") return notify("error", resultMessage(String(data)));
-    notify("success", "Request sent. The pump changes only when the local controller confirms.");
-    setOpen(false);
-    setReason("");
-    onDone();
-  }
-
-  return (
-    <div className="border-t border-line pt-3">
-      <Button variant="secondary" onClick={() => setOpen(true)} disabled={waiting || blocked || pumpOn == null}>
-        {action === "stop_pump" ? <PowerOff className="size-4" aria-hidden /> : <Power className="size-4" aria-hidden />}
-        {action === "stop_pump" ? "Request pump stop" : "Request pump start"}
-      </Button>
-      {(waiting || blocked) && (
-        <p className="mt-1.5 text-xs text-ink-subtle">
-          {waiting ? "A request is waiting for the local controller." : "Record the repair before asking to restart the pump."}
-        </p>
-      )}
-      <Dialog open={open} onClose={() => setOpen(false)} title={action === "stop_pump" ? "Request pump stop" : "Request pump start"}
-        description="AquaSentinel asks the local pump controller; it never switches the pump itself. The request counts only when the controller confirms it.">
-        <label className="block text-sm font-medium">
-          Reason
-          <textarea required rows={2} className={field} value={reason} onChange={(e) => setReason(e.target.value)}
-            placeholder={action === "stop_pump" ? "e.g. Water seen leaking at the river crossing" : "e.g. Pipe joint replaced and checked"} />
-        </label>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="primary" loading={busy} onClick={() => void send()}>Send request</Button>
-        </div>
-      </Dialog>
-      <ConfirmIdentity open={reauth} onClose={() => setReauth(false)} onConfirmed={() => { setReauth(false); void send(); }} />
     </div>
   );
 }

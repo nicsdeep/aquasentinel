@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { useSession, type Role } from "@/lib/auth/session";
 import { previewRole, useWorkspacePreview } from "@/lib/auth/workspace-preview";
 import { useAdminScope } from "@/lib/auth/admin-scope";
-import { CommunityPreview, CustomerPreview } from "./workspace-previews";
+import { CommunityPreview } from "./workspace-previews";
 import { useSiteData, type SiteData } from "@/lib/data/site-data";
 import type { IncidentSummary, Metric, Outcome } from "@/lib/data/types";
 import { formatAge, secondsSince } from "@/lib/format";
@@ -69,7 +69,6 @@ export function OperatorHome() {
     );
   }
 
-  if (preview === "customer") return <CustomerPreview data={data} now={now} />;
   if (preview === "community") return <CommunityPreview data={data} />;
   // Switch Workspace preview: the chosen role's screen, read-only. The database still sees the real role.
   const actual = membership?.role ?? null;

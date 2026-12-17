@@ -99,6 +99,9 @@ first alert 1 minute and pump stopped 1.8 minutes after detection. These show th
 downtime, repairs completed, water lost and collections.
 **Remaining gaps:** no measured field impact. Do not quote demonstration figures as results.
 **Demonstration (1 min):** after the leak demo → Reports → Water conservation and response → Download report (CSV).
+**Farmer workflow (1 min):** scope menu → Farmers and customers → a farmer → environment menu → Simulate tank full →
+the pump stop is confirmed by the simulated controller and the farmer's screen and bell update → Download report (PDF).
+On real sites automatic control is off until real actuation is approved, installed and safety-tested.
 
 ## 5. Relevance to the Problem (10)
 | Ngomano problem (IFSL 3.2) | AquaSentinel response | Where |
@@ -124,7 +127,7 @@ downtime, repairs completed, water lost and collections.
   - The parts are planned for the Gate C monitoring unit (photos under the simulation): ESP32, ultrasonic level
     sensor, float switch, smart water meter, relay, ADS1115, GSM modem and LoRa.
 - SMS through Africa's Talking (sign-in codes, alerts, invitations). Delivery is confirmed by the provider's report.
-- **Tests** (local run, 18 Dec): 180 unit tests; 345 database assertions in 21 pgTAP files; smoke tests; end-to-end
+- **Tests** (local run, 18 Dec): 187 unit tests; 362 database assertions in 22 pgTAP files; smoke tests; end-to-end
   browser runs of every workflow (below). CI runs lint, types, tests, build, smoke, migration replay and RLS checks on
   every pull request.
 
@@ -148,6 +151,7 @@ downtime, repairs completed, water lost and collections.
 | Every sidebar module opens a working screen; phones at 360 px have no overflow | Pass (nav, ops, billing, reports suites) |
 | Notifications: roles, Kiswahili community notices, honest delivery states, retry, provider delivery report, push, opt-out | 23 checks pass. 3 checks are out of date: they expect a technician to be alerted *before* assignment, which the owner's 17 Dec routing rule (technician told only when assigned) correctly prevents. |
 | Users: add, invite, suspend, inactive, reactivate, delete, live sign-out | Pass |
+| Farmer: tank full → automatic stop requested → simulated controller confirms → farmer sees it live (about 2 s) and gets the notice (app, SMS record, push) → Download report (PDF); farmer sees Dashboard only; scope menu opens county, company, committee and farmer views; pump fault circled on the map; Stop pump on the incident page and system dashboard | Pass (farmer suite, 18 checks; pgTAP 022) |
 | Sign in again in the same tab (email, then a number) | Pass, 0.06–0.27 s to the dashboard (#82) |
 | Reports: conservation and response figures, weekly trend, CSV | Pass, laptop and phone |
 

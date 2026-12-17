@@ -55,6 +55,14 @@ const KIND_WORD: Record<string, string> = { intake_pump: "Pump", storage_tank: "
 
 export const fmtCoord = (lat: number, lng: number) => `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
 
+/** Rules about the pump itself: an active one circles the pump on the map, like a leak's geofence. */
+const PUMP_CONDITIONS = new Set(["pump_on_no_flow", "pump_on_low_flow"]);
+
+/** Is this incident a live problem with a water system's pump (drawn as a red circle around the pump)? */
+export function isActivePumpFault(i: MapIncident) {
+  return ACTIVE.has(i.status) && !!i.condition && PUMP_CONDITIONS.has(i.condition);
+}
+
 /** Is this incident a live suspected leak on a pipeline (drawn red until restoration is verified)? */
 export function isActiveLeak(i: MapIncident) {
   return ACTIVE.has(i.status) && i.condition === "flow_imbalance";
@@ -135,9 +143,14 @@ export function infrastructureLayers(assets: GeoAsset[], incidents: MapIncident[
   for (const i of incidents) if (ACTIVE.has(i.status) && i.asset_id) openByAsset.set(i.asset_id, i);
   const sub = (lat: number, lng: number) => (opts.coords ? [fmtCoord(lat, lng)] : []);
 
+  const pumpFaults = incidents.filter(isActivePumpFault);
   for (const a of assets) {
     const label = a.details?.map_label ?? a.name;
-    const hit = openByAsset.get(a.id);
+    // A pump fault recorded on the water system (not on an asset) belongs to that system's pump.
+    const pumpFault = a.kind === "intake_pump"
+      ? pumpFaults.find((i) => i.asset_id === a.id || (!i.asset_id && i.site_id === a.site_id))
+      : undefined;
+    const hit = openByAsset.get(a.id) ?? pumpFault;
     if (a.details?.intake) {
       const it = a.details.intake;
       markers.push({ id: `${a.id}-intake`, lat: it.lat, lng: it.lng, label: it.name, icon: "source", tone: "info", kind: "infrastructure",
@@ -148,6 +161,11 @@ export function infrastructureLayers(assets: GeoAsset[], incidents: MapIncident[
         tone: hit ? (hit.severity === "needs_attention" ? "crit" : "warn") : "info",
         detail: [hit ? `${hit.reference}: ${hit.title}` : `${KIND_WORD[a.kind]} · no open alert`, ...sub(a.latitude, a.longitude)],
         href: hit ? `/alerts/${hit.reference}` : undefined });
+      if (pumpFault) {
+        areas.push(opts.fence === "polygon"
+          ? { id: `${pumpFault.id}-pump`, lat: a.latitude, lng: a.longitude, radiusM: 120, label: `${pumpFault.reference}: ${label} fault area`, tone: "crit", dashed: true, kind: "affected" }
+          : { id: `${pumpFault.id}-pump`, lat: a.latitude, lng: a.longitude, radiusM: 160, label: `${pumpFault.reference}: ${label} fault area`, tone: "crit", dashed: false, kind: "affected" });
+      }
     }
     if (a.kind === "pipeline" && a.route && a.route.length > 1) {
       const leak = leaks.find((l) => l.asset_id === a.id);

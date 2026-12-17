@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ChevronRight, Gauge, Pencil, Plus, ReceiptText, Search, UserRound } from "lucide-react";
+import { ChevronRight, Gauge, Pencil, Plus, ReceiptText, Search, Smartphone, UserRound } from "lucide-react";
 import { ConfirmIdentity } from "@/components/auth/confirm-identity";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
+import { useSession } from "@/lib/auth/session";
 import { must, useLive } from "@/lib/comms/use-live";
 import {
   BILL_STATUS, CUSTOMER_KINDS, METHOD, USAGE_STATUS, kes, m3, maskPhone, month,
@@ -21,7 +22,7 @@ import { useCanManage, useScopeSites, type ScopeSite } from "@/components/ops/us
 
 export interface Customer {
   id: string; site_id: string; account_no: string; full_name: string; phone_e164: string | null; kind: CustomerKind; zone: string;
-  status: "active" | "disconnected"; contact_id: string | null; created_at: string;
+  status: "active" | "disconnected"; contact_id: string | null; created_at: string; profile_id: string | null;
   meter: { serial: string; latest_m3: number | null; today_m3: number; usage_status: UsageStatus } | null;
   balance: number;
 }
@@ -45,7 +46,7 @@ export function useCustomers(ids: string[]) {
     const db = getSupabase()!;
     const sites = key.split(",");
     const [c, ms, b] = await Promise.all([
-      db.from("customers").select("id, site_id, account_no, full_name, phone_e164, kind, zone, status, contact_id, created_at").in("site_id", sites).order("account_no"),
+      db.from("customers").select("id, site_id, account_no, full_name, phone_e164, kind, zone, status, contact_id, created_at, profile_id").in("site_id", sites).order("account_no"),
       db.from("meter_status").select("customer_id, serial, latest_m3, today_m3, usage_status").in("site_id", sites),
       db.from("bills").select("customer_id, amount_kes, paid_kes").in("site_id", sites).neq("status", "paid"),
     ]);
@@ -271,8 +272,69 @@ function CustomerDetail({ customer: c, canEdit, onEdit }: { customer: Customer; 
           </ul>
         ))}
       </section>
+      <AppAccess customer={c} />
       {canEdit && <Button variant="secondary" onClick={onEdit}><Pencil className="size-4" aria-hidden />Edit customer</Button>}
     </div>
+  );
+}
+
+const ACCESS_ERRORS: Record<string, string> = {
+  invalid_email: "Enter a valid email address.",
+  phone_or_email_required: "Add the customer's mobile number (Edit) or enter an email address.",
+  already_linked: "This customer already has an account.",
+  already_registered: "That number or email already belongs to another account.",
+  account_is_staff: "That account works on a water system; customers need their own account.",
+  not_authorised: "Only the platform administrator can give app access.",
+};
+
+/**
+ * A farmer's or household's own sign-in (owner's request, 17 Dec 2026): they then see only their own water, meter,
+ * bills and payments, and are told about the water service in the app and by SMS. Platform administrator only;
+ * the server route creates the account, the database links it (recent code, audited).
+ */
+function AppAccess({ customer: c }: { customer: Customer }) {
+  const session = useSession();
+  const { notify } = useToast();
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reauth, setReauth] = useState(false);
+  const [linked, setLinked] = useState(!!c.profile_id);
+  const admin = session.status === "signed_in" && !!session.profile?.isPlatformAdmin;
+  if (!linked && !admin) return null;
+
+  async function give() {
+    setBusy(true);
+    const res = await fetch(`/api/admin/customers/${c.id}/access`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email.trim() || null }),
+    }).catch(() => null);
+    const body = (await res?.json().catch(() => null)) as { result?: string } | null;
+    setBusy(false);
+    if (body?.result === "reauth_required") return setReauth(true);
+    if (!res?.ok || body?.result !== "ok") return notify("error", ACCESS_ERRORS[body?.result ?? ""] ?? "Could not give app access. Try again.");
+    setLinked(true);
+    notify("success", `${c.full_name} can now sign in with a code sent to ${email.trim() ? "their email" : "their phone"}.`);
+  }
+
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-4">
+      <h3 className="flex items-center gap-2 font-semibold"><Smartphone className="size-4 text-accent" aria-hidden />App access</h3>
+      {linked ? (
+        <p className="mt-2 text-ink-muted">Has an account: signs in with a code and sees only their own water, meter, bills and payments.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-ink-muted">Let this customer sign in to see their own water, meter, bills and payments. Sign-in uses the mobile number on record{c.phone_e164 ? "" : " (none yet)"} or an email.</p>
+          <label className="mt-3 block text-sm font-medium">
+            Email (optional)
+            <input type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)}
+              className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base" />
+          </label>
+          <Button variant="secondary" className="mt-3" loading={busy} disabled={!c.phone_e164 && !email.trim()} onClick={() => void give()}>
+            <UserRound className="size-4" aria-hidden />Give app access
+          </Button>
+        </>
+      )}
+      <ConfirmIdentity open={reauth} onClose={() => setReauth(false)} onConfirmed={() => { setReauth(false); void give(); }} />
+    </section>
   );
 }
 

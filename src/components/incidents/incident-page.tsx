@@ -23,6 +23,7 @@ import { AutomatedActions } from "./automated-actions";
 import { AddEvidence, EvidencePanel } from "./evidence-panel";
 import { FlowChart } from "./flow-chart";
 import { IncidentActions, type Technician } from "./incident-actions";
+import { PumpRequest } from "./pump-request";
 import { SiteSchematic } from "./site-schematic";
 import { Timeline } from "./timeline";
 
@@ -177,7 +178,7 @@ export function IncidentPage({ reference }: { reference: string }) {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Panel title="Automated actions" icon={Zap}>
-          <AutomatedActions d={d} canControl={canControl} pumpOn={pumpOn} onDone={() => void reload()} />
+          <AutomatedActions d={d} />
         </Panel>
         <Panel title="Response team" icon={Users}>
           {personal ? <Team d={d} canMessage={canAct} /> : <p className="text-sm text-ink-muted">{i.assigned_at ? "A technician is assigned." : "No technician assigned yet."} Names are not shown in county oversight.</p>}
@@ -212,7 +213,15 @@ export function IncidentPage({ reference }: { reference: string }) {
           <div className={cn(panel, "flex flex-wrap items-center justify-end gap-3")}>
             <p className="mr-auto text-sm text-ink-muted">{closed ? `${i.reference} is closed; photos can still be added.` : `Next step for ${i.reference}`}</p>
             <IncidentActions incident={i} role={d.role!} userId={session.user.id} technicians={technicians} onDone={() => void reload()}
-              extra={<AddEvidence incidentId={i.id} siteId={d.site.id} disabled={readOnly} onDone={() => void reload()} />} />
+              extra={<>
+                {/* One journey: stop (or restart) the pump from the incident itself, so no water is wasted. */}
+                {canControl && !closed && (
+                  <PumpRequest siteId={d.site.id} incidentId={i.id} pumpOn={pumpOn} onDone={() => void reload()}
+                    waiting={d.controls.some((c) => c.status === "awaiting_controller")}
+                    blocked={leak && !i.action_taken && i.status !== "recovered" ? "Record the repair before asking to restart the pump." : null} />
+                )}
+                <AddEvidence incidentId={i.id} siteId={d.site.id} disabled={readOnly} onDone={() => void reload()} />
+              </>} />
           </div>
         ) : readOnly ? (
           <p className={cn(panel, "text-sm text-ink-muted")}>Preview: actions are off.</p>

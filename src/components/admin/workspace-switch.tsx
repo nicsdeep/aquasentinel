@@ -5,7 +5,7 @@ import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase/client";
 import type { OrgMembership } from "@/lib/auth/session";
-import { WORKSPACES, isOrgWorkspace, useWorkspacePreview, type Workspace } from "@/lib/auth/workspace-preview";
+import { WORKSPACES, isOrgWorkspace, useWorkspacePreview, type PreviewCustomer, type Workspace } from "@/lib/auth/workspace-preview";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 
@@ -18,10 +18,32 @@ interface ScopeRow extends OrgMembership {
  * View as (Super administrator): switch perspective without signing out. Read-only preview: no role change, no
  * writes; starting and ending a View as is audited in the database (admin_view_as).
  */
-export function WorkspaceSwitch({ onPicked }: { onPicked: () => void }) {
+/**
+ * Starts (or ends) a View as. Viewing as an organisation is audited first (start, and end when leaving one); the
+ * preview starts only once the database recorded it. Service previews (operator, technician, farmer, community) show
+ * screens only. Used by the account menu and the scope menu in the top bar.
+ */
+export function useViewAs() {
   const router = useRouter();
   const { notify } = useToast();
-  const { preview, previewOrg, setPreview } = useWorkspacePreview();
+  const { previewOrg, setPreview } = useWorkspacePreview();
+  return async function pick(w: Workspace, org: OrgMembership | null = null, customer: PreviewCustomer | null = null) {
+    if (org || previewOrg) {
+      const { data, error } = await getSupabase()!.rpc("admin_view_as", { p_org: org?.id ?? null });
+      if (error || data !== "ok") {
+        notify("error", "View as could not start. Check your connection and try again.");
+        return false;
+      }
+    }
+    setPreview(w === "admin" ? null : w, org, customer);
+    router.push("/dashboard");
+    return true;
+  };
+}
+
+export function WorkspaceSwitch({ onPicked }: { onPicked: () => void }) {
+  const viewAs = useViewAs();
+  const { preview, previewOrg } = useWorkspacePreview();
   const current: Workspace = preview ?? "admin";
   const [orgs, setOrgs] = useState<ScopeRow[] | null>(null);
   const [open, setOpen] = useState<Workspace | null>(isOrgWorkspace(preview) ? preview : null);
@@ -37,15 +59,7 @@ export function WorkspaceSwitch({ onPicked }: { onPicked: () => void }) {
   }, []);
 
   async function pick(w: Workspace, org: OrgMembership | null = null) {
-    // Viewing as an organisation is audited first (start, and end when leaving one); the preview starts only once the
-    // database recorded it. Service previews (operator, technician, customer, community) show screens only.
-    if (org || previewOrg) {
-      const { data, error } = await getSupabase()!.rpc("admin_view_as", { p_org: org?.id ?? null });
-      if (error || data !== "ok") return notify("error", "View as could not start. Check your connection and try again.");
-    }
-    setPreview(w === "admin" ? null : w, org);
-    router.push("/dashboard");
-    onPicked();
+    if (await viewAs(w, org)) onPicked();
   }
 
   return (

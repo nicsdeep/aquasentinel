@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { WorkspaceSwitch } from "@/components/admin/workspace-switch";
 import { SiteNextAction } from "@/components/operator-home/operator-home";
+import { SitePumpControl } from "@/components/incidents/pump-request";
 import { useAdminScope } from "@/lib/auth/admin-scope";
 import { must, useLive } from "@/lib/comms/use-live";
 import { collectionRate, kes, m3, type BillingSummary } from "@/lib/billing/format";
@@ -420,6 +421,7 @@ function SystemView({ s, b, now }: ViewProps) {
         </div>
         <Panel title="Storage level" icon={Gauge} className="lg:col-span-4">
           <StorageGauge level={tank?.value ?? null} pctPerHour={p.storage?.pct_per_hour ?? null} readings={p.storage?.readings ?? 0} measuredAt={tank?.measured_at} now={now} />
+          <SitePumpControl siteId={p.sys?.site_id} pumpOn={p.value("pump_running") ? p.value("pump_running")!.value >= 1 : null} />
         </Panel>
       </div>
       <SystemMap system={p.sys} />
@@ -473,6 +475,7 @@ function SiteView({ s, b, now }: ViewProps) {
         </Panel>
         <Panel title="Pumps & solar" icon={Gauge} className="lg:col-span-3">
           <PumpSolar pump={p.value("pump_running")?.value} solar={p.value("solar_power")?.value} flow={p.value("flow_rate")?.value} />
+          <SitePumpControl siteId={p.sys?.site_id} pumpOn={p.value("pump_running") ? p.value("pump_running")!.value >= 1 : null} />
         </Panel>
       </div>
       <div className="grid gap-4 lg:grid-cols-12">
