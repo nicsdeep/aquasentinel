@@ -7,7 +7,7 @@ import {
   MapPin, MessageCircle, OctagonAlert, Phone, SignalHigh, TriangleAlert, Users, Warehouse, Zap, type LucideIcon,
 } from "lucide-react";
 import { card, panel, Panel } from "@/components/admin-dashboard/sections";
-import { WaterMap } from "@/components/map/water-map";
+import { InfrastructureMap, placeName } from "@/components/map/infrastructure-map";
 import { useAdminScope } from "@/lib/auth/admin-scope";
 import { useSession } from "@/lib/auth/session";
 import { useWorkspacePreview } from "@/lib/auth/workspace-preview";
@@ -141,27 +141,25 @@ export function IncidentPage({ reference }: { reference: string }) {
               change={pressureDrop} />
             <ReadingBox icon={Warehouse} label="Tank level" value={latest.tank_level ? `${Math.round(latest.tank_level.value)}%` : "No reading"} />
           </div>
+          <Panel title="Where it is" icon={MapPin}>
+            {d.site.latitude != null && d.site.longitude != null ? (
+              <InfrastructureMap siteIds={[d.site.id]} detailed className="h-[22rem] sm:h-[28rem]" label={`${d.site.name} map`}
+                place={{ name: placeName(d.site.location), lat: d.site.latitude, lng: d.site.longitude }} />
+            ) : (
+              <>
+                <SiteSchematic assets={d.assets} affectedId={d.asset?.id ?? null} active={!closed && i.status !== "recovered"} pumpOn={pumpOn} />
+                <p className="mt-4 rounded-xl bg-surface-muted px-3 py-2.5 text-sm text-ink-muted">
+                  No map location is recorded for {d.site.name} yet{scope.category === "super" ? "; record one from the Dashboard's coverage map" : ""}.
+                </p>
+              </>
+            )}
+          </Panel>
           <Panel title="Flow rate (L/min), real time" icon={SignalHigh}>
             <FlowChart series={d.series} detectedAt={i.detected_at} timezone={tz} />
           </Panel>
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-        <Panel title="Where it is" icon={MapPin}>
-          <SiteSchematic assets={d.assets} affectedId={d.asset?.id ?? null} active={!closed && i.status !== "recovered"} pumpOn={pumpOn} />
-          {d.site.latitude != null && d.site.longitude != null ? (
-            <div className="mt-4">
-              <WaterMap label={`${d.site.name} map`} className="h-64"
-                markers={[{ id: d.site.id, lat: d.site.latitude, lng: d.site.longitude, label: d.site.name,
-                  detail: [`${i.reference}: ${i.title}`, d.asset?.name ?? ""].filter(Boolean), tone: closed ? "ok" : crit ? "crit" : "warn" }]}
-                note={`Water system location recorded from: ${d.site.location_source ?? "the system record"}. The exact point of the fault is not surveyed.`} />
-            </div>
-          ) : (
-            <p className="mt-4 rounded-xl bg-surface-muted px-3 py-2.5 text-sm text-ink-muted">
-              No map location is recorded for {d.site.name} yet{scope.category === "super" ? "; record one from the Dashboard's coverage map" : ""}.
-            </p>
-          )}
-        </Panel>
           <Panel title="Why this alert" icon={CircleAlert}>
           <p className="text-sm text-ink">{evidenceText(i.evidence)}</p>
           {d.rule.explanation && <p className="mt-2 text-sm text-ink-muted">{d.rule.explanation}</p>}

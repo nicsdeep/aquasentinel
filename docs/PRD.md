@@ -6,7 +6,7 @@ Rules for how to work are in [`AGENT_RULES.md`](AGENT_RULES.md) (portable), [`..
 [`../ALL_SYSTEMS.md`](../ALL_SYSTEMS.md) (Universal Design & Interaction Constitution v1.1). Governing requirements remain [`PROJECT_RULES.md`](PROJECT_RULES.md); design in
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); method in [`PRODUCT_DOCTRINE.md`](PRODUCT_DOCTRINE.md).
 
-Last updated: 17 December 2026.
+Last updated: 18 December 2026.
 
 ## 1. Product
 AquaSentinel is a community water-system monitoring and maintenance platform for Ngomano, Makueni (KRCS/ICHA IFSL
@@ -193,7 +193,18 @@ early and helps local people respond and repair. It never replaces the system an
 - **Map** (`src/components/map/water-map.tsx`, Leaflet, loaded only when a dashboard shows it): OpenStreetMap map and
   Esri satellite with attribution, map/satellite switch, zoom, full screen, markers that open the water system. Only
   systems with a **recorded location** are placed; the Super administrator records one with its source ("Record a
-  location", recent code, audited); nothing is invented (the demo site has no location yet).
+  location", recent code, audited); nothing is invented.
+- **Infrastructure on the map** (18 Dec, owner's screenshot "show as it is where there is pipeline leakage";
+  `src/components/map/infrastructure-map.tsx`, pure layout `src/lib/map/layout.ts`, unit-tested): intake, pump, tank and
+  pipeline routes from `assets` as round icon pins with white labels; the pipeline green; an **active suspected leak**
+  turns its affected stretch red with a "Leak (AS-…)" pin and a red area (dashboards) or a dashed geofence (incident
+  page); the place and coordinates chip, zoom and a metric scale. When restoration is verified (recovered or closed)
+  the same records draw it green again, live (Realtime on `assets` and `incidents`). Shown on the system dashboards,
+  every coverage map and the incident page ("Where it is", with sensors, coordinates, an "All infrastructure" filter
+  and the map key). The demonstration site is anchored on the one verified OpenStreetMap place named Ngomano in
+  Makueni (-1.7674, 37.8293, Kalawa/Kako ward, owner's choice); its intake, pump, pipeline, sensors and tank are an
+  **illustrative layout**, said once under the map ("not surveyed"). Note: the site record says "Kibwezi East"; the
+  OpenStreetMap point is in Kalawa/Kako ward (owner to confirm the real location).
 Operators and technicians (and the Operator / Technician / Customer / Community previews) keep **Operator Home**
 (Option A "Status first", `src/components/operator-home/operator-home.tsx`):
 - greeting with the status in words;
@@ -411,7 +422,11 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
   photos, messages or event details). Redefined: `_ingest`, `_simulated_reading_set`, `_simulate_step`,
   `demo_simulate`, `_evaluate_rules` (leak detection and recovery, readings paired by batch), `_handle_reply`
   (`STOP PUMP`/`ZIMA PAMPU` + `YES`/`NDIYO`). Realtime adds `control_requests`, `incident_evidence`. A demo leak rule on
-  simulated sites only. Asset coordinates are deferred (no surveyed data).
+  simulated sites only.
+- **Asset geography** (`20261217055748_asset_geography.sql`, 18 Dec 2026, expand-only; pgTAP 016): `assets` gain
+  `latitude`, `longitude` (paired), `route` ([[lat, lng], …] for pipelines) and `is_surveyed` (default false; nothing
+  is shown as surveyed unless true). Sensors, map labels, the intake point and the simulated leak stretch live in
+  `assets.details` (no new table). Demonstration layout on simulated sites only; `assets` added to Realtime.
 - **Views (7):** `device_health`, `device_uptime_24h`, `incident_timeline`, `kpi_summary`, `latest_readings`,
   `maintenance_history`, `site_status`. New read needs are met with views first.
 - **OTP hardening** (`20261215003929_auth_otp_hardening.sql`, 15 Dec 2026): trigger `on_auth_user_phone_verified`
@@ -437,7 +452,7 @@ Water colour theme; tokens are defined in `src/app/globals.css` and documented i
     `/api/sms/dispatch`; the delivery report arrives at `/api/sms/delivery?token=…`. Local `seed.sql` unschedules it.
   - Server routes use `SUPABASE_SECRET_KEY` (server-only) only for these functions. pgTAP 006.
 - **Edge Functions:** none (`supabase/functions` does not exist). Time-based checks use `pg_cron`.
-- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates`, `control_requests`, `incident_evidence` (17 Dec)
+- **Realtime:** publication `supabase_realtime` covers `incidents`, `sms_messages`, `audit_log`, `readings`, `profiles` (16 Dec), `notifications`, `community_contacts`, `notification_templates`, `control_requests`, `incident_evidence` (17 Dec), `assets` (18 Dec)
   (`supabase/migrations/20261113100100_workflow.sql`) and `site_members` (platform admin migration). The client subscribes per site in
   `src/lib/data/site-data.tsx` and refetches in place; a 60 s poll is only a safety net.
 
@@ -504,6 +519,7 @@ payment → maintenance), plus multi-organisation support. Audit findings:
 ## 8. Changelog (newest first; add one row per merged PR)
 | Date | PR | Change |
 |---|---|---|
+| 18 Dec 2026 | #75 | Pipeline leak on the map (owner's screenshot): one infrastructure map for the dashboards and the incident page (icon pins, labels, green pipeline, red affected stretch, leak pin, geofence, place and coordinates, scale, layer filter, key), live return to normal after verified restoration; migration `asset_geography` (illustrative demonstration layout around the OpenStreetMap Ngomano point) + pgTAP 016; unit tests for the layout. |
 | 17 Dec 2026 | #74 | Intelligent incident management (owner's mockup, Option A): Alerts & incidents live (`/alerts` list, one reusable incident page `/alerts/<reference>`); suspected pipeline leak detection (inlet vs outlet flow), protective pump stop **requests** confirmed by a local controller (labelled simulated controller on the demo site; none on real sites), app and SMS (`STOP PUMP` + `YES`) requests with safety checks, private evidence photos, estimated water loss, stage timeline; links from dashboards, Operator Home, activity and the bell; `/incidents` redirects; parked incident routes removed; migrations `incident_metrics`, `incidents_v2` + pgTAP 015 (25); unit tests; PROJECT_RULES §5 exception; Privacy v2.2 and data protection policy v2.1 (incident photos). |
 | 17 Dec 2026 | #72 | Administrator dashboards (owner's mockups as perspectives of one dashboard): Super console, County oversight, Water company, Water committee, System overview and site Dashboard; migration `dashboards` (`dashboard_summary`, recorded site locations, no new table) + pgTAP 014 (21 assertions); reusable Leaflet map (Esri satellite / OpenStreetMap) and shared dashboard sections; period in the URL; deterministic insights; "Not set up yet" for measures without data; Operator Home's next-action card reused; Privacy/Cookies v2.1 and data protection policy v2.0 (map tile providers); unit tests. |
 | 17 Dec 2026 | #71 | Instant SMS and push (trigger + pg_net, minute job as retry net), delivery stage times (`dispatched_at`, `sent_at`), concise role-specific EN + SW templates without reply instructions, replies on the incident timeline, optional shared-shortcode keyword (`AFRICASTALKING_KEYWORD`); migration `instant_sms_dispatch`, pgTAP 013, unit tests. |

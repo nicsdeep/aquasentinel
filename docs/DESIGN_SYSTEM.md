@@ -183,8 +183,10 @@ headings and generous space. It replaces the earlier teal sidebar, header illust
       ok once water is restored) with the serif title, reference · asset · detection time and a status pill; status,
       estimated water loss and priority tiles; reading tiles in L/min, bar and % (change against the pre-alert level as
       a small pill); the inlet/outlet flow chart (teal pumped in, red arriving, dashed detection line); "Where it is":
-      the asset schematic from the records (affected asset in crit, dashed pipe) plus the shared map only where a
-      location is recorded; Automated actions, Response team, Evidence (private photos) and Notifications cards; a
+      the shared infrastructure map (18 Dec: round navy/blue icon pins with a 3 px white ring, white label pills with
+      coordinates, the pipeline in water green #3fd14f with a white casing, the affected stretch and the leak pin in
+      crit red, a dashed red geofence, the place chip in dark navy at 85 %, zoom and metric scale bottom right; the
+      asset schematic only where no location is recorded); Automated actions, Response team, Evidence (private photos) and Notifications cards; a
       stage timeline (green done, red ring current, grey pending); the actions row with one orange next step; Why
       this alert and History. Simulated controllers and unsurveyed layouts say so in a quiet line.
     - **search** across open alerts, recent incidents, screens and actions (every result opens something real);
