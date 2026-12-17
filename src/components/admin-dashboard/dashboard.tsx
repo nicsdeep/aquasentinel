@@ -21,9 +21,12 @@ export function Dashboard() {
   const session = useSession();
   const { preview, previewCustomer } = useWorkspacePreview();
   // A farmer's or household's own account, and View as Farmer / customer: their own water dashboard.
-  if (preview === "customer") return <FarmerHome customerId={previewCustomer?.id ?? null} preview />;
-  if (!preview && !scope.category && session.status === "signed_in" && session.customer && session.memberships.length === 0) {
-    return <FarmerHome customerId={null} preview={false} />;
+  if (preview === "customer") return <FarmerHome target={previewCustomer} preview />;
+  // A farmer: the Farmer role only (no other site role), or a customer's own account with no site role.
+  const farmerOnly = session.status === "signed_in" && (session.memberships.length > 0
+    ? session.memberships.every((m) => m.role === "farmer") : !!session.customer);
+  if (!preview && !scope.category && farmerOnly) {
+    return <FarmerHome target={null} preview={false} />;
   }
   const role = session.status === "signed_in" ? (session.memberships.find((m) => m.siteId === scope.siteId)?.role ?? null) : null;
   const variant = dashboardVariant({

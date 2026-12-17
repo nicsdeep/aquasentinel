@@ -1,12 +1,19 @@
 import { BILL_STATUS, kes, m3, METHOD, month, type BillStatus, type PaymentMethod, type UsageStatus } from "@/lib/billing/format";
 import { A4, fit, SimplePdf, wrap } from "@/lib/pdf/simple-pdf";
 
-/** What `farmer_home` returns: one read for the farmer's dashboard and their PDF report. */
+/** What `farmer_dashboard` returns: one read for the farmer's dashboard and their PDF report. */
 export interface FarmerHomeData {
+  farmer?: { name: string | null; is_farmer_member: boolean };
   customer: { id: string; name: string; account_no: string; kind: string; zone: string; has_account: boolean; is_simulated: boolean } | null;
   site?: { id: string; name: string; location: string | null; timezone: string; status: "normal" | "warning" | "needs_attention" | "offline";
-    last_reading_at: string | null; is_simulated: boolean; auto_pump_control: boolean };
-  latest?: Partial<Record<"tank_level" | "pump_running" | "flow_rate" | "outlet_flow", { value: number; at: string }>>;
+    last_reading_at: string | null; is_simulated: boolean; auto_pump_control: boolean; latitude?: number | null; longitude?: number | null } | null;
+  latest?: Partial<Record<"tank_level" | "pump_running" | "flow_rate" | "outlet_flow" | "solar_power" | "pressure", { value: number; at: string }>>;
+  today?: { pumped_m3: number };
+  trend?: { at: string; value: number }[];
+  leak?: { reference: string; title: string; detected_at: string } | null;
+  maintenance?: { title: string; due_on: string } | null;
+  waiting?: boolean;
+  can_control?: boolean;
   meter?: { serial: string; latest_m3: number | null; latest_at: string | null; today_m3: number; avg_daily_m3: number; usage_status: UsageStatus } | null;
   usage?: { day: string; m3: number }[];
   bill?: { number: string; period_start: string; usage_m3: number; amount_kes: number; paid_kes: number; status: BillStatus; due_on: string } | null;
@@ -71,8 +78,9 @@ export function farmerReportPdf(d: FarmerHomeData, now = new Date()): Uint8Array
     pdf.rect(0, 0, A4.width, first ? 118 : 52, NAVY);
     pdf.text(L, 32, "AquaSentinel", { size: 16, bold: true, color: [255, 255, 255] });
     pdf.text(R, 32, "Water report", { size: 12, color: [255, 255, 255], align: "right" });
-    if (first && d.customer) {
-      pdf.text(L, 62, fit(`${d.customer.name} · ${d.customer.account_no} · ${d.customer.zone}`, 12, W, true), { size: 12, bold: true, color: [255, 255, 255] });
+    if (first && d.site) {
+      const who = d.customer ? `${d.customer.name} · ${d.customer.account_no} · ${d.customer.zone}` : `${d.farmer?.name ?? "Farmer"} · Farmer`;
+      pdf.text(L, 62, fit(who, 12, W, true), { size: 12, bold: true, color: [255, 255, 255] });
       pdf.text(L, 80, fit(`${d.site?.name ?? ""}${d.site?.location ? `, ${d.site.location}` : ""}`, 10, W), { size: 10, color: [226, 243, 249] });
       const period = d.period ? `${day(d.period.from)} to ${day(d.period.to)} (${d.period.days} days)` : "";
       pdf.text(L, 98, `Period: ${period} · Generated ${time(now.toISOString(), tz)}`, { size: 9, color: [226, 243, 249] });
@@ -129,8 +137,8 @@ export function farmerReportPdf(d: FarmerHomeData, now = new Date()): Uint8Array
   };
 
   header(true);
-  if (!d.customer || !d.site) {
-    pdf.text(L, y, "No customer account was found.", { size: 11 });
+  if (!d.site) {
+    pdf.text(L, y, "No water system was found for this account.", { size: 11 });
     return pdf.bytes();
   }
 
@@ -144,6 +152,7 @@ export function farmerReportPdf(d: FarmerHomeData, now = new Date()): Uint8Array
   const balance = d.bill ? Number(d.bill.amount_kes) - Number(d.bill.paid_kes) : 0;
   const summary: [string, string][] = [
     ["Water used in the period", d.meter ? `${m3(used)} (about ${m3(used / days)} a day)` : "No meter linked"],
+    ["Water pumped today (water system)", d.today ? m3(d.today.pumped_m3) : "No reading"],
     ["Tank now", d.latest?.tank_level ? `${Math.round(d.latest.tank_level.value)}%` : "No reading"],
     ["Pump now", d.latest?.pump_running ? (d.latest.pump_running.value === 1 ? "Running" : "Stopped") : "No reading"],
     ["Automatic pump control", d.site.auto_pump_control ? `On: stops at ${TANK_FULL}% full, restarts at ${TANK_RESTART}%` : "Off on this water system"],
@@ -203,5 +212,5 @@ export function farmerReportPdf(d: FarmerHomeData, now = new Date()): Uint8Array
 
 /** File name for the download: aquasentinel-report-NGM-0009-2026-12-17.pdf */
 export function reportFileName(d: FarmerHomeData, now = new Date()) {
-  return `aquasentinel-report-${(d.customer?.account_no ?? "account").replace(/[^A-Za-z0-9-]/g, "")}-${now.toISOString().slice(0, 10)}.pdf`;
+  return `aquasentinel-report-${(d.customer?.account_no ?? d.farmer?.name ?? "farmer").replace(/\s+/g, "-").replace(/[^A-Za-z0-9-]/g, "")}-${now.toISOString().slice(0, 10)}.pdf`;
 }

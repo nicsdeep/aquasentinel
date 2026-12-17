@@ -1,6 +1,6 @@
 import {
   Bell, Building2, ChartNoAxesCombined, Droplets, FileText, Gauge, Inbox, LayoutDashboard, ListChecks, Megaphone, MessageCircle, Network,
-  NotepadText, ReceiptText, Send, Settings, ShieldCheck, UserRound, Users, Wrench, type LucideIcon,
+  NotepadText, ReceiptText, Send, Settings, ShieldCheck, TriangleAlert, UserRound, Users, Wrench, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/auth/session";
 import type { AdminCategory } from "@/lib/auth/admin-scope";
@@ -107,13 +107,27 @@ export function moduleBySlug(slug: string) {
  */
 export function visibleModule(m: AppModule, who: { category: AdminCategory | null; role?: Role | null; customer?: boolean }) {
   if (who.category === "super") return true;
-  // A farmer's or household's own account (no administrator category, no site role): their dashboard only.
-  if (who.customer && !who.category && !who.role) return m.slug === "dashboard";
+  // A farmer (Farmer role, or a customer's own account) without an administrator category: their dashboard only; the
+  // farmer's sections are reached from FARMER_NAV.
+  if (!who.category && (who.role === "farmer" || (who.customer && !who.role))) return m.slug === "dashboard";
   if (m.adminOnly) return false;
   const byRole = !m.roles || (!!who.role && m.roles.includes(who.role));
   // An organisation administrator who is also a member of a water system keeps that role's modules.
   return who.category ? (m.orgs ?? ALL_ORGS).includes(who.category) || (!!who.role && byRole) : byRole;
 }
+
+/**
+ * A farmer's sidebar (owner's mockup, 18 Dec 2026): their dashboard and its sections, so every entry opens real content
+ * on the one farmer page (no separate, empty pages).
+ */
+export const FARMER_NAV: { label: string; href: string; icon: LucideIcon }[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "My water system", href: "/dashboard#my-water-system", icon: Droplets },
+  { label: "Alerts & incidents", href: "/dashboard#alerts", icon: TriangleAlert },
+  { label: "Water usage", href: "/dashboard#water-usage", icon: ChartNoAxesCombined },
+  { label: "Reports", href: "/dashboard#reports", icon: FileText },
+  { label: "Messages (SMS)", href: "/dashboard#messages", icon: MessageCircle },
+];
 
 /** True when `pathname` is this module (or one of its sub-pages). */
 export function isActive(href: string, pathname: string) {

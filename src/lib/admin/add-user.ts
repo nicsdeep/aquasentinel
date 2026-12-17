@@ -1,6 +1,6 @@
 import { COUNTRIES, isEmail, toE164 } from "@/lib/auth/copy";
 
-export const MEMBER_ROLES = ["operator", "technician", "committee", "admin"] as const;
+export const MEMBER_ROLES = ["operator", "technician", "committee", "admin", "farmer"] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];
 
 export interface AddUserInput {

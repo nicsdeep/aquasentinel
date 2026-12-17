@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { farmerReportPdf, pumpEventTitle, reportFileName, usageTotal, type FarmerHomeData } from "@/lib/farmer/report";
 import { fit, SimplePdf, textWidth, wrap } from "@/lib/pdf/simple-pdf";
-import { NAV_GROUPS, visibleModule } from "@/lib/nav/modules";
+import { FARMER_NAV, NAV_GROUPS, visibleModule } from "@/lib/nav/modules";
 
 const text = (b: Uint8Array) => Array.from(b, (c) => String.fromCharCode(c)).join("");
 
@@ -45,6 +45,14 @@ describe("farmer report (PDF)", () => {
     expect(reportFileName(home, new Date("2026-12-17T10:00:00Z"))).toBe("aquasentinel-report-NGM-0009-2026-12-17.pdf");
   });
 
+  it("works for a farmer member with no customer record (no meter or bill invented)", () => {
+    const farmer: FarmerHomeData = { ...home, customer: null, meter: null, bill: null, payments: [], usage: [], farmer: { name: "Stella Example", is_farmer_member: true } };
+    const s = text(farmerReportPdf(farmer));
+    expect(s).toContain("Stella Example");
+    expect(s).toContain("Farmer");
+    expect(reportFileName(farmer, new Date("2026-12-17T10:00:00Z"))).toBe("aquasentinel-report-Stella-Example-2026-12-17.pdf");
+  });
+
   it("words pump events by who asked", () => {
     expect(pumpEventTitle({ ...home.pump_events![0], action: "start_pump" })).toBe("Tank refilling: pump restarted automatically");
     expect(pumpEventTitle({ ...home.pump_events![0], origin: "protective" })).toContain("suspected leak");
@@ -67,5 +75,13 @@ describe("farmer sidebar", () => {
     expect(all.filter((m) => visibleModule(m, { category: null, role: null, customer: true })).map((m) => m.slug)).toEqual(["dashboard"]);
     // Staff who are also customers keep their role's modules.
     expect(all.filter((m) => visibleModule(m, { category: null, role: "operator", customer: true })).length).toBeGreaterThan(1);
+  });
+
+  it("shows the Farmer role only the Dashboard, and the farmer menu links to sections of it", () => {
+    const all = NAV_GROUPS.flatMap((g) => g.modules);
+    expect(all.filter((m) => visibleModule(m, { category: null, role: "farmer", customer: false })).map((m) => m.slug)).toEqual(["dashboard"]);
+    expect(FARMER_NAV.map((n) => n.href)).toEqual([
+      "/dashboard", "/dashboard#my-water-system", "/dashboard#alerts", "/dashboard#water-usage", "/dashboard#reports", "/dashboard#messages",
+    ]);
   });
 });

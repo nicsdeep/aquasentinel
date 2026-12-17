@@ -19,7 +19,7 @@ import { formatAge, secondsSince } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
-const ROLES: Role[] = ["operator", "technician", "committee", "admin"];
+const ROLES: Role[] = ["operator", "technician", "committee", "admin", "farmer"];
 const FILTERS: StatusFilter[] = ["all", "active", "pending", "suspended", "inactive", "no_access", "deleted"];
 const field = "min-h-11 rounded-xl border border-line bg-surface px-3 text-sm";
 
