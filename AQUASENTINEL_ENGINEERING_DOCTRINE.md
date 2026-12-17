@@ -127,12 +127,15 @@ One engine for every module: users, infrastructure, meters, customers, billing, 
    repeats a message. Channel deliveries hang off that row (`sms_messages.notification_id`, `push_status`).
 3. **Recipients by role, from the database:** admin, operator (operator + committee), technician (the assigned one
    when known), community (consenting contacts who have not opted out). The actor and inactive accounts are skipped.
+   For incidents (owner decision 17 Dec 2026): admin and operator on every change; technician only when assigned, then
+   restored and closed for their job; committee on opened and restored.
    Community contacts receive service notices only, never technical detail, and can never act on incidents.
 4. **Wording in `notification_templates`** (event × audience × language, `{placeholders}`), English and Kiswahili, edited
    by the platform administrator and audited. Code never hard-codes message text.
-5. **Honest statuses.** SMS: queued → sent → delivered (only on Africa's Talking's delivery report) or failed; demo
-   sites are recorded as sent and never texted. Push: queued → sent or failed (browsers give no delivery receipt). In
-   app: read and acknowledged are set by the person. Nothing is shown as delivered without provider proof.
+5. **Honest statuses.** SMS: queued → sent → delivered (only on Africa's Talking's delivery report) or failed; on demo
+   sites only real people are texted; demo accounts and community contacts are recorded as sent and never texted.
+   Push: queued → sent or failed (browsers give no delivery receipt). In app: read and acknowledged are set by the
+   person. Nothing is shown as delivered without provider proof.
 6. **Two-way replies through one handler** (`_handle_reply`), for SMS (`/api/sms/inbound`, token + shortcode check) and
    in-app replies alike. The sender is identified by the database (verified number or signed-in account); role checks
    apply to every command; replies never control equipment.

@@ -90,10 +90,8 @@ select pg_temp.act_as(:'com');
 select is(public.demo_simulate(:'site', 'pump_fault') ->> 'ok', 'true', 'Committee can inject a SIMULATED fault');
 reset role;
 select is((select status::text from public.incidents where site_id = :'site'), 'open', 'Simulated fault opens an incident');
-select is((select count(*) from public.sms_messages where site_id = :'site' and direction = 'outbound')::int, 3,
-  'Operator, technician and committee are notified by SMS');
-select ok((select bool_and(body like '%Tahadhari:%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
-  where s.site_id = :'site' and p.locale = 'sw'), 'Kiswahili users get their alert SMS in Kiswahili');
+select is((select count(*) from public.sms_messages where site_id = :'site' and direction = 'outbound')::int, 2,
+  'Operator and committee are notified by SMS (technicians hear when assigned, owner decision 17 Dec 2026)');
 
 select pg_temp.act_as(:'op');
 select is(public.demo_simulate(:'site', 'pump_fault') ->> 'error', 'not_authorised', 'Operators cannot use demo controls');
@@ -112,6 +110,9 @@ select pg_temp.act_as(:'com');
 select public.demo_simulate(:'site', 'recovery');
 reset role;
 select is((select status::text from public.incidents where site_id = :'site'), 'recovered', 'Restored flow verifies recovery from telemetry');
+select ok((select bool_and(s.body like '%maji yamerejea%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
+  where s.site_id = :'site' and p.locale = 'sw' and s.direction = 'outbound' and s.channel = 'sms'),
+  'Kiswahili users get their SMS in Kiswahili (the assigned technician hears flow restored)');
 
 select pg_temp.act_as(:'op');
 select is(public.incident_close((select id from public.incidents where site_id = :'site'), 'fault_repaired', 'Intake cleaned'),
