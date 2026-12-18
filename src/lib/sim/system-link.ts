@@ -4,20 +4,28 @@ import { getSupabase } from "@/lib/supabase/client";
 /*
  * The simulation page drives the demonstration water system (owner's request, 18 Dec 2026): when a signed-in
  * committee member or administrator presses a button, the same change reaches the demonstration site through
- * `demo_simulate`, so its dashboards show the pump and water, and a fault opens a real incident whose alerts go to the
+ * `demo_simulate`, so its dashboards show the pump and water, and a fault (pump, leak, solar failure, low river) opens a real incident whose alerts go to the
  * administrators and the committee through the one notification engine. Visitors who are not signed in never write
  * anything: for them the page stays a simulation on its own. Only simulated sites accept these inputs (database check).
  */
 
-export type LinkScenario = "pump_on" | "pump_off" | "pump_fault" | "pipeline_leak" | "recovery";
+export type LinkScenario = "pump_on" | "pump_off" | "pump_fault" | "pipeline_leak" | "solar_fault" | "source_low" | "recovery";
+
+const FAULTS = [
+  ["pump_fault", (s: SimState) => s.pumpFault],
+  ["pipeline_leak", (s: SimState) => s.leak],
+  ["solar_fault", (s: SimState) => !s.solarOk],
+  ["source_low", (s: SimState) => s.sourcePct < s.config.minSourcePct],
+] as const;
 
 /** What a button press means for the demonstration system, from the page's state before and after it. */
 export function linkScenarios(before: SimState, after: SimState): LinkScenario[] {
-  if (after.pumpFault && !before.pumpFault) return ["pump_fault"];
-  if (after.leak && !before.leak) return ["pipeline_leak"];
-  const cleared = (before.pumpFault && !after.pumpFault) || (before.leak && !after.leak);
-  if (cleared && !after.pumpFault && !after.leak) return after.pumpRunning ? ["recovery", "pump_on"] : ["recovery", "pump_off"];
-  if (after.pumpFault || after.leak) return [];
+  const started = FAULTS.find(([, on]) => on(after) && !on(before));
+  if (started) return [started[0]];
+  const anyAfter = FAULTS.some(([, on]) => on(after));
+  const cleared = FAULTS.some(([, on]) => on(before) && !on(after));
+  if (cleared && !anyAfter) return ["recovery", after.pumpRunning ? "pump_on" : "pump_off"];
+  if (anyAfter) return [];
   if (after.pumpRunning !== before.pumpRunning) return [after.pumpRunning ? "pump_on" : "pump_off"];
   return [];
 }

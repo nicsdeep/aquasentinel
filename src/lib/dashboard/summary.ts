@@ -100,7 +100,10 @@ export function healthChain(latest: LatestRow[], incidents: IncidentRow[], now: 
   const pumpFault = incidents.some((i) => i.condition && PUMP_CONDITIONS.has(i.condition));
   const tankAlert = incidents.some((i) => i.metric === "tank_level");
 
-  const source: ChainStage = flow && flow.value > 0
+  const sourceLow = incidents.some((i) => i.metric === "source_level");
+  const source: ChainStage = sourceLow
+    ? { key: "source", label: "Source", state: "Too low", tone: "crit", href: "/alerts" }
+    : flow && flow.value > 0
     ? { key: "source", label: "Source", state: "Available", tone: "ok" }
     : { key: "source", label: "Source", state: "Not monitored", tone: "none" };
   let pumping: ChainStage;

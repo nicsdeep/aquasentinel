@@ -22,7 +22,7 @@ interface Rule {
   id: string; site_id: string; name: string; explanation: string; metric: string | null; condition: string; threshold: number | null;
   sustain_minutes: number; severity: "warning" | "needs_attention"; enabled: boolean;
 }
-const UNIT: Record<string, string> = { tank_level: "%", flow_rate: "m³/h", outlet_flow: "m³/h", solar_power: "kW", battery_voltage: "V", pressure: "bar" };
+const UNIT: Record<string, string> = { tank_level: "%", flow_rate: "m³/h", outlet_flow: "m³/h", solar_power: "kW", battery_voltage: "V", pressure: "bar", source_level: "%" };
 const WORD: Record<string, string> = {
   below: "Below", above: "Above", below_in_daylight: "Below, in daylight", pump_on_no_flow: "Flow below, while the pump runs",
   pump_on_low_flow: "Flow below, while the pump runs", flow_imbalance: "Intake and outlet differ by more than", no_data: "No readings for",
