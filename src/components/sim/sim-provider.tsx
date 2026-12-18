@@ -6,6 +6,7 @@ import { applyAction, electLeader, type Member, type Shared, type SimAction, typ
 import { initialState, step } from "@/lib/sim/engine";
 import { getPublicSupabaseConfig } from "@/lib/env";
 import { getSupabase } from "@/lib/supabase/client";
+import { linkScenarios, linkToSystem } from "@/lib/sim/system-link";
 
 /*
  * One simulation shared by every open demo screen (phone, laptop, projector).
@@ -14,8 +15,10 @@ import { getSupabase } from "@/lib/supabase/client";
  * engine and broadcasts a snapshot about 5 times per second. Every other screen shows those snapshots and sends its
  * button presses to the leader as actions. If the leader closes (or goes silent for 3 s), the next screen takes over
  * from the last snapshot; if two screens ever lead at once, the one that joined first keeps leading.
- * Nothing is stored anywhere: no tables, no database writes, no production data. Without a connection the page
- * simply runs on its own.
+ * The shared simulation itself is not stored. When the person pressing a button is signed in as a committee member or
+ * administrator, the press also reaches the demonstration water system (`linkToSystem`, simulated sites only), so its
+ * dashboards, incidents and alerts follow the page. Visitors who are not signed in write nothing. Without a connection
+ * the page simply runs on its own.
  */
 
 const CHANNEL = "sim-demo";
@@ -188,6 +191,9 @@ export function SimProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const dispatch = useCallback((a: SimAction) => {
+    // Only the screen where the button was pressed tells the demonstration system (once per press).
+    const before = sharedRef.current.state;
+    linkToSystem(linkScenarios(before, applyAction(sharedRef.current, a).state));
     if (!ready.current) {
       pending.current.push(a);
       return;
