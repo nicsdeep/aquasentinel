@@ -111,18 +111,19 @@ reset role;
 select pg_temp.act_as(:'com');
 select public.demo_simulate(:'site', 'recovery');
 reset role;
-select is((select status::text from public.incidents where site_id = :'site'), 'recovered', 'Restored flow verifies recovery from telemetry');
+select is((select status::text || ' ' || recovery_method::text from public.incidents where site_id = :'site'), 'closed telemetry',
+  'Restored flow verifies recovery from telemetry and closes the incident automatically');
 select ok((select bool_and(s.body like '%Maji yanatiririka tena%') from public.sms_messages s join public.profiles p on p.id = s.profile_id
   where s.site_id = :'site' and p.locale = 'sw' and s.direction = 'outbound' and s.channel = 'sms'),
   'Kiswahili users get their SMS in Kiswahili (the assigned technician hears flow restored)');
 
 select pg_temp.act_as(:'op');
 select is(public.incident_close((select id from public.incidents where site_id = :'site'), 'fault_repaired', 'Intake cleaned'),
-  'ok', 'Operator closes the recovered incident with a reason');
+  'already_closed', 'Nobody needs to close it by hand');
 reset role;
 select is((select count(*) from public.incident_timeline where incident_id = (select id from public.incidents where site_id = :'site')
   and action <> 'reply_received')::int,
-  9, 'Every step is in the audit timeline (detected, notified, acknowledged, assigned, notified, recovered, notified, closed, notified)');
+  8, 'Every step is in the audit timeline (detected, notified, acknowledged, assigned, notified, recovered, notified, closed automatically)');
 select is((select count(*) from public.incident_timeline where incident_id = (select id from public.incidents where site_id = :'site')
   and action = 'reply_received')::int,
   (select count(*) from public.sms_messages where direction = 'inbound'

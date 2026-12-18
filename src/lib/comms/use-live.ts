@@ -8,6 +8,36 @@ import { getSupabase } from "@/lib/supabase/client";
  * when any of the given tables changes (Supabase Realtime), with a slow poll only as a safety net. Never needs a reload.
  * `refreshKey` reloads when what the loader depends on changes (e.g. the water systems in scope).
  */
+/**
+ * Readings arrive in batches of about eight metrics; screens only need to know that a batch arrived, so they follow one
+ * metric that every monitoring unit reports with each batch (the pump state). This keeps Realtime well under its
+ * messages-per-second limit during a burst. Row access is still decided by RLS; the reload reads the whole batch.
+ */
+export const READINGS_FILTER = "metric=eq.pump_running";
+
+/**
+ * Runs `run` shortly after a change (debounced) and once more a few seconds after the last change. Realtime drops
+ * messages when a burst exceeds the project's per-second limit (a simulated fault writes about a hundred readings at
+ * once), so the second read catches the final state even when the last messages of a burst never arrive.
+ */
+export function liveScheduler(run: () => void, quickMs = 300, catchUpMs = 5000) {
+  let quick: ReturnType<typeof setTimeout> | null = null;
+  let later: ReturnType<typeof setTimeout> | null = null;
+  return {
+    schedule(catchUp = true) {
+      if (quick) clearTimeout(quick);
+      quick = setTimeout(run, quickMs);
+      if (!catchUp) return;
+      if (later) clearTimeout(later);
+      later = setTimeout(run, catchUpMs);
+    },
+    cancel() {
+      if (quick) clearTimeout(quick);
+      if (later) clearTimeout(later);
+    },
+  };
+}
+
 export function useLive<T>(siteId: string | null, tables: string[], loader: () => Promise<T>, refreshKey = "") {
   const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
@@ -15,7 +45,6 @@ export function useLive<T>(siteId: string | null, tables: string[], loader: () =
   useEffect(() => {
     run.current = loader;
   });
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reload = useCallback(async () => {
     try {
       setData(await run.current());
@@ -30,20 +59,19 @@ export function useLive<T>(siteId: string | null, tables: string[], loader: () =
 
   useEffect(() => {
     const db = getSupabase()!;
-    const schedule = () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void reload(), 300);
-    };
-    schedule();
+    const live = liveScheduler(() => void reload());
+    const schedule = () => live.schedule();
+    live.schedule(false);
     const channel = db.channel(`live-${siteId ?? "scope"}-${key}-${instance}`);
     for (const table of key.split(",")) {
-      const filter = !siteId || table === "notification_templates" ? undefined : `site_id=eq.${siteId}`;
+      const filter = table === "readings" ? READINGS_FILTER
+        : !siteId || table === "notification_templates" ? undefined : `site_id=eq.${siteId}`;
       channel.on("postgres_changes", { event: "*", schema: "public", table, ...(filter ? { filter } : {}) }, schedule);
     }
     channel.subscribe();
-    const poll = setInterval(schedule, 60_000);
+    const poll = setInterval(() => live.schedule(false), 60_000);
     return () => {
-      if (timer.current) clearTimeout(timer.current);
+      live.cancel();
       clearInterval(poll);
       db.removeChannel(channel);
     };

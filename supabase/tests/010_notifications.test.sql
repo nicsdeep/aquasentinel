@@ -40,7 +40,7 @@ values (:'op', 'https://push.example.com/op', 'key', 'auth');
 select pg_temp.act_as(:'com');
 select public.demo_simulate(:'site', 'pump_fault');
 reset role;
-\set inc '(select id from public.incidents where site_id = ''5a1e0000-0000-4000-8000-000000000001'' and status <> ''closed'')'
+\set inc '(select id from public.incidents where site_id = ''5a1e0000-0000-4000-8000-000000000001'' order by created_at desc, reference desc limit 1)'
 
 select results_eq(
   format($$select audience from public.notifications where incident_id = %s and event_type = 'incident_detected' order by audience$$, :'inc'),

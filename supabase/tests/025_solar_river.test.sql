@@ -50,13 +50,13 @@ select ok(exists (select 1 from public.notifications n join public.incidents i o
   join public.alert_rules r on r.id = i.rule_id where r.name = 'River too low at the intake'
   and n.recipient_profile_id = :'committee'), 'the water committee is told about the low river');
 
--- Restoring: the battery charges and the river is back, so both incidents record the recovery.
+-- Restoring: the battery charges and the river is back, so both incidents record the recovery and close.
 select pg_temp.act_as('00000000-0000-4000-8000-0000000000d1');
 select public.demo_simulate(:'site', 'recovery');
 reset role;
 select is((select count(*)::int from public.incidents i join public.alert_rules r on r.id = i.rule_id
-  where i.site_id = :'site' and r.name in ('Solar power failure', 'River too low at the intake') and i.status = 'recovered'),
-  2, 'both incidents record the recovery');
+  where i.site_id = :'site' and r.name in ('Solar power failure', 'River too low at the intake') and i.status = 'closed' and i.recovered_at is not null),
+  2, 'both incidents record the recovery and close automatically');
 
 select pg_temp.act_as(:'tech');
 select is(public.demo_simulate(:'site', 'solar_fault') ->> 'error', 'not_authorised', 'a technician cannot drive the demonstration');

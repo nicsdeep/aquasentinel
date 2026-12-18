@@ -47,6 +47,25 @@ describe("infrastructure map layout", () => {
     expect(infrastructureLayers(assets, [{ ...fault, site_id: "other" }]).areas).toHaveLength(0);
   });
 
+  it("circles a low river at the intake, a solar failure at the solar array and low storage at the tank", () => {
+    const solarAsset: GeoAsset = { id: "solar", site_id: "s", kind: "solar_power", name: "Solar array", latitude: -1.769, longitude: 37.821, route: null, is_surveyed: false, details: null };
+    const base = { site_id: "s", status: "open", severity: "needs_attention" } as const;
+    const river: MapIncident = { ...base, id: "r", reference: "AS-0030", asset_id: "pump", title: "River too low at the intake", condition: "below", metric: "source_level" };
+    const solar: MapIncident = { ...base, id: "p", reference: "AS-0031", asset_id: "solar", title: "Solar power failure", condition: "below", metric: "battery_voltage" };
+    const tank: MapIncident = { ...base, id: "t", reference: "AS-0032", asset_id: null, title: "Low storage level", condition: "below", metric: "tank_level", severity: "warning" };
+    const l = infrastructureLayers([...assets, solarAsset], [river, solar, tank]);
+    const at = (ref: string) => l.areas.filter((a) => a.label.startsWith(ref)).map((a) => [a.lat, a.lng]);
+    expect(at("AS-0030")).toEqual([[-1.7712, 37.8105]]);
+    expect(l.markers.find((m) => m.id === "pump-intake")).toMatchObject({ tone: "crit", href: "/alerts/AS-0030" });
+    expect(at("AS-0031")).toEqual([[-1.769, 37.821]]);
+    expect(l.markers.some((m) => m.id === "solar" && m.href === "/alerts/AS-0031")).toBe(true);
+    expect(at("AS-0032")).toEqual([[-1.7655, 37.8372]]);
+    // Without a placed solar array, a solar failure is circled at the pump it powers; the array is hidden when all is well.
+    expect(infrastructureLayers(assets, [solar]).areas.map((a) => [a.lat, a.lng])).toEqual([[-1.7705, 37.817]]);
+    expect(infrastructureLayers([...assets, solarAsset], []).markers.some((m) => m.id === "solar")).toBe(false);
+    for (const s of ["recovered", "closed"]) expect(infrastructureLayers([...assets, solarAsset], [{ ...river, status: s }, { ...solar, status: s }]).areas).toHaveLength(0);
+  });
+
   it("returns to normal once restoration is verified or the incident is closed", () => {
     for (const s of ["recovered", "closed"]) {
       const l = infrastructureLayers(assets, [leak(s)]);

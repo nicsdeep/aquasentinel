@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { READINGS_FILTER, liveScheduler } from "@/lib/comms/use-live";
 import { getSupabase } from "@/lib/supabase/client";
 import type { AssetRow, DeviceRow, HistoryPoint, IncidentSummary, LatestReading, Member, RecentEvent, RoutineCheck, SiteRow } from "./types";
 
@@ -27,7 +28,6 @@ const INCIDENT_FIELDS = "id, reference, title, severity, status, detected_at, ev
 function useSiteDataSource(siteId: string | undefined) {
   const [data, setData] = useState<SiteData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
     if (!siteId) return;
@@ -82,21 +82,20 @@ function useSiteDataSource(siteId: string | undefined) {
   useEffect(() => {
     if (!siteId) return;
     const db = getSupabase()!;
-    const schedule = () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(load, 400);
-    };
-    schedule();
+    const live = liveScheduler(() => void load(), 400);
+    const schedule = () => live.schedule();
+    live.schedule(false);
     const channel = db.channel(`site-${siteId}`);
     for (const table of ["readings", "incidents", "audit_log"]) {
-      channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `site_id=eq.${siteId}` }, schedule);
+      const filter = table === "readings" ? READINGS_FILTER : `site_id=eq.${siteId}`;
+      channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, schedule);
     }
     channel.subscribe();
     // Safety net when a realtime connection drops (e.g. weak mobile signal).
-    const poll = setInterval(schedule, 60_000);
+    const poll = setInterval(() => live.schedule(false), 60_000);
     return () => {
       clearInterval(poll);
-      if (timer.current) clearTimeout(timer.current);
+      live.cancel();
       db.removeChannel(channel);
     };
   }, [siteId, load]);
