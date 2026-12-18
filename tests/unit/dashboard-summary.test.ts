@@ -56,6 +56,10 @@ describe("healthChain", () => {
   it("ignores stale readings (older than 15 minutes)", () => {
     expect(healthChain([reading("pump_running", 1, 30)], [], NOW)[1].state).toBe("No recent data");
   });
+  it("shows a low river at the source from its incident", () => {
+    const chain = healthChain([reading("flow_rate", 0)], [incident({ metric: "source_level", condition: "below" })], NOW);
+    expect(chain[0]).toMatchObject({ state: "Too low", tone: "crit", href: "/alerts" });
+  });
   it("marks low storage critical", () => {
     expect(healthChain([reading("tank_level", 12)], [], NOW)[2].tone).toBe("crit");
   });

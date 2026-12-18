@@ -28,6 +28,16 @@ describe("simulation → demonstration system link", () => {
     expect(press(leak.next, { kind: "repairLeak" }).scenarios).toEqual(["recovery", "pump_on"]);
   });
 
+  it("a solar failure and a low river open incidents; restoring them recovers", () => {
+    const on = press(start(), { kind: "setPump", on: true }).next;
+    const solar = press(on, { kind: "failSolar" });
+    expect(solar.scenarios).toEqual(["solar_fault"]);
+    expect(press(solar.next, { kind: "restoreSolar" }).scenarios).toEqual(["recovery", "pump_on"]);
+    const river = press(on, { kind: "setSourceLow", low: true });
+    expect(river.scenarios).toEqual(["source_low"]);
+    expect(press(river.next, { kind: "setSourceLow", low: false }).scenarios).toEqual(["recovery", "pump_on"]);
+  });
+
   it("presses that change nothing on site send nothing", () => {
     expect(press(start(), { kind: "setSpeed", speed: 300 }).scenarios).toEqual([]);
     expect(press(start(), { kind: "setConsumption", on: true }).scenarios).toEqual([]);
