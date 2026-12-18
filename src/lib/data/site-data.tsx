@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { READINGS_FILTER, liveScheduler } from "@/lib/comms/use-live";
 import { getSupabase } from "@/lib/supabase/client";
 import type { AssetRow, DeviceRow, HistoryPoint, IncidentSummary, LatestReading, Member, RecentEvent, RoutineCheck, SiteRow } from "./types";
@@ -82,7 +82,7 @@ function useSiteDataSource(siteId: string | undefined) {
   useEffect(() => {
     if (!siteId) return;
     const db = getSupabase()!;
-    const live = liveScheduler(() => void load(), 400);
+    const live = liveScheduler(load);
     const schedule = () => live.schedule();
     live.schedule(false);
     const channel = db.channel(`site-${siteId}`);

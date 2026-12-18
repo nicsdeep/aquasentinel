@@ -46,7 +46,7 @@ function useNotifications(userId: string) {
   useEffect(() => {
     const db = getSupabase()!;
     const first = setTimeout(load, 0);
-    const live = liveScheduler(() => void load(), 0);
+    const live = liveScheduler(load, 0);
     const channel = db
       .channel(`notifications-${userId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_profile_id=eq.${userId}` }, () => live.schedule())

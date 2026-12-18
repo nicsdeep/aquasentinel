@@ -16,22 +16,44 @@ import { getSupabase } from "@/lib/supabase/client";
 export const READINGS_FILTER = "metric=eq.pump_running";
 
 /**
- * Runs `run` shortly after a change (debounced) and once more a few seconds after the last change. Realtime drops
- * messages when a burst exceeds the project's per-second limit (a simulated fault writes about a hundred readings at
- * once), so the second read catches the final state even when the last messages of a burst never arrive.
+ * Runs `run` as soon as a change arrives and once more a few seconds after the last change. Changes that arrive within
+ * `gapMs` of each other (one database transaction sends several messages at once) share one run, and a run never
+ * overlaps the previous one: changes during a run queue exactly one more. Realtime drops messages when a burst exceeds
+ * the project's per-second limit, so the catch-up read finds the final state even when the last messages never arrive.
  */
-export function liveScheduler(run: () => void, quickMs = 300, catchUpMs = 5000) {
+export function liveScheduler(run: () => void | Promise<unknown>, gapMs = 40, catchUpMs = 5000) {
   let quick: ReturnType<typeof setTimeout> | null = null;
   let later: ReturnType<typeof setTimeout> | null = null;
+  let running = false;
+  let again = false;
+  let stopped = false;
+  const go = async () => {
+    quick = null;
+    if (stopped) return;
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    try {
+      await run();
+    } finally {
+      running = false;
+      if (again && !stopped) {
+        again = false;
+        void go();
+      }
+    }
+  };
   return {
     schedule(catchUp = true) {
-      if (quick) clearTimeout(quick);
-      quick = setTimeout(run, quickMs);
+      if (!quick) quick = setTimeout(go, gapMs);
       if (!catchUp) return;
       if (later) clearTimeout(later);
-      later = setTimeout(run, catchUpMs);
+      later = setTimeout(go, catchUpMs);
     },
     cancel() {
+      stopped = true;
       if (quick) clearTimeout(quick);
       if (later) clearTimeout(later);
     },
@@ -59,7 +81,7 @@ export function useLive<T>(siteId: string | null, tables: string[], loader: () =
 
   useEffect(() => {
     const db = getSupabase()!;
-    const live = liveScheduler(() => void reload());
+    const live = liveScheduler(reload);
     const schedule = () => live.schedule();
     live.schedule(false);
     const channel = db.channel(`live-${siteId ?? "scope"}-${key}-${instance}`);
