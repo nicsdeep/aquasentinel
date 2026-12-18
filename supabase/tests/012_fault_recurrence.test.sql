@@ -1,5 +1,6 @@
 -- Database tests (pgTAP): a fault that comes back after flow was restored is alerted again, and so is each recovery
--- (owner's report, 17 Dec 2026: three pump faults on a "recovered" incident notified nobody).
+-- (owner's report, 17 Dec 2026: three pump faults on a "recovered" incident notified nobody). Since 18 Dec 2026 an
+-- incident closes automatically once recovery is verified, so a fault that comes back opens a new incident.
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
@@ -23,7 +24,7 @@ values ('00000000-0000-0000-0000-000000000000', :'boss', 'authenticated', 'authe
 select public._grant_platform_owner(:'boss');
 update public.profiles set phone_e164 = '+254722000001' where id = :'boss';
 
-\set inc '(select id from public.incidents where site_id = ''5a1e0000-0000-4000-8000-000000000001'' and title = ''No water flow while the pump runs'')'
+\set inc '(select id from public.incidents where site_id = ''5a1e0000-0000-4000-8000-000000000001'' and title = ''No water flow while the pump runs'' order by created_at, reference limit 1)'
 \set boss_sms '(select count(*)::int from public.sms_messages where profile_id = ''00000000-0000-4000-8000-0000000000fd'' and channel = ''sms'' and status = ''queued'' and not is_simulated'
 
 -- 1. First fault, then restored flow.
@@ -31,19 +32,22 @@ select pg_temp.act_as(:'com');
 select public.demo_simulate(:'site', 'pump_fault');
 select public.demo_simulate(:'site', 'recovery');
 reset role;
-select is((select status::text from public.incidents where id = :inc), 'recovered', 'Restored flow marks the incident recovered');
+select ok((select status = 'closed' and recovered_at is not null and closed_by is null and outcome = 'no_action_needed'
+  from public.incidents where id = :inc), 'Restored flow verifies recovery and closes the incident automatically');
 select is(:boss_sms and body like '%Status: Open%'), 1, 'The administrator got one real SMS for the fault');
 select is(:boss_sms and body like '%Water is flowing again%'), 1, 'The administrator got one real SMS for the restored flow');
 
--- 2. The same fault comes back before anyone closed the incident.
+-- 2. The same fault comes back after the incident closed automatically.
 select pg_temp.act_as(:'com');
 select public.demo_simulate(:'site', 'pump_fault');
 reset role;
 select is((select count(*)::int from public.incidents where site_id = :'site' and title = 'No water flow while the pump runs'
-  and status <> 'closed'), 1, 'Still one incident for the rule: the recovered one is reopened, not duplicated');
-select is((select status::text from public.incidents where id = :inc), 'open', 'The incident is open again');
-select ok((select recovered_at is null from public.incidents where id = :inc), 'Its recovery is cleared');
-select ok(exists (select 1 from public.audit_log where entity_id = :inc and action = 'recurred'), 'The recurrence is audited');
+  and status <> 'closed'), 1, 'One active incident for the rule');
+select is((select count(*)::int from public.incidents where site_id = :'site' and title = 'No water flow while the pump runs'), 2,
+  'The returning fault is a new incident (the first one was closed)');
+select is((select status::text from public.incidents where id = :inc), 'closed', 'The first incident stays closed');
+select ok(exists (select 1 from public.audit_log where entity_id = :inc and action = 'closed' and (details ->> 'automatic')::boolean),
+  'The automatic close is audited');
 select is(:boss_sms and body like '%Status: Open%'), 2, 'The administrator gets a new real SMS for the recurrence');
 
 -- 3. Flow restored a second time.

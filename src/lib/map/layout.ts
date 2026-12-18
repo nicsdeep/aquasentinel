@@ -1,7 +1,8 @@
 /**
  * Infrastructure on the map (owner's request 17 Dec 2026): intake, pump, tank, solar, sensors and pipeline routes from
  * `assets`, with an active suspected leak drawn in red and a geofence around the affected stretch. Pure and
- * deterministic so the dashboard and the incident page draw exactly the same picture (unit-tested).
+ * deterministic so the dashboard and the incident page draw exactly the same picture (unit-tested). Every other active
+ * fault is circled where it is (owner's request, 18 Dec 2026): pump, intake (low river), solar array, tank.
  */
 export type LatLng = [number, number];
 export type MarkerIcon = "source" | "pump" | "tank" | "solar" | "sensor" | "leak" | "system";
@@ -33,6 +34,8 @@ export interface MapIncident {
   severity: string;
   title: string;
   condition: string | null;
+  /** The rule's metric (e.g. source_level for a low river, battery_voltage for a solar failure). */
+  metric?: string | null;
 }
 
 export interface LayoutMarker {
@@ -55,12 +58,24 @@ const KIND_WORD: Record<string, string> = { intake_pump: "Pump", storage_tank: "
 
 export const fmtCoord = (lat: number, lng: number) => `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
 
-/** Rules about the pump itself: an active one circles the pump on the map, like a leak's geofence. */
+/** Rules about the pump itself: an active one circles the pump. */
 const PUMP_CONDITIONS = new Set(["pump_on_no_flow", "pump_on_low_flow"]);
 
-/** Is this incident a live problem with a water system's pump (drawn as a red circle around the pump)? */
-export function isActivePumpFault(i: MapIncident) {
-  return ACTIVE.has(i.status) && !!i.condition && PUMP_CONDITIONS.has(i.condition);
+export type FaultPlace = "pump" | "intake" | "solar" | "tank" | "asset";
+
+/**
+ * Where an active fault (other than a pipeline leak) is circled on the map: a low river at the intake, a solar failure
+ * at the solar array, low storage at the tank, a pump fault at the pump, otherwise the asset the rule names. Null
+ * when the fault has no place on the map (for example a monitoring unit that stopped reporting).
+ */
+export function faultPlace(i: MapIncident): FaultPlace | null {
+  if (!ACTIVE.has(i.status) || i.condition === "flow_imbalance") return null;
+  if (i.metric === "source_level") return "intake";
+  if (i.metric === "battery_voltage" || i.metric === "solar_power") return "solar";
+  if (i.metric === "tank_level") return "tank";
+  if (i.condition && PUMP_CONDITIONS.has(i.condition)) return "pump";
+  if (i.asset_id) return "asset";
+  return null;
 }
 
 /** Is this incident a live suspected leak on a pipeline (drawn red until restoration is verified)? */
@@ -142,30 +157,37 @@ export function infrastructureLayers(assets: GeoAsset[], incidents: MapIncident[
   const openByAsset = new Map<string, MapIncident>();
   for (const i of incidents) if (ACTIVE.has(i.status) && i.asset_id) openByAsset.set(i.asset_id, i);
   const sub = (lat: number, lng: number) => (opts.coords ? [fmtCoord(lat, lng)] : []);
+  const faults = incidents.map((i) => ({ i, place: faultPlace(i) })).filter((f) => f.place);
+  const circle = (i: MapIncident, lat: number, lng: number, label: string) =>
+    areas.push({ id: `${i.id}-${label}`, lat, lng, radiusM: opts.fence === "polygon" ? 120 : 160,
+      label: `${i.reference}: ${label} fault area`, tone: "crit", dashed: opts.fence === "polygon", kind: "affected" });
 
-  const pumpFaults = incidents.filter(isActivePumpFault);
   for (const a of assets) {
     const label = a.details?.map_label ?? a.name;
-    // A pump fault recorded on the water system (not on an asset) belongs to that system's pump.
-    const pumpFault = a.kind === "intake_pump"
-      ? pumpFaults.find((i) => i.asset_id === a.id || (!i.asset_id && i.site_id === a.site_id))
-      : undefined;
-    const hit = openByAsset.get(a.id) ?? pumpFault;
+    const site = (f: { i: MapIncident }) => f.i.site_id === a.site_id;
+    // The faults drawn at this asset; one recorded on the water system (not on an asset) goes to its place.
+    const here = faults.filter((f) => site(f) && (
+      (f.place === "asset" && f.i.asset_id === a.id)
+      || (f.place === "pump" && a.kind === "intake_pump" && (!f.i.asset_id || f.i.asset_id === a.id))
+      || (f.place === "tank" && a.kind === "storage_tank")
+      || (f.place === "solar" && a.kind === "solar_power" && a.latitude != null)
+      || (f.place === "solar" && a.kind === "intake_pump" && !assets.some((x) => x.site_id === a.site_id && x.kind === "solar_power" && x.latitude != null))));
+    const atIntake = a.details?.intake ? faults.find((f) => site(f) && f.place === "intake") : undefined;
+    const hit = here[0]?.i ?? openByAsset.get(a.id);
     if (a.details?.intake) {
       const it = a.details.intake;
-      markers.push({ id: `${a.id}-intake`, lat: it.lat, lng: it.lng, label: it.name, icon: "source", tone: "info", kind: "infrastructure",
-        detail: [`Water intake for ${label}`, ...sub(it.lat, it.lng)] });
+      markers.push({ id: `${a.id}-intake`, lat: it.lat, lng: it.lng, label: it.name, icon: "source", kind: "infrastructure",
+        tone: atIntake ? "crit" : "info",
+        detail: [atIntake ? `${atIntake.i.reference}: ${atIntake.i.title}` : `Water intake for ${label}`, ...sub(it.lat, it.lng)],
+        href: atIntake ? `/alerts/${atIntake.i.reference}` : undefined });
+      if (atIntake) circle(atIntake.i, it.lat, it.lng, it.name);
     }
-    if (a.latitude != null && a.longitude != null && KIND_ICON[a.kind] && (a.kind !== "solar_power" || opts.solar)) {
+    if (a.latitude != null && a.longitude != null && KIND_ICON[a.kind] && (a.kind !== "solar_power" || opts.solar || here.length > 0)) {
       markers.push({ id: a.id, lat: a.latitude, lng: a.longitude, label, icon: KIND_ICON[a.kind], kind: "infrastructure",
         tone: hit ? (hit.severity === "needs_attention" ? "crit" : "warn") : "info",
         detail: [hit ? `${hit.reference}: ${hit.title}` : `${KIND_WORD[a.kind]} · no open alert`, ...sub(a.latitude, a.longitude)],
         href: hit ? `/alerts/${hit.reference}` : undefined });
-      if (pumpFault) {
-        areas.push(opts.fence === "polygon"
-          ? { id: `${pumpFault.id}-pump`, lat: a.latitude, lng: a.longitude, radiusM: 120, label: `${pumpFault.reference}: ${label} fault area`, tone: "crit", dashed: true, kind: "affected" }
-          : { id: `${pumpFault.id}-pump`, lat: a.latitude, lng: a.longitude, radiusM: 160, label: `${pumpFault.reference}: ${label} fault area`, tone: "crit", dashed: false, kind: "affected" });
-      }
+      for (const f of here) circle(f.i, a.latitude, a.longitude, label);
     }
     if (a.kind === "pipeline" && a.route && a.route.length > 1) {
       const leak = leaks.find((l) => l.asset_id === a.id);

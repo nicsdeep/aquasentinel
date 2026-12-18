@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { eventLabel, resultMessage, severityIcon } from "@/lib/comms/messages";
+import { liveScheduler } from "@/lib/comms/use-live";
 import { pushSupport, turnOffPush, turnOnPush, type PushSupport } from "@/lib/push/client";
 import { TONE_CLASSES } from "@/lib/status";
 import { getSupabase } from "@/lib/supabase/client";
@@ -45,14 +46,16 @@ function useNotifications(userId: string) {
   useEffect(() => {
     const db = getSupabase()!;
     const first = setTimeout(load, 0);
+    const live = liveScheduler(() => void load(), 0);
     const channel = db
       .channel(`notifications-${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_profile_id=eq.${userId}` }, () => void load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_profile_id=eq.${userId}` }, () => live.schedule())
       .subscribe();
     // Safety net for a dropped connection; Realtime is the normal path.
     const poll = setInterval(load, 60_000);
     return () => {
       clearTimeout(first);
+      live.cancel();
       clearInterval(poll);
       db.removeChannel(channel);
     };

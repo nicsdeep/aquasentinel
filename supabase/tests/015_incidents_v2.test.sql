@@ -110,8 +110,8 @@ select is(public.control_request(:'site', :leak, 'start_pump', 'Joint replaced a
 reset role;
 update public.control_requests set requested_at = now() - interval '1 minute' where incident_id = :leak and action = 'start_pump';
 select public._control_controller_tick();
-select is((select status::text from public.incidents where id = :leak), 'recovered',
-  'Water reaching storage again with the pump running verifies recovery');
+select is((select status::text || ' ' || outcome::text from public.incidents where id = :leak), 'closed fault_repaired',
+  'Water reaching storage again with the pump running verifies recovery and closes the repaired leak');
 
 select * from finish();
 rollback;

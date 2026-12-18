@@ -11,7 +11,7 @@ const FILTERS: Record<Filter, string> = { all: "All infrastructure", pipelines: 
 
 /**
  * Water systems' infrastructure on the one map: intake, pump, tank, sensors and pipelines from `assets`, an active
- * suspected leak in red with its geofence (from `incidents`), live through Realtime. Used by every dashboard
+ * suspected leak in red with its geofence and every other active fault circled where it is (from `incidents`), live through Realtime. Used by every dashboard
  * perspective and the incident page, so they always agree. Systems without recorded infrastructure keep their dot
  * (`fallback`, keyed by site id).
  */
@@ -40,13 +40,13 @@ export function InfrastructureMap({
     const db = getSupabase()!;
     const [assets, incidents] = await Promise.all([
       db.from("assets").select("id, site_id, kind, name, latitude, longitude, route, is_surveyed, details").in("site_id", siteIds),
-      db.from("incidents").select("id, reference, site_id, asset_id, status, severity, title, alert_rules(condition)")
+      db.from("incidents").select("id, reference, site_id, asset_id, status, severity, title, alert_rules(condition, metric)")
         .in("site_id", siteIds).in("status", ["open", "acknowledged", "assigned"]),
     ]);
     return {
       assets: must(assets) as GeoAsset[],
-      incidents: (must(incidents) as unknown as Array<Omit<MapIncident, "condition"> & { alert_rules: { condition: string } | null }>)
-        .map(({ alert_rules, ...i }) => ({ ...i, condition: alert_rules?.condition ?? null })),
+      incidents: (must(incidents) as unknown as Array<Omit<MapIncident, "condition" | "metric"> & { alert_rules: { condition: string; metric: string | null } | null }>)
+        .map(({ alert_rules, ...i }) => ({ ...i, condition: alert_rules?.condition ?? null, metric: alert_rules?.metric ?? null })),
     };
   }, key);
   const [filter, setFilter] = useState<Filter>("all");
